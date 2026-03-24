@@ -122,7 +122,7 @@ export default function AdminSidebar() {
 
       {/* Sidebar - Light theme matching site colors */}
       <aside
-        className={`fixed left-0 top-16 md:top-20 h-[calc(100vh-5rem)] z-30 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out
+        className={`fixed left-0 top-14 h-[calc(100vh-3.5rem)] z-30 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out
         ${
           isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
         } lg:translate-x-0`}

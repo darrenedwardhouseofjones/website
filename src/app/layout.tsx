@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Poppins, Inter } from "next/font/google";
 import "./globals.css";
-import Header from "@/components/home/Header";
-import Footer from "@/components/home/Footer";
 import { SiteSettingsProvider } from "@/hooks/useSiteSettings";
 import { SessionProvider } from "@/components/auth/SessionProvider";
 
@@ -33,9 +31,7 @@ export default function RootLayout({
       <body className={`${poppins.variable} ${inter.variable}`}>
         <SessionProvider>
           <SiteSettingsProvider>
-            <Header />
             {children}
-            <Footer />
           </SiteSettingsProvider>
         </SessionProvider>
       </body>
