@@ -1,54 +1,72 @@
 import Link from "next/link";
-import Image from "next/image";
-import { Facebook, Twitter, Linkedin, Youtube } from "lucide-react";
+import { Facebook, Twitter, Linkedin, Youtube, Heart } from "lucide-react";
 
 export default function Footer() {
   return (
     <footer className="bg-[#1F2937] text-white">
-      <div className="container mx-auto px-4 py-8">
-        {/* Logo/Brand */}
-        <div className="flex items-center justify-between mb-8">
-          <Link href="/" className="flex items-center">
-            <Image
-              src="/images/logo.png"
-              alt="New World Alliances"
-              width={180}
-              height={40}
-              className="object-contain"
-            />
-            <span className="text-sm text-gray-300 ml-2">Building a better world</span>
+      <div className="container mx-auto px-4 py-12">
+        {/* Top Row - Brand and Social */}
+        <div className="flex flex-col md:flex-row items-center justify-between mb-10 pb-8 border-b border-gray-700">
+          <Link href="/" className="mb-4 md:mb-0">
+            <span className="text-2xl font-bold text-white">New World Alliances</span>
           </Link>
-
-          {/* Social Links */}
-          <div className="flex justify-center gap-4">
-            <a href="#" className="text-gray-300 hover:text-[#14B8A7]">
+          <div className="flex gap-4">
+            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
               <Facebook className="w-5 h-5" />
             </a>
-            <a href="#" className="text-gray-300 hover:text-[#14B8A7]">
+            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
               <Twitter className="w-5 h-5" />
             </a>
-            <a href="#" className="text-gray-300 hover:text-[#14B8A7]">
+            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
               <Linkedin className="w-5 h-5" />
             </a>
-            <a href="#" className="text-gray-300 hover:text-[#14B8A7]">
+            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
               <Youtube className="w-5 h-5" />
             </a>
           </div>
         </div>
 
-        {/* Navigation Links */}
-        <nav className="flex flex-wrap justify-center gap-6 mb-8">
-          <Link href="/about" className="text-gray-300 hover:text-[#14B8A7]">About</Link>
-          <Link href="/resources" className="text-gray-300 hover:text-[#14B8A7]">Resources</Link>
-          <Link href="/projects" className="text-gray-300 hover:text-[#14B8A7]">Projects</Link>
-          <Link href="/blog" className="text-gray-300 hover:text-[#14B8A7]">Blog</Link>
-          <Link href="/contact" className="text-gray-300 hover:text-[#14B8A7]">Contact</Link>
-        </nav>
+        {/* Main Links Grid */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-10">
+          <div>
+            <h4 className="font-semibold mb-4 text-white">Organization</h4>
+            <ul className="space-y-2">
+              <li><Link href="/about" className="text-gray-400 hover:text-[#14B8A7] transition-colors">About Us</Link></li>
+              <li><Link href="/projects" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Our Projects</Link></li>
+              <li><Link href="/blog" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Blog</Link></li>
+              <li><Link href="/contact" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Contact</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold mb-4 text-white">Resources</h4>
+            <ul className="space-y-2">
+              <li><Link href="/resources" className="text-gray-400 hover:text-[#14B8A7] transition-colors">All Resources</Link></li>
+              <li><Link href="/resources#guides" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Guides</Link></li>
+              <li><Link href="/resources#templates" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Templates</Link></li>
+              <li><Link href="/resources#documents" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Documents</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold mb-4 text-white">Support</h4>
+            <ul className="space-y-2">
+              <li><Link href="/donate" className="text-gray-400 hover:text-[#14B8A7] transition-colors flex items-center gap-2"><Heart className="w-4 h-4" /> Donate</Link></li>
+              <li><Link href="/volunteer" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Volunteer</Link></li>
+              <li><Link href="/partner" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Partner With Us</Link></li>
+            </ul>
+          </div>
+          <div>
+            <h4 className="font-semibold mb-4 text-white">Legal</h4>
+            <ul className="space-y-2">
+              <li><Link href="/privacy" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Privacy Policy</Link></li>
+              <li><Link href="/terms" className="text-gray-400 hover:text-[#14B8A7] transition-colors">Terms of Service</Link></li>
+            </ul>
+          </div>
+        </div>
 
         {/* Newsletter */}
-        <div className="max-w-md mx-auto mb-8">
-          <h3 className="text-lg font-semibold mb-4 text-center">Stay Connected</h3>
-          <p className="text-gray-400 mb-4 text-center">Get updates on our latest initiatives and resources.</p>
+        <div className="max-w-lg mx-auto mb-10 text-center">
+          <h3 className="text-lg font-semibold mb-2">Stay Connected</h3>
+          <p className="text-gray-400 mb-4">Get updates on our latest initiatives and resources.</p>
           <div className="flex gap-2">
             <input
               type="email"
@@ -59,17 +77,6 @@ export default function Footer() {
               Subscribe
             </button>
           </div>
-        </div>
-
-        {/* Bottom Links */}
-        <div className="flex flex-wrap justify-center gap-6 text-sm mb-6">
-          <Link href="/about" className="text-gray-400 hover:text-white">About</Link>
-          <Link href="/resources" className="text-gray-400 hover:text-white">Resources</Link>
-          <Link href="/projects" className="text-gray-400 hover:text-white">Projects</Link>
-          <Link href="/contact" className="text-gray-400 hover:text-white">Contact</Link>
-          <Link href="/donate" className="text-gray-400 hover:text-white">Donate</Link>
-          <a href="/privacy" className="text-gray-400 hover:text-white">Privacy</a>
-          <a href="/terms" className="text-gray-400 hover:text-white">Terms</a>
         </div>
 
         {/* Copyright */}
