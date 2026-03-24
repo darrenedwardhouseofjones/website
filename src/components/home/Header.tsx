@@ -1,38 +1,29 @@
 "use client";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { Heart, Menu, X } from "lucide-react";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
-  { href: "/resources", label: "Resources", },
+  { href: "/resources", label: "Resources" },
   { href: "/projects", label: "Projects" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
 ];
 
-const donateLink = {
-  href: "/donate";
-  label: "Donate";
-  primary: boolean;
-};
+const donateLink = { href: "/donate", label: "Donate" };
 
 export default function Header() {
   const [isScrolled, setIsScrolled] = useState(false);
-  const navLinks = [
-    { href: "/", label: "Home" },
-    { href: "/about", label: "About" },
-    { href: "/resources", label: "Resources" },
-    { href: "/projects", label: "Projects" },
-    { href: "/blog", label: "Blog" },
-    { href: "/contact", label: "Contact" },
-  ];
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 10);
+      setIsScrolled(window.scrollY > 50);
     };
+    window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
@@ -41,38 +32,90 @@ export default function Header() {
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
         isScrolled ? "bg-white shadow-lg" : "bg-transparent"
       }`}
-      {/* Logo */}
-      <div className="flex items-center">
-        <Link href="/" className="flex items-center">
-          <span className="text-2xl font-bold text-[#14B8A7]">New World Alliances</span>
-        </Link>
-      </div>
+    >
+      <div className="container mx-auto px-4">
+        <div className="flex items-center justify-between h-16 md:h-20">
+          {/* Logo */}
+          <Link href="/" className="flex items-center">
+            <span
+              className={`text-xl md:text-2xl font-bold ${
+                isScrolled ? "text-[#14B8A7]" : "text-white"
+              }`}
+            >
+              New World Alliances
+            </span>
+          </Link>
 
-      {/* Navigation */}
-      <nav className="hidden md:flex items-center space-x-8">
-        {navLinks.map((link) => (
-          <Link
-            key={link.href}
-            href={link.href}
-            className={`text-gray-700 hover:text-[#14B8A7] transition-colors px-3 py-2 ${
-              isScrolled ? "text-[#14B8A7]" : "text-gray-300"
+          {/* Desktop Navigation */}
+          <nav className="hidden md:flex items-center space-x-6">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`font-medium transition-colors hover:text-[#14B8A7] ${
+                  isScrolled ? "text-gray-700" : "text-white"
+                }`}
+              >
+                {link.label}
+              </Link>
+            ))}
+
+            {/* Donate Button */}
+            <motion.a
+              href={donateLink.href}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              className="inline-flex items-center bg-[#F97316] text-white px-5 py-2.5 rounded-lg font-semibold hover:bg-[#EA580C] transition-colors"
+            >
+              <Heart className="w-4 h-4 mr-2" />
+              {donateLink.label}
+            </motion.a>
+          </nav>
+
+          {/* Mobile Menu Button */}
+          <button
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            className={`md:hidden p-2 ${
+              isScrolled ? "text-gray-700" : "text-white"
             }`}
           >
-            {link.label}
-          </Link>
-        ))}
-        {/* Donate Button */}
-        <motion.a
-          href={donateLink.href}
-          className={`ml-4 inline-flex items-center gap-2 bg-[#F97316] text-white px-4 py-2 rounded-lg font-semibold hover:bg-[#EA580C] transition-all ${
-          whileHover: "bg-[#EA580C]" }
-          whileTap={{ scale: 0.95 }}
-          onClick={() => {}}
-        >
-          <Heart className="w-5 h-5 mr-2" />
-          <span className="font-medium">Donate</span>
-        </motion.a>
+            {isMobileMenuOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <Menu className="w-6 h-6" />
+            )}
+          </button>
+        </div>
 
+        {/* Mobile Navigation */}
+        {isMobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="md:hidden bg-white rounded-lg shadow-lg mt-2 py-4"
+          >
+            <nav className="flex flex-col space-y-2">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setIsMobileMenuOpen(false)}
+                  className="px-4 py-2 text-gray-700 hover:text-[#14B8A7] hover:bg-gray-50 transition-colors"
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <a
+                href={donateLink.href}
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="mx-4 mt-2 inline-flex items-center justify-center bg-[#F97316] text-white px-5 py-2.5 rounded-lg font-semibold"
+              >
+                <Heart className="w-4 h-4 mr-2" />
+                {donateLink.label}
+              </a>
+            </nav>
+          </motion.div>
+        )}
       </div>
     </header>
   );

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Poppins, Inter } from "next/font/google";
 import "./globals.css";
+import Header from "@/components/home/Header";
+import Footer from "@/components/home/Footer";
 
 const poppins = Poppins({
   variable: "--font-heading",

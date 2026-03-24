@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 
 interface CTASectionProps {
@@ -26,69 +27,66 @@ export default function CTASection({
   return (
     <section className="relative py-16 lg:py-24 overflow-hidden">
       {/* Background Image */}
-      <Image
-        src={backgroundImage}
-        alt="CTA Background"
-        fill="blur"
-        className="absolute inset-0 top-0 left-0 w-full h-full object-cover z-0 z-0"
-        priority={false}
-      />
+      <div className="absolute inset-0 z-0">
+        <Image
+          src={backgroundImage}
+          alt="CTA Background"
+          fill
+          className="object-cover"
+          priority={false}
+        />
+        <div className="absolute inset-0 bg-[#14B8A7]/90" />
+      </div>
 
       {/* Content */}
-      <div className="relative z-10 flex flex-col items-center">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-center mb-4"
-        >
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="text-3xl md:text-4xl font-bold text-gray-900"
-          >
-            {title}
-          </motion.p>
+      <div className="relative z-10 max-w-4xl mx-auto px-4 text-center">
+        <motion.h2
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.6 }}
-            className="text-lg text-gray-600 mb-2"
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="text-3xl md:text-4xl font-bold text-white mb-4"
+        >
+          {title}
+        </motion.h2>
+
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          className="text-lg md:text-xl text-white/90 mb-4"
+        >
           {subtitle}
         </motion.p>
+
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.6 }}
+          className="text-base text-white/80 mb-8"
+        >
+          {description}
+        </motion.p>
+
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.8 }}
-          className="text-base text-gray-500"
-          {description}
+          className="flex flex-col sm:flex-row justify-center gap-4"
+        >
+          <Link
+            href={primaryButtonHref}
+            className="inline-flex items-center justify-center px-8 py-3 rounded-lg font-semibold text-[#14B8A7] bg-white hover:bg-gray-100 transition-colors"
+          >
+            {primaryButtonText}
+          </Link>
+          <Link
+            href={secondaryButtonHref}
+            className="inline-flex items-center justify-center px-8 py-3 rounded-lg font-semibold text-white border-2 border-white hover:bg-white/10 transition-colors"
+          >
+            {secondaryButtonText}
+          </Link>
         </motion.div>
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 1 }}
-          className="mt-6 flex flex-col sm:flex-row gap-4"
-            <Link href={primaryButtonHref}>
-              <motion.a
-                href={primaryButtonHref}
-                initial={{ opacity: 0, y: 20 }}
-                whileHover={{ scale: 1.05, y: 0 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ duration: 0.3 }}
-                className="inline-flex items-center px-6 py-3 rounded-lg font-semibold text-white bg-[#14B8A7] hover:bg-[#0D9485]"
-              {primaryButtonText}
-            </Link>
-            <Link href={secondaryButtonHref}>
-              <motion.a
-                href={secondaryButtonHref}
-                initial={{ opacity: 0, y: 20 }}
-                whileHover={{ scale: 1.05, y: 0 }}
-                whileTap={{ scale: 0.95 }}
-                transition={{ duration: 0.3 }}
-                className="inline-flex items-center px-6 py-3 rounded-lg font-semibold text-gray-700 border-2 border-gray-300 hover:border-[#14B8A7] hover:text-[#14B8A7]"
-              {secondaryButtonText}
-            </Link>
-          </motion.div>
-        </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }

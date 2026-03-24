@@ -1,14 +1,14 @@
+import Header from "@/components/home/Header";
+import Footer from "@/components/home/Footer";
 import HeroSection from "@/components/home/HeroSection";
 import AboutSection from "@/components/home/AboutSection";
 import StatsSection from "@/components/home/StatsSection";
 import ProjectsSection from "@/components/home/ProjectsSection";
 import CTASection from "@/components/home/CTASection";
-import Header from "@/components/home/Header";
-import Footer from "@/components/home/Footer";
 
 export default function Home() {
   return (
-    <>
+    <main>
       {/* Hero Section */}
       <HeroSection />
 

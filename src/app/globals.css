@@ -1,8 +1,5 @@
 @import "tailwindcss";
 
-/* Google Fonts */
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap');
-
 @layer base {
   /* Custom Properties */
   :root {
@@ -33,8 +30,8 @@
     --color-darker: #111827;
     --color-darkest: #0A0A1F;
     /* Typography */
-    --font-heading: "Poppins", sans-serif;
-    --font-body: "Inter", sans-serif;
+    --font-heading: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
     --font-mono: "ui-monospace", monospace;
     /* Spacing */
     --section-padding: 4rem;
@@ -223,7 +220,6 @@
     -webkit-text-fill-color: transparent;
   }
 }
-
 @layer utilities {
   /* Keyframes */
   @keyframes slideInLeft {

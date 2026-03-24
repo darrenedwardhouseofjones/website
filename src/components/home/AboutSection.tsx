@@ -1,6 +1,7 @@
 "use client";
 import { motion } from "framer-motion";
 import Image from "next/image";
+import { ChevronRight } from "lucide-react";
 
 interface AboutSectionProps {
   title?: string;
@@ -20,23 +21,22 @@ export default function AboutSection({
   ],
 }: AboutSectionProps) {
   return (
-    <section className="section-lg bg-gray-50">
-      <div className="container">
+    <section className="py-16 lg:py-24 bg-gray-50">
+      <div className="container mx-auto px-4">
         <div className="grid lg:grid-cols-2 gap-12 items-center">
           {/* Image Column - Slide from Left */}
           <motion.div
             initial={{ opacity: 0, x: -50 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="relative h-[400px] lg:h-[500px] rounded-lg overflow-hidden"
+            className="relative h-[400px] rounded-xl overflow-hidden"
           >
             <Image
-              src={image || "/images/placeholder.jpg"}
-              alt={title}
-              fill="blur"
+              src={image}
+              alt="About New World Alliances"
+              fill
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
           </motion.div>
 
           {/* Content Column - Slide from Right */}
@@ -44,17 +44,16 @@ export default function AboutSection({
             initial={{ opacity: 0, x: 50 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.6, delay: 0.4 }}
-          className="space-y-6"
           >
-            <h2 className="text-3xl font-bold text-gray-900 mb-4">
+            <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
               {title}
             </h2>
-            <p className="text-lg text-gray-600 mb-6">
+            <p className="text-lg text-gray-600 mb-8 leading-relaxed">
               {description}
             </p>
 
-            {/* Stats Grid */}
-            <div className="grid grid-cols-3 gap-6 mt-8">
+            {/* Stats */}
+            <div className="grid grid-cols-3 gap-6 mb-8">
               {stats.map((stat, index) => (
                 <motion.div
                   key={stat.label}
@@ -63,7 +62,9 @@ export default function AboutSection({
                   transition={{ duration: 0.4, delay: 0.6 + index * 0.1 }}
                   className="text-center"
                 >
-                  <div className="text-4xl font-bold text-[#14B8A7]">{stat.value}</div>
+                  <div className="text-3xl font-bold text-[#14B8A7]">
+                    {stat.value}
+                  </div>
                   <div className="text-sm text-gray-600">{stat.label}</div>
                 </motion.div>
               ))}
@@ -73,13 +74,14 @@ export default function AboutSection({
             <motion.a
               href="/about"
               initial={{ opacity: 0, y: 20 }}
-              whileHover={{ scale: 1.05, y: 0 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               transition={{ duration: 0.3 }}
-              className="inline-block bg-[#14B8A7] text-white px-6 py-3 rounded-lg font-semibold"
+              className="inline-flex items-center bg-[#14B8A7] text-white px-6 py-3 rounded-lg font-semibold hover:bg-[#0D9485] transition-colors"
             >
               Learn More
-              <ChevronRight className="w-4 h-4 inline ml-1" />
+              <ChevronRight className="w-4 h-4 ml-1" />
             </motion.a>
           </motion.div>
         </div>
