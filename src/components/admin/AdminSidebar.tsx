@@ -1,0 +1,195 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { usePathname } from "next/navigation";
+import {
+  HomeIcon,
+  UsersIcon,
+  DocumentTextIcon,
+  ChartBarIcon,
+  CogIcon,
+  ChevronDownIcon,
+  ChevronRightIcon,
+  Bars3Icon,
+  XMarkIcon,
+  EnvelopeIcon,
+} from "@heroicons/react/24/outline";
+
+interface MenuItem {
+  name: string;
+  href?: string;
+  icon?: React.ComponentType<{ className?: string }>;
+  children?: MenuItem[];
+}
+
+const menuItems: MenuItem[] = [
+  {
+    name: "Dashboard",
+    href: "/admin",
+    icon: HomeIcon,
+  },
+  {
+    name: "Content",
+    icon: DocumentTextIcon,
+    children: [
+      { name: "All Pages", href: "/admin/content" },
+      { name: "Blog Posts", href: "/admin/content/blog" },
+      { name: "Resources", href: "/admin/content/resources" },
+      { name: "Projects", href: "/admin/content/projects" },
+    ],
+  },
+  {
+    name: "Users",
+    icon: UsersIcon,
+    children: [
+      { name: "All Users", href: "/admin/users" },
+      { name: "Roles", href: "/admin/users/roles" },
+      { name: "Permissions", href: "/admin/users/permissions" },
+    ],
+  },
+  {
+    name: "Analytics",
+    icon: ChartBarIcon,
+    children: [
+      { name: "Overview", href: "/admin/analytics" },
+      { name: "Traffic", href: "/admin/analytics/traffic" },
+      { name: "Engagement", href: "/admin/analytics/engagement" },
+    ],
+  },
+  {
+    name: "Communications",
+    icon: EnvelopeIcon,
+    children: [
+      { name: "Messages", href: "/admin/communications" },
+      { name: "Newsletter", href: "/admin/communications/newsletter" },
+    ],
+  },
+  {
+    name: "Settings",
+    icon: CogIcon,
+    children: [
+      { name: "Site Settings", href: "/admin/settings" },
+      { name: "Appearance", href: "/admin/settings/appearance" },
+    ],
+  },
+];
+
+export default function AdminSidebar() {
+  const pathname = usePathname();
+  const [expandedItems, setExpandedItems] = useState<string[]>(["Content", "Users"]);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  const toggleExpanded = (name: string) => {
+    setExpandedItems((prev) =>
+      prev.includes(name) ? prev.filter((item) => item !== name) : [...prev, name]
+    );
+  };
+
+  const isExpanded = (name: string) => expandedItems.includes(name);
+
+  const isActive = (href?: string) => {
+    if (!href) return false;
+    return pathname === href || (href !== "/admin" && pathname.startsWith(href));
+  };
+
+  return (
+    <>
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+        className="lg:hidden fixed bottom-4 right-4 z-50 bg-[#14B8A7] text-white p-3 rounded-full shadow-lg"
+      >
+        {isMobileMenuOpen ? (
+          <XMarkIcon className="w-6 h-6" />
+        ) : (
+          <Bars3Icon className="w-6 h-6" />
+        )}
+      </button>
+
+      {/* Overlay for mobile */}
+      {isMobileMenuOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-black/50 z-40"
+          onClick={() => setIsMobileMenuOpen(false)}
+        />
+      )}
+
+      {/* Sidebar - Light theme matching site colors */}
+      <aside
+        className={`fixed left-0 top-16 md:top-20 h-[calc(100vh-5rem)] z-30 w-64 bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out
+        ${
+          isMobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0`}
+      >
+        <div className="h-full overflow-y-auto py-6">
+          <nav className="px-3 space-y-1">
+            {menuItems.map((item) => (
+              <div key={item.name}>
+                {item.children ? (
+                  // Parent with children (collapsible)
+                  <>
+                    <button
+                      onClick={() => toggleExpanded(item.name)}
+                      className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                        ${
+                          isExpanded(item.name)
+                            ? "bg-[#14B8A7]/20 text-[#14B8A7]"
+                            : "text-gray-300 hover:bg-white/5"
+                        }`}
+                    >
+                      <div className="flex items-center">
+                        <item.icon className="w-5 h-5 mr-3" />
+                        {item.name}
+                      </div>
+                      {isExpanded(item.name) ? (
+                        <ChevronDownIcon className="w-4 h-4" />
+                      ) : (
+                        <ChevronRightIcon className="w-4 h-4" />
+                      )}
+                    </button>
+                    {/* Submenu */}
+                    {isExpanded(item.name) && (
+                      <div className="ml-8 mt-1 space-y-1">
+                        {item.children.map((child) => (
+                          <Link
+                            key={child.name}
+                            href={child.href!}
+                            onClick={() => setIsMobileMenuOpen(false)}
+                            className={`block px-3 py-2 rounded-lg text-sm transition-colors
+                              ${
+                                isActive(child.href)
+                                  ? "bg-[#14B8A7] text-white"
+                                  : "text-gray-400 hover:text-white hover:bg-white/10"
+                              }`}
+                          >
+                            {child.name}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  // Direct link (no children)
+                  <Link
+                    href={item.href!}
+                    onClick={() => setIsMobileMenuOpen(false)}
+                    className={`flex items-center px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                      ${
+                        isActive(item.href)
+                          ? "bg-[#14B8A7] text-white"
+                          : "text-gray-300 hover:bg-white/10"
+                      }`}
+                  >
+                    <item.icon className="w-5 h-5 mr-3" />
+                    {item.name}
+                  </Link>
+                )}
+              </div>
+            ))}
+          </nav>
+        </div>
+      </aside>
+    </>
+  );
+}
