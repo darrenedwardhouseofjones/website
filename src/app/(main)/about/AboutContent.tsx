@@ -12,7 +12,9 @@ import {
   ChevronRight,
   Target,
   Lightbulb,
-  Handshake
+  Handshake,
+  Gavel,
+  Map
 } from "lucide-react";
 
 const pillars = [
@@ -35,6 +37,27 @@ const pillars = [
     icon: Globe,
     title: "Global Cooperation",
     description: "Building alliances across nations while protecting the inherent sovereignty of individuals.",
+  },
+];
+
+const threePillars = [
+  {
+    number: 1,
+    icon: Gavel,
+    title: "Sovereignty & Lawful Governance",
+    description: "Clarifying and reclaiming lawful jurisdiction so that people and nations are governed by consent, not by presumption, coercion, or opaque systems.",
+  },
+  {
+    number: 2,
+    icon: Handshake,
+    title: "People-First Diplomacy",
+    description: "Designing diplomatic frameworks that prioritise human dignity, local autonomy, and fair participation in decision-making at every level.",
+  },
+  {
+    number: 3,
+    icon: Map,
+    title: "Practical Global Cooperation",
+    description: "Aligning with constructive aspects of global initiatives while providing lawful checks, balances, and remedies where power has overreached.",
   },
 ];
 
@@ -111,40 +134,67 @@ export default function AboutContent() {
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
             <motion.div
-              initial={{ opacity: 0, x: -50 }}
-              whileInView={{ opacity: 1, x: 0 }}
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6 }}
               viewport={{ once: true }}
-              className="grid lg:grid-cols-2 gap-12 items-center"
+              className="text-center mb-16"
             >
-              <div>
-                <span className="text-[#F97316] font-semibold uppercase tracking-wider text-sm">
-                  Our Mission
-                </span>
-                <h2 className="text-3xl md:text-4xl font-bold text-[#1F2937] mt-4 mb-6">
-                  Ensuring Accountability & Sovereignty
-                </h2>
-                <p className="text-lg text-gray-600 leading-relaxed mb-6">
-                  Ensuring that emerging global structures remain accountable to the people they claim to serve, while protecting the inherent sovereignty of nations and individuals.
-                </p>
-                <p className="text-gray-600 leading-relaxed">
-                  New World Alliances and its diplomatic architecture are positioned not as antagonists to global cooperation but as guardians of humanity&apos;s agency in an emergent world. We translate the abstract patterns of the United Nations into grounded, actionable, people-first governance models, ensuring that unity does not mean uniformity, and that diplomacy serves liberation not control.
-                </p>
-              </div>
-              <div className="bg-gradient-to-br from-[#14B8A7]/10 to-[#0D9485]/10 rounded-2xl p-8 lg:p-12">
-                <div className="bg-white rounded-xl p-8 shadow-lg">
-                  <Shield className="w-16 h-16 text-[#14B8A7] mb-6" />
-                  <h3 className="text-2xl font-bold text-[#1F2937] mb-4">
-                    Pillar One
-                  </h3>
-                  <p className="text-xl font-semibold text-[#14B8A7] mb-4">
-                    Sovereignty & Lawful Governance
-                  </p>
-                  <p className="text-gray-600">
-                    Clarifying and reclaiming lawful jurisdiction through existing constitutions and international law.
-                  </p>
-                </div>
-              </div>
+              <span className="text-[#F97316] font-semibold uppercase tracking-wider text-sm">
+                Our Mission
+              </span>
+              <h2 className="text-3xl md:text-4xl font-bold text-[#1F2937] mt-4 mb-6">
+                Ensuring Accountability & Sovereignty
+              </h2>
+              <p className="text-lg text-gray-600 leading-relaxed max-w-3xl mx-auto">
+                Ensuring that emerging global structures remain accountable to the people they claim to serve, while protecting the inherent sovereignty of nations and individuals.
+              </p>
+            </motion.div>
+
+            {/* Three Pillars */}
+            <div className="grid md:grid-cols-3 gap-8">
+              {threePillars.map((pillar, index) => (
+                <motion.div
+                  key={pillar.number}
+                  initial={{ opacity: 0, y: 30 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: index * 0.15 }}
+                  viewport={{ once: true }}
+                  className="relative"
+                >
+                  <div className="bg-gradient-to-br from-[#14B8A7]/5 to-[#0D9485]/10 rounded-2xl p-8 h-full border border-[#14B8A7]/20 hover:border-[#14B8A7]/40 transition-colors">
+                    {/* Pillar Number Badge */}
+                    <div className="absolute -top-4 left-8 bg-[#14B8A7] text-white px-4 py-1 rounded-full text-sm font-semibold">
+                      Pillar {pillar.number}
+                    </div>
+
+                    <div className="pt-4">
+                      <div className="w-14 h-14 bg-[#14B8A7]/10 rounded-xl flex items-center justify-center mb-4">
+                        <pillar.icon className="w-7 h-7 text-[#14B8A7]" />
+                      </div>
+                      <h3 className="text-xl font-bold text-[#1F2937] mb-3">
+                        {pillar.title}
+                      </h3>
+                      <p className="text-gray-600 leading-relaxed">
+                        {pillar.description}
+                      </p>
+                    </div>
+                  </div>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Mission Statement */}
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+              viewport={{ once: true }}
+              className="mt-16 text-center"
+            >
+              <p className="text-lg text-gray-600 leading-relaxed max-w-4xl mx-auto">
+                New World Alliances and its diplomatic architecture are positioned not as antagonists to global cooperation but as guardians of humanity&apos;s agency in an emergent world. We translate the abstract patterns of the United Nations into grounded, actionable, people-first governance models, ensuring that unity does not mean uniformity, and that diplomacy serves liberation not control.
+              </p>
             </motion.div>
           </div>
         </div>
