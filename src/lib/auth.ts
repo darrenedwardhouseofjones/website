@@ -122,11 +122,12 @@ export const authOptions: NextAuthOptions = {
       return session;
     },
     async signIn({ user, account }) {
-      // Redirect to admin dashboard after successful login
+      // Allow sign in for active users
       if (user?.status === "ACTIVE") {
-        return "/admin";
+        return true;
       }
-      return true; // Return true to continue default flow
+      // For non-active users, still allow but let client handle redirect
+      return true;
     },
   },
   events: {
