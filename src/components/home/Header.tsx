@@ -86,6 +86,18 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
               </Link>
             ))}
 
+            {/* Login Button */}
+            <Link
+              href="/login"
+              className={`font-medium px-4 py-2 rounded-lg border transition-colors ${
+                isScrolled
+                  ? "border-[#14B8A7] text-[#14B8A7] hover:bg-[#14B8A7] hover:text-white"
+                  : "border-white text-white hover:bg-white hover:text-[#14B8A7]"
+              }`}
+            >
+              Login
+            </Link>
+
             {/* Donate Button */}
             <motion.a
               href={donateLink.href}
@@ -131,6 +143,13 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
                   {link.label}
                 </Link>
               ))}
+              <Link
+                href="/login"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="mx-4 mt-2 block text-center py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50"
+              >
+                Login
+              </Link>
               <a
                 href={donateLink.href}
                 onClick={() => setIsMobileMenuOpen(false)}
