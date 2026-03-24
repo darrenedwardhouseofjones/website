@@ -12,9 +12,12 @@ import {
   Twitter,
   Linkedin,
   Instagram,
+  Youtube,
 } from "lucide-react";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 export default function ContactPage() {
+  const settings = useSiteSettings();
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -34,46 +37,69 @@ export default function ContactPage() {
     e.preventDefault();
     setIsSubmitting(true);
 
-    // Simulate form submission
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
 
-    setSubmitStatus("success");
-    setIsSubmitting(false);
-    setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-
-    // Reset status after 5 seconds
-    setTimeout(() => setSubmitStatus("idle"), 5000);
+      if (response.ok) {
+        setSubmitStatus("success");
+        setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
+      } else {
+        setSubmitStatus("error");
+      }
+    } catch {
+      setSubmitStatus("error");
+    } finally {
+      setIsSubmitting(false);
+      setTimeout(() => setSubmitStatus("idle"), 5000);
+    }
   };
+
+  // Build full address
+  const fullAddress = [
+    settings?.contactAddress,
+    settings?.contactCity,
+    settings?.contactState,
+    settings?.contactPostalCode,
+    settings?.contactCountry,
+  ].filter(Boolean).join(", ") || "Address not set";
 
   const contactInfo = [
     {
       icon: MapPin,
       title: "Our Location",
-      details: ["123 Unity Street", "Global City, World 12345"],
+      details: fullAddress.split(", "),
     },
     {
       icon: Phone,
       title: "Phone Number",
-      details: ["+1 (555) 123-4567", "+1 (555) 987-6543"],
+      details: [settings?.contactPhone, settings?.contactPhoneSecondary].filter(Boolean) as string[],
     },
     {
       icon: Mail,
       title: "Email Address",
-      details: ["info@newworldalliances.org", "support@newworldalliances.org"],
+      details: settings?.contactEmail ? [settings.contactEmail] : ["Email not set"],
     },
     {
       icon: Clock,
       title: "Working Hours",
-      details: ["Monday - Friday: 9AM - 6PM", "Saturday: 10AM - 2PM"],
+      details: [
+        settings?.hoursMonday ? `Mon: ${settings.hoursMonday}` : null,
+        settings?.hoursSaturday ? `Sat: ${settings.hoursSaturday}` : null,
+      ].filter(Boolean) as string[],
     },
   ];
 
   const socialLinks = [
-    { icon: Facebook, href: "https://facebook.com", label: "Facebook" },
-    { icon: Twitter, href: "https://twitter.com", label: "Twitter" },
-    { icon: Linkedin, href: "https://linkedin.com", label: "LinkedIn" },
-    { icon: Instagram, href: "https://instagram.com", label: "Instagram" },
-  ];
+    { icon: Facebook, href: settings?.socialFacebook, label: "Facebook" },
+    { icon: Twitter, href: settings?.socialTwitter, label: "Twitter" },
+    { icon: Linkedin, href: settings?.socialLinkedIn, label: "LinkedIn" },
+    { icon: Instagram, href: settings?.socialInstagram, label: "Instagram" },
+    { icon: Youtube, href: settings?.socialYouTube, label: "YouTube" },
+  ].filter(link => link.href);
 
   return (
     <main className="min-h-screen">
@@ -246,6 +272,16 @@ export default function ContactPage() {
                   </motion.div>
                 )}
 
+                {submitStatus === "error" && (
+                  <motion.div
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg"
+                  >
+                    Failed to send message. Please try again.
+                  </motion.div>
+                )}
+
                 <button
                   type="submit"
                   disabled={isSubmitting}
@@ -277,40 +313,51 @@ export default function ContactPage() {
               viewport={{ once: true }}
               className="space-y-8"
             >
-              {/* Map Placeholder */}
+              {/* Map */}
               <div className="bg-gray-200 rounded-2xl h-80 lg:h-96 overflow-hidden relative">
-                <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
-                  <div className="text-center">
-                    <MapPin className="w-16 h-16 text-[#14B8A7] mx-auto mb-4" />
-                    <p className="text-gray-600 font-medium">Interactive Map</p>
-                    <p className="text-gray-500 text-sm">Coming Soon</p>
+                {settings?.mapLatitude && settings?.mapLongitude ? (
+                  <iframe
+                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${settings.mapLongitude - 0.01}%2C${settings.mapLatitude - 0.01}%2C${settings.mapLongitude + 0.01}%2C${settings.mapLatitude + 0.01}&layer=mapnik&marker=${settings.mapLatitude}%2C${settings.mapLongitude}`}
+                    className="w-full h-full border-0"
+                    loading="lazy"
+                    title="Location Map"
+                  />
+                ) : (
+                  <div className="absolute inset-0 flex items-center justify-center bg-gray-100">
+                    <div className="text-center">
+                      <MapPin className="w-16 h-16 text-[#14B8A7] mx-auto mb-4" />
+                      <p className="text-gray-600 font-medium">Map Location</p>
+                      <p className="text-gray-500 text-sm">Configure coordinates in admin settings</p>
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Social Media */}
-              <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-100">
-                <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                  Connect With Us
-                </h3>
-                <p className="text-gray-600 mb-6">
-                  Follow us on social media to stay updated with our latest news and initiatives.
-                </p>
-                <div className="flex space-x-4">
-                  {socialLinks.map((social) => (
-                    <a
-                      key={social.label}
-                      href={social.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="w-12 h-12 rounded-full bg-[#14B8A7]/10 flex items-center justify-center text-[#14B8A7] hover:bg-[#14B8A7] hover:text-white transition-all"
-                      aria-label={social.label}
-                    >
-                      <social.icon className="w-5 h-5" />
-                    </a>
-                  ))}
+              {socialLinks.length > 0 && (
+                <div className="bg-white rounded-2xl p-8 shadow-lg border border-gray-100">
+                  <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                    Connect With Us
+                  </h3>
+                  <p className="text-gray-600 mb-6">
+                    Follow us on social media to stay updated with our latest news and initiatives.
+                  </p>
+                  <div className="flex space-x-4">
+                    {socialLinks.map((social) => (
+                      <a
+                        key={social.label}
+                        href={social.href!}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="w-12 h-12 rounded-full bg-[#14B8A7]/10 flex items-center justify-center text-[#14B8A7] hover:bg-[#14B8A7] hover:text-white transition-all"
+                        aria-label={social.label}
+                      >
+                        <social.icon className="w-5 h-5" />
+                      </a>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
               {/* Quick CTA */}
               <div className="bg-gradient-to-r from-[#F97316] to-[#EA580C] rounded-2xl p-8 text-white">

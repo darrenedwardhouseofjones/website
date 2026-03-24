@@ -118,15 +118,42 @@ model SiteSettings {
   siteFavicon     String?
   siteDescription String?   @db.Text
   footerText      String?   @default("Empowering communities through diplomacy, cooperation, and practical resources for global change.")
+
+  // Contact Information
   contactEmail    String?
   contactPhone    String?
+  contactPhoneSecondary String?
   contactAddress  String?   @db.Text
+  contactCity     String?
+  contactState    String?
+  contactPostalCode String?
+  contactCountry  String?   @default("New Zealand")
+
+  // Map Coordinates
+  mapLatitude     Float?
+  mapLongitude    Float?
+  mapZoom         Int       @default(15)
+
+  // Working Hours
+  hoursMonday     String?   @default("9:00 AM - 6:00 PM")
+  hoursTuesday    String?   @default("9:00 AM - 6:00 PM")
+  hoursWednesday  String?   @default("9:00 AM - 6:00 PM")
+  hoursThursday   String?   @default("9:00 AM - 6:00 PM")
+  hoursFriday     String?   @default("9:00 AM - 6:00 PM")
+  hoursSaturday   String?   @default("10:00 AM - 2:00 PM")
+  hoursSunday     String?   @default("Closed")
+
+  // Social Media
   socialFacebook  String?
   socialTwitter   String?
   socialLinkedIn   String?
   socialInstagram String?
+  socialYouTube   String?
+
+  // Theme Colors
   primaryColor    String?   @default("#14B8A7")
   accentColor     String?   @default("#F97316")
+
   updatedAt      DateTime @updatedAt
 
   @@map("site_settings")
