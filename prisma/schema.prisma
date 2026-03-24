@@ -1,0 +1,110 @@
+// This is your prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model BlogPost {
+  id           String    @id @default(cuid())
+  title        String
+  slug         String    @unique
+  excerpt      String
+  content      String    @db.Text
+  coverImage   String?
+  author       String
+  category     String
+  tags         String[]
+  published    Boolean   @default(false)
+  featured     Boolean   @default(false)
+  views        Int       @default(0)
+  createdAt    DateTime  @default(now())
+  publishedAt  DateTime? @map("published_at")
+  updatedAt    DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([published])
+  @@index([featured])
+}
+
+model Resource {
+  id            String    @id @default(cuid())
+  title         String
+  slug          String    @unique
+  description   String
+  content       String?   @db.Text
+  fileUrl       String?
+  fileType      String?   @map("file_type")
+  category      String
+  tags          String[]
+  downloadCount Int       @default(0)
+  featured      Boolean   @default(false)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([featured])
+}
+
+model Project {
+  id               String    @id @default(cuid())
+  title            String
+  slug             String    @unique
+  description      String    @db.Text
+  coverImage       String?
+  category         String
+  progress         Int       @default(0)
+  goalAmount       Int       @default(0)
+  raisedAmount     Int       @default(0)
+  donorCount       Int       @default(0)
+  beneficiaryCount Int       @default(0)
+  volunteerCount   Int       @default(0)
+  partnerCount     Int       @default(0)
+  startDate        DateTime? @map("start_date")
+  endDate          DateTime? @map("end_date")
+  featured         Boolean   @default(false)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  @@index([slug])
+  @@index([category])
+  @@index([featured])
+}
+
+model SiteStats {
+  id                 String   @id @default(cuid())
+  label              String
+  value              Int
+  suffix             String?
+  displayOrder       Int      @map("display_order")
+  subscriberCount    Int      @default(0)
+  donorCount         Int      @default(0)
+  volunteerCount     Int      @default(0)
+  partnerCount       Int      @default(0)
+  memberCount        Int      @default(0)
+  blogPostPublished  Int      @default(0)
+  resourcesPublished Int      @default(0)
+  projectsActive     Boolean  @default(false)
+
+  @@map("site_stats")
+}
+
+model ContactSubmission {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  subject   String?
+  message   String   @db.Text
+  status    String  @default("new") // new, read, replied, archived
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([email])
+  @@index([status])
+}
