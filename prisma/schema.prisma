@@ -10,27 +10,119 @@ datasource db {
   provider = "postgresql"
 }
 
+// ============================================
+// POST STATUS ENUM
+// ============================================
+enum PostStatus {
+  DRAFT       // Work in progress
+  SCHEDULED   // Scheduled for future publish
+  PUBLISHED   // Live and visible
+  ARCHIVED    // Archived, not visible
+}
+
+// ============================================
+// BLOG CATEGORIES
+// ============================================
+model BlogCategory {
+  id          String     @id @default(cuid())
+  name        String
+  slug        String     @unique
+  description String?
+  color       String     @default("#14B8A7")
+  icon        String?
+  sortOrder   Int        @default(0)
+
+  // Relations
+  posts       BlogPost[]
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  @@map("blog_categories")
+}
+
+// ============================================
+// BLOG TAGS
+// ============================================
+model BlogTag {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+
+  // Relations
+  posts       BlogPostTag[]
+
+  @@map("blog_tags")
+}
+
+// ============================================
+// BLOG POST-TAG RELATION
+// ============================================
+model BlogPostTag {
+  postId    String
+  tagId     String
+
+  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  tag       BlogTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+  @@map("blog_post_tags")
+}
+
+// ============================================
+// BLOG POSTS
+// ============================================
 model BlogPost {
-  id           String    @id @default(cuid())
-  title        String
-  slug         String    @unique
-  excerpt      String
-  content      String    @db.Text
-  coverImage   String?
-  author       String
-  category     String
-  tags         String[]
-  published    Boolean   @default(false)
-  featured     Boolean   @default(false)
-  views        Int       @default(0)
-  createdAt    DateTime  @default(now())
-  publishedAt  DateTime? @map("published_at")
-  updatedAt    DateTime  @updatedAt
+  id              String   @id @default(cuid())
+
+  // Content
+  title           String
+  slug            String   @unique
+  excerpt         String?  @db.Text
+  content         String   @db.Text
+
+  // Featured Image
+  coverImage      String?  @map("cover_image")
+  imageAlt        String?
+
+  // Categorization
+  categoryId      String?  @map("category_id")
+  category        BlogCategory? @relation(fields: [categoryId], references: [id])
+
+  // Author (legacy string field for backward compatibility)
+  author          String
+  authorId        String?  @map("author_id")
+  // author          User     @relation(fields: [authorId], references: [id])
+
+  // Publishing
+  status          PostStatus @default(DRAFT)
+  publishedAt     DateTime? @map("published_at")
+
+  // Display
+  featured        Boolean  @default(false)
+  allowComments   Boolean  @default(true)
+  sortOrder       Int      @default(0)
+
+  // SEO
+  metaTitle       String?  @map("meta_title")
+  metaDescription String?  @map("meta_description")
+
+  // Stats
+  views           Int      @default(0)
+  readTime        Int?     // Estimated read time in minutes
+
+  // Relations
+  tags            BlogPostTag[]
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 
   @@index([slug])
-  @@index([category])
-  @@index([published])
+  @@index([status])
+  @@index([publishedAt])
+  @@index([categoryId])
   @@index([featured])
+  @@map("blog_posts")
 }
 
 model Resource {

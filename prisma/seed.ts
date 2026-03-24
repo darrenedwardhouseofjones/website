@@ -70,8 +70,55 @@ async function main() {
 
   console.log("Created site settings:", siteSettings);
 
+  // Seed Blog Categories
+  const blogCategories = [
+    { name: "News", slug: "news", description: "Latest news and announcements", color: "#14B8A7", sortOrder: 1 },
+    { name: "Updates", slug: "updates", description: "Platform updates and changes", color: "#F97316", sortOrder: 2 },
+    { name: "Resources", slug: "resources", description: "Helpful resources and guides", color: "#8B5CF6", sortOrder: 3 },
+    { name: "Community", slug: "community", description: "Community spotlights and stories", color: "#EC4899", sortOrder: 4 },
+    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty-related articles", color: "#10B981", sortOrder: 5 },
+    { name: "Diplomacy", slug: "diplomacy", description: "Diplomacy and cooperation topics", color: "#3B82F6", sortOrder: 6 },
+  ];
+
+  const createdCategories: Record<string, string> = {};
+  for (const category of blogCategories) {
+    const created = await prisma.blogCategory.upsert({
+      where: { slug: category.slug },
+      update: category,
+      create: category,
+    });
+    createdCategories[category.slug] = created.id;
+    console.log(`Created blog category: ${category.name}`);
+  }
+
+  // Seed Blog Tags
+  const blogTags = [
+    { name: "sovereignty", slug: "sovereignty" },
+    { name: "governance", slug: "governance" },
+    { name: "international-law", slug: "international-law" },
+    { name: "cooperation", slug: "cooperation" },
+    { name: "community", slug: "community" },
+    { name: "grassroots", slug: "grassroots" },
+    { name: "change", slug: "change" },
+    { name: "empowerment", slug: "empowerment" },
+    { name: "diplomacy", slug: "diplomacy" },
+    { name: "architecture", slug: "architecture" },
+    { name: "transparency", slug: "transparency" },
+  ];
+
+  const createdTags: Record<string, string> = {};
+  for (const tag of blogTags) {
+    const created = await prisma.blogTag.upsert({
+      where: { slug: tag.slug },
+      update: tag,
+      create: tag,
+    });
+    createdTags[tag.slug] = created.id;
+    console.log(`Created blog tag: ${tag.name}`);
+  }
+
   // Seed Blog Posts
-  const blogPosts = [
+  const blogPostsData = [
     {
       title: "Understanding Sovereignty in Modern Governance",
       slug: "understanding-sovereignty-modern-governance",
@@ -104,12 +151,15 @@ The challenge of our time is maintaining unity in global cooperation while prese
 
 As we navigate these complex waters, remember that true global cooperation enhances rather than diminishes national sovereignty. The goal is not to create a homogenized world order, but a tapestry of nations working together while maintaining their unique identities.`,
       author: "New World Alliances Team",
-      category: "Governance",
-      tags: ["sovereignty", "governance", "international-law", "cooperation"],
-      published: true,
+      categoryId: createdCategories["sovereignty"],
+      tagSlugs: ["sovereignty", "governance", "international-law", "cooperation"],
+      status: "PUBLISHED" as const,
       featured: true,
       views: 1250,
+      readTime: 8,
       publishedAt: new Date("2024-01-15"),
+      metaTitle: "Understanding Sovereignty in Modern Governance | NWA",
+      metaDescription: "An exploration of how nations can maintain their sovereignty while participating in global cooperation frameworks.",
     },
     {
       title: "The Role of Community in Global Change",
@@ -149,12 +199,15 @@ Every individual has the power to contribute to global change. Whether through:
 
 The path to meaningful global transformation runs through empowered communities.`,
       author: "Sir Larry",
-      category: "Community",
-      tags: ["community", "grassroots", "change", "empowerment"],
-      published: true,
+      categoryId: createdCategories["community"],
+      tagSlugs: ["community", "grassroots", "change", "empowerment"],
+      status: "PUBLISHED" as const,
       featured: false,
       views: 890,
+      readTime: 6,
       publishedAt: new Date("2024-02-01"),
+      metaTitle: "The Role of Community in Global Change | NWA",
+      metaDescription: "How grassroots movements and local communities are shaping international policy and driving meaningful change.",
     },
     {
       title: "Diplomatic Architecture for the 21st Century",
@@ -199,21 +252,45 @@ Unity does not require uniformity. Our model celebrates cultural, political, and
 
 This isn't about rejecting global cooperation—it's about reshaping it to serve humanity. Your voice matters in this conversation.`,
       author: "New World Alliances Team",
-      category: "Diplomacy",
-      tags: ["diplomacy", "architecture", "cooperation", "transparency"],
-      published: true,
+      categoryId: createdCategories["diplomacy"],
+      tagSlugs: ["diplomacy", "architecture", "cooperation", "transparency"],
+      status: "PUBLISHED" as const,
       featured: true,
       views: 1560,
+      readTime: 7,
       publishedAt: new Date("2024-02-15"),
+      metaTitle: "Diplomatic Architecture for the 21st Century | NWA",
+      metaDescription: "Reimagining how diplomacy can serve liberation rather than control in our interconnected world.",
     },
   ];
 
-  for (const post of blogPosts) {
-    await prisma.blogPost.upsert({
-      where: { slug: post.slug },
-      update: post,
-      create: post,
+  for (const postData of blogPostsData) {
+    const { tagSlugs, ...postFields } = postData;
+    const post = await prisma.blogPost.upsert({
+      where: { slug: postFields.slug },
+      update: {
+        ...postFields,
+        categoryId: postFields.categoryId,
+      },
+      create: {
+        ...postFields,
+        categoryId: postFields.categoryId,
+      },
     });
+
+    // Create tag relations
+    for (const tagSlug of tagSlugs) {
+      const tagId = createdTags[tagSlug];
+      if (tagId) {
+        await prisma.blogPostTag.upsert({
+          where: {
+            postId_tagId: { postId: post.id, tagId },
+          },
+          update: {},
+          create: { postId: post.id, tagId },
+        });
+      }
+    }
     console.log(`Created blog post: ${post.title}`);
   }
 
@@ -422,7 +499,7 @@ Graduates of this program are equipped to represent their communities in meaning
   console.log("\n=== Seed completed successfully! ===");
   console.log(`- Site Stats: 1 record`);
   console.log(`- Site Settings: 1 record`);
-  console.log(`- Blog Posts: ${blogPosts.length} records`);
+  console.log(`- Blog Posts: ${blogPostsData.length} records`);
   console.log(`- Resources: ${resources.length} records`);
   console.log(`- Projects: ${projects.length} records`);
 
@@ -447,15 +524,31 @@ Graduates of this program are equipped to represent their communities in meaning
 
   // Seed Permissions
   const permissions = [
+    // User Management
     { name: "View Users", slug: "users.view", module: "users", action: "view" },
     { name: "Create Users", slug: "users.create", module: "users", action: "create" },
     { name: "Update Users", slug: "users.update", module: "users", action: "update" },
     { name: "Delete Users", slug: "users.delete", module: "users", action: "delete" },
+
+    // Documents
     { name: "View Documents", slug: "documents.view", module: "documents", action: "view" },
     { name: "Create Documents", slug: "documents.create", module: "documents", action: "create" },
     { name: "Update Documents", slug: "documents.update", module: "documents", action: "update" },
     { name: "Delete Documents", slug: "documents.delete", module: "documents", action: "delete" },
+
+    // Blog Management
+    { name: "View Blog Posts", slug: "blog.view", module: "blog", action: "view" },
+    { name: "Create Blog Posts", slug: "blog.create", module: "blog", action: "create" },
+    { name: "Edit Any Blog Post", slug: "blog.edit", module: "blog", action: "edit" },
+    { name: "Edit Own Blog Posts", slug: "blog.edit_own", module: "blog", action: "edit_own" },
+    { name: "Publish Blog Posts", slug: "blog.publish", module: "blog", action: "publish" },
+    { name: "Delete Blog Posts", slug: "blog.delete", module: "blog", action: "delete" },
+    { name: "Manage Blog Categories", slug: "blog.categories", module: "blog", action: "categories" },
+    { name: "Manage Blog Tags", slug: "blog.tags", module: "blog", action: "tags" },
+
+    // Admin Access
     { name: "Access Admin", slug: "admin.access", module: "admin", action: "access" },
+    { name: "Manage Site Settings", slug: "admin.settings", module: "admin", action: "settings" },
   ];
 
   for (const permission of permissions) {
