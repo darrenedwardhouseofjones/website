@@ -85,11 +85,49 @@ model GlobeMarker {
   donateUrl   String?// Donation link
   contactUrl  String?// Contact for projects
 
-  // Project-specific fields
-  organization    String?// Organization name
-  organizationType String?// NGO, Non-profit, Government, etc.
-  peopleHelped    Int?// Number of people helped
-  startDate       DateTime?// When project started
+  // ==========================================
+  // PROJECT-SPECIFIC FIELDS
+  // ==========================================
+
+  // Organization Info
+  organization      String?// Organization name
+  organizationType  OrganizationType?// NGO, Non-profit, Government, etc.
+  organizationLogo  String?// Organization logo URL
+
+  // Contact Info
+  contactName       String?// Primary contact name
+  contactEmail      String?// Contact email
+  contactPhone      String?// Contact phone
+
+  // People
+  staffCount        Int?      // Number of paid staff
+  volunteerCount    Int?      // Number of volunteers
+  volunteersNeeded  Int?      // Volunteers they need
+
+  // Funding
+  budget            Decimal?  @db.Decimal(15, 2)
+  fundingNeeded     Decimal?  @db.Decimal(15, 2)
+  currency          String?   @default("USD")
+
+  // Timeline
+  startDate         DateTime?// When project started
+  endDate           DateTime?// Expected/actual end date
+
+  // Impact Metrics
+  peopleHelped      Int?      // Number of people helped
+  peopleTarget      Int?      // Target number to help
+  communitiesServed Int?      // Number of communities
+
+  // Coverage
+  coverageType      CoverageType? @default(SINGLE)
+  coverageCountries Json?// Array of country codes for multi-country
+
+  // Resources Needed (JSON array)
+  resourcesNeeded   Json?// [{ name, quantity, urgency }]
+  urgentNeeds       Json?// Array of urgent need descriptions
+
+  // Admin
+  projectManager    String?// User ID managing this project
 
   // Display
   featured    Boolean  @default(false)
@@ -104,6 +142,9 @@ model GlobeMarker {
   // Stats
   viewCount   Int      @default(0)
 
+  // Relations
+  sponsors    ProjectSponsor[]
+
   createdAt   DateTime @default(now())
   updatedAt_  DateTime @updatedAt
 
@@ -115,11 +156,50 @@ model GlobeMarker {
 }
 
 // ============================================
+// PROJECT SPONSORS
+// ============================================
+model ProjectSponsor {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     GlobeMarker @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Sponsor Info
+  name        String// Sponsor name
+  logoUrl     String?// Sponsor logo
+  websiteUrl  String?// Sponsor website
+  amount      Decimal?  @db.Decimal(15, 2)
+  currency    String?   @default("USD")
+  isPublic    Boolean   @default(true)// Show publicly?
+
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_sponsors")
+}
+
+// ============================================
 // ENUMS
 // ============================================
 enum MarkerType {
   CRISIS// Problems/issues needing attention
   PROJECT// Organizations/initiatives helping
+}
+
+enum OrganizationType {
+  NGO// Non-governmental organization
+  NON_PROFIT// Non-profit organization
+  GOVERNMENT// Government agency
+  UN_AGENCY// UN agency (UNICEF, WHO, etc.)
+  FAITH_BASED// Religious/faith-based organization
+  COMMUNITY// Community-based organization
+  CORPORATE// Corporate CSR initiative
+  OTHER// Other type
+}
+
+enum CoverageType {
+  SINGLE// Single country/location
+  REGIONAL// Multiple countries in a region
+  GLOBAL// Worldwide operation
 }
 
 enum MarkerCategory {
@@ -164,6 +244,45 @@ enum MarkerStatus {
 
 ---
 
+## Field Summary
+
+### Crisis Fields
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| title | String | ✅ | Crisis name |
+| summary | Text | ✅ | Brief description |
+| country | String | ✅ | Affected country |
+| category | Enum | ✅ | Crisis category |
+| severity | Enum | ✅ | Critical/High/Medium/Low |
+| latitude/longitude | Float | ✅ | Location coordinates |
+
+### Project Fields
+
+| Category | Fields |
+|----------|--------|
+| **Organization** | organization, organizationType, organizationLogo |
+| **Contact** | contactName, contactEmail, contactPhone |
+| **People** | staffCount, volunteerCount, volunteersNeeded |
+| **Funding** | budget, fundingNeeded, currency |
+| **Timeline** | startDate, endDate |
+| **Impact** | peopleHelped, peopleTarget, communitiesServed |
+| **Coverage** | coverageType, coverageCountries |
+| **Needs** | resourcesNeeded (JSON), urgentNeeds (JSON) |
+| **Admin** | projectManager (User ID) |
+
+### Sponsor Fields
+
+| Field | Type | Description |
+|-------|------|-------------|
+| name | String | Sponsor name |
+| logoUrl | String | Sponsor logo URL |
+| websiteUrl | String | Sponsor website |
+| amount | Decimal | Funding amount |
+| isPublic | Boolean | Show publicly? |
+
+---
+
 ## Frontend Display
 
 ### Globe Page with Toggle
@@ -177,7 +296,7 @@ enum MarkerStatus {
 │  ┌─────────────────────────────────────────────────────────────┐│
 │  │ VIEW FILTER                                                 ││
 │  │                                                              ││
-│  │  [🔴 Crises] [🟢 Projects] [🌍 All]          ││
+│  │  [⚠️ Crises] [✅ Projects] [🌍 All]          ││
 │  │      23          15           38                             ││
 │  │                                                              ││
 │  └─────────────────────────────────────────────────────────────┘│
@@ -205,32 +324,10 @@ enum MarkerStatus {
 │  │ 🟢 Low    ││ 🟢 Education│                                     │
 │  └──────────┘└──────────┘                                      │
 │                                                                  │
-│  ┌─────────────────────────────────────────────────────────────┐│
-│  │ SELECTED: Ukraine Conflict                              ✕││
-│  │ ─────────────────────────────────────────────────────────── ││
-│  │ ⚠️ CRISIS │ 🔴 Critical │ Conflict                        ││
-│  │                                                              ││
-│  │ Ongoing conflict has displaced millions and created a        ││
-│  │ humanitarian crisis affecting civilians...                  ││
-│  │                                                              ││
-│  │ 📍 Ukraine, Eastern Europe                                  ││
-│  │ Reported: March 2024                                        ││
-│  │                                                              ││
-│  │ [Learn More] [Donate to Help]                               ││
-│  └─────────────────────────────────────────────────────────────┘│
-│                                                                  │
-├─────────────────────────────────────────────────────────────────┤
-│  CURRENT CRISES              │  ACTIVE PROJECTS                    │
-│  ───────────────             │  ───────────────                    │
-│  ┌───────────┐┌───────────┐ │ ┌───────────┐┌───────────┐        │
-│  │ Ukraine   ││ Gaza      │ │ │ Red Cross ││ UNICEF    │        │
-│  │ 🔴Critical││🔴Critical│ │ │ 🟢Medical ││ 🟢Food Aid │        │
-│  │ [View]    ││ [View]    │ │ │ 2.3M helped││ 1.5M helped│        │
-│  └───────────┘└───────────┘ │ └───────────┘└───────────┘        │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Project Detail Panel
+### Project Detail Panel (Enhanced)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -238,218 +335,90 @@ enum MarkerStatus {
 │  ─────────────────────────────────────────────────────────── │
 │  ✅ PROJECT │ 🟢 Medical Aid │ Active                        │
 │  │                                                              │
-│  │ Providing emergency medical care to communities affected   │
-│  │ by conflict, natural disasters, and healthcare crises...   │
+│  [Logo] Providing emergency medical care to communities        │
+│  │ affected by conflict, natural disasters, and healthcare     │
+│  │ crises around the world...                                   │
 │  │                                                              │
-│  │ 📍 Multiple Locations (Global)                              │
-│  │ 🏥 Méical Aid                                                │
-│  │ 👥 Organization: Médecins Sans Frontières                   │
+│  │ 📍 Global (Multiple Countries)                              │
+│  │ 🏥 NGO - Médecins Sans Frontières                           │
 │  │ 📅 Operating since: 1971                                    │
-│  │ 👤 People helped: 15M+                                      │
 │  │                                                              │
-│  │ [Visit Website] [Donate] [Contact]                          │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ IMPACT                                                       │
+│  │ ───────                                                      │
+│  │ 👤 15M+ helped    │ 🏘️ 450 communities    │ 🎯 20M target      │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ TEAM                                                         │
+│  │ ────                                                         │
+│  │ 👨 150 staff│ 🙋 500 volunteers│ 🆘 50 volunteers needed     │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ FUNDING                                                      │
+│  │ ───────                                                     │
+│  │ Budget: $5.0M    │ Need: $1.5M    │ Gap: 30%               │
+│  │ [███████████████░░░░░░░░░░░] 70% funded                     │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ SPONSORS                                                     │
+│  │ ────────                                                     │
+│  │ [UN Logo] [WHO Logo] [Red Cross Logo] [+3 more]             │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ URGENT NEEDS                                                 │
+│  │ ───────────                                                  │
+│  │ 🔴 Medical Supplies - 1,000 kits (Critical)                 │
+│  │ 🟠 Clean Water Tablets - 5,000 units (High)                 │
+│  │ 🟡 Blankets - 2,000 needed (Medium)                          │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ CONTACT                                                      │
+│  │ ───────                                                     │
+│  │ 👤 Dr. Jane Smith (Field Coordinator)                        │
+│  │ 📧 field@msf.org│ 📞 +1-555-123-4567                       │
+│  │                                                              │
+│  │ [Visit Website] [Donate] [Volunteer] [Contact]              │
+│  │                                                              │
+│  │ Project Admin: John Smith│ Last updated: 2 days ago         │
 │  └─────────────────────────────────────────────────────────────┘
 ```
 
----
+### Crisis Detail Panel
 
-## Globe Component
-
-### Updated Globe with Filter
-
-```tsx
-// src/components/humanitarian/HumanitarianGlobe.tsx
-
-'use client'
-
-import { Canvas } from '@react-three/fiber'
-import { OrbitControls, Sphere, Html } from '@react-three/drei'
-import { Suspense, useState } from 'react'
-import * as THREE from 'three'
-
-type ViewFilter = 'all' | 'crises' | 'projects'
-
-interface GlobeMarker {
-  id: string
-  title: string
-  summary: string
-  country: string
-  latitude: number
-  longitude: number
-  markerType: MarkerType
-  category: MarkerCategory
-  severity: Severity
-  organization?: string
-}
-
-export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
-  const [selectedMarker, setSelectedMarker] = useState<GlobeMarker | null>(null)
-  const [hoveredMarker, setHoveredMarker] = useState<GlobeMarker | null>(null)
-  const [viewFilter, setViewFilter] = useState<ViewFilter>('all')
-
-  // Filter markers based on view selection
-  const filteredMarkers = markers.filter(marker => {
-    if (viewFilter === 'all') return true
-    if (viewFilter === 'crises') return marker.markerType === 'CRISIS'
-    if (viewFilter === 'projects') return marker.markerType === 'PROJECT'
-    return true
-  })
-
-  // Get marker color based on type and severity
-  const getMarkerColor = (marker: GlobeMarker) => {
-    if (marker.markerType === 'PROJECT') {
-      return '#22C55E' // Green for projects
-    }
-    // Crisis colors based on severity
-    switch (marker.severity) {
-      case 'CRITICAL': return '#DC2626'// Red
-      case 'HIGH': return '#F97316'// Orange
-      case 'MEDIUM': return '#EAB308'// Yellow
-      case 'LOW': return '#22C55E'// Green
-      default: return '#6B7280'
-    }
-  }
-
-  // Get marker icon
-  const getMarkerIcon = (marker: GlobeMarker) => {
-    return marker.markerType === 'PROJECT' ? 'heart' : 'alert'
-  }
-
-  return (
-    <div className="relative h-[600px] w-full">
-      {/* View Filter */}
-      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10 flex gap-2">
-        <Button
-          variant={viewFilter === 'all' ? 'default' : 'outline'}
-          onClick={() => setViewFilter('all')}
-        >
-          🌍 All ({markers.length})
-        </Button>
-        <Button
-          variant={viewFilter === 'crises' ? 'default' : 'outline'}
-          onClick={() => setViewFilter('crises')}
-        >
-          ⚠️ Crises ({markers.filter(m => m.markerType === 'CRISIS').length})
-        </Button>
-        <Button
-          variant={viewFilter === 'projects' ? 'default' : 'outline'}
-          onClick={() => setViewFilter('projects')}
-        >
-          ✅ Projects ({markers.filter(m => m.markerType === 'PROJECT').length})
-        </Button>
-      </div>
-
-      <Canvas camera={{ position: [0, 0, 300], fov: 50 }}>
-        {/* ... globe rendering code ... */}
-        <Suspense fallback={null}>
-          <Sphere args={[100, 64, 64]}>
-            <meshStandardMaterial map={earthTexture} />
-          </Sphere>
-
-          {/* Render filtered markers */}
-          {filteredMarkers.map((marker) => {
-            const position = latLngToVector3(marker.latitude, marker.longitude, 102)
-            const color = getMarkerColor(marker)
-
-            return (
-              <group key={marker.id} position={position}>
-                <mesh
-                  onClick={() => setSelectedMarker(marker)}
-                  onPointerOver={() => setHoveredMarker(marker)}
-                  onPointerOut={() => setHoveredMarker(null)}
-                >
-                  <sphereGeometry args={[3, 16, 16]} />
-                  <meshStandardMaterial
-                    color={color}
-                    emissive={color}
-                    emissiveIntensity={hoveredMarker?.id === marker.id ? 0.5 : 0}
-                  />
-                </mesh>
-
-                {/* Hover Label */}
-                {hoveredMarker?.id === marker.id && (
-                  <Html distanceFactor={200}>
-                    <div className="rounded bg-background/95 px-3 py-2 shadow-lg">
-                      <div className="flex items-center gap-2">
-                        {marker.markerType === 'PROJECT' ? (
-                          <span className="text-green-500">✅</span>
-                        ) : (
-                          <span className="text-red-500">⚠️</span>
-                        )}
-                        <p className="font-semibold">{marker.title}</p>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {marker.organization || marker.country}
-                      </p>
-                    </div>
-                  </Html>
-                )}
-              </group>
-            )
-          })}
-        </Suspense>
-
-        <OrbitControls
-          enablePan={false}
-          enableZoom={true}
-          minDistance={120}
-          maxDistance={500}
-          autoRotate
-          autoRotateSpeed={0.5}
-        />
-      </Canvas>
-
-      {/* Selected Marker Panel */}
-      {selectedMarker && (
-        <MarkerPanel
-          marker={selectedMarker}
-          onClose={() => setSelectedMarker(null)}
-        />
-      )}
-
-      {/* Dual Legend */}
-      <div className="absolute bottom-4 left-4 space-y-2">
-        {viewFilter !== 'projects' && (
-          <Card className="p-2">
-            <p className="text-xs font-semibold">Crises</p>
-            <div className="mt-1 space-y-1">
-              <div className="flex items-center gap-2 text-xs">
-                <div className="h-2 w-2 rounded-full bg-red-500" />
-                <span>Critical</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <div className="h-2 w-2 rounded-full bg-orange-500" />
-                <span>High</span>
-              </div>
-              <div className="flex items-center gap-2 text-xs">
-                <div className="h-2 w-2 rounded-full bg-yellow-500" />
-                <span>Medium</span>
-              </div>
-            </div>
-          </Card>
-        )}
-        {viewFilter !== 'crises' && (
-          <Card className="p-2">
-            <p className="text-xs font-semibold">Projects</p>
-            <div className="mt-1 space-y-1">
-              <div className="flex items-center gap-2 text-xs">
-                <div className="h-2 w-2 rounded-full bg-green-500" />
-                <span>Active</span>
-              </div>
-            </div>
-          </Card>
-        )}
-      </div>
-    </div>
-  )
-}
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  UKRAINE CONFLICT                                            ✕│
+│  ─────────────────────────────────────────────────────────── │
+│  ⚠️ CRISIS │ 🔴 Critical │ Conflict                        │
+│  │                                                              │
+│  │ Ongoing armed conflict that began in February 2022,         │
+│  │ resulting in significant humanitarian needs including...│
+│  │                                                              │
+│  │ 📍 Ukraine, Eastern Europe                                  │
+│  │ 📅 Reported: February 2022                                  │
+│  │ ⚡ Status: Escalating                                        │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ AFFECTED POPULATION                                          │
+│  │ ───────────────────                                          │
+│  │ 👥 8M+ displaced    │ 🏠 3M+ refugees│ 💔 10K+ casualties   │
+│  │                                                              │
+│  │ ─────────────────────────────────────────────────────────── │
+│  │ ACTIVE HELP (Projects in Region)                            │
+│  │ ──────────────────────────────────                          │
+│  │ 🟢 Red Cross - Medical Aid (2.3M helped)                    │
+│  │ 🟢 UNICEF - Food Aid (1.5M helped)                           │
+│  │ 🟢 UNHCR - Shelter (800K helped)                             │
+│  │                                                              │
+│  │ [Learn More] [Donate to Help] [See Related Projects]        │
+│  └─────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
 ## Admin Interface
 
-### Unified Management with Tabs
+### Projects Management
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -460,34 +429,41 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 │  │ [⚠️ Crises] [✅ Projects] [⚙️ Settings]                          ││
 │  └─────────────────────────────────────────────────────────────┘│
 │                                                                  │
-│  CRISES                                   [+ Add Crisis]         │
+│  PROJECTS                               [+ Add Project]        │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
 │  Filters: [All Status ▼] [All Categories ▼] [Search...]│
 │                                                                  │
-│  ┌──────────┬─────────────┬────────────┬──────────┬────────┬──┐│
-│  │ Title    │ Country     │ Category   │ Severity │ Status │⋮ ││
-│  ├──────────┼─────────────┼────────────┼──────────┼────────┼──┤│
-│  │ Ukraine  │ Ukraine     │ Conflict   │ Critical │ Active │⋮ ││
-│  │ Yemen    │ Yemen       │ Famine     │ High     │ Active │⋮ ││
-│  │ Gaza     │ Palestine   │ Conflict   │ Critical │ Escalat│⋮ ││
-│  └──────────┴─────────────┴────────────┴──────────┴────────┴──┘│
+│  ┌──────────────┬───────────┬──────────┬─────────┬───────┬────┐│
+│  │ Organization │ Category  │ Helped   │ Budget  │Status │⋮  ││
+│  ├──────────────┼───────────┼──────────┼─────────┼───────┼────┤│
+│  │ Red Cross    │ Medical   │ 2.3M     │ $3.5M   │Active │⋮  ││
+│  │ UNICEF       │ Food Aid  │ 1.5M     │ $2.1M   │Active │⋮  ││
+│  │ MSF          │ Medical   │ 15M      │ $5.0M   │Active │⋮  ││
+│  │ Oxfam        │ Food Aid  │ 890K     │ $1.2M   │Paused │⋮  ││
+│  └──────────────┴───────────┴──────────┴─────────┴───────┴────┘│
 │                                                                  │
-│  PROJECTS                               [+ Add Project]        │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                  │
-│  ┌──────────┬─────────────┬────────────┬──────────┬────────┬──┐│
-│  │ Org      │ Country     │ Category   │ Helped   │ Status │⋮ ││
-│  ├──────────┼─────────────┼────────────┼──────────┼────────┼──┤│
-│  │ Red Cross│ Global      │ Medical    │ 2.3M     │ Active │⋮ ││
-│  │ UNICEF   │ Multiple    │ Food Aid   │ 1.5M     │ Active │⋮ ││
-│  │ MSF      │ Global      │ Medical    │ 15M      │ Active │⋮ ││
-│  └──────────┴─────────────┴────────────┴──────────┴────────┴──┘│
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ PROJECT DETAILS: Doctors Without Borders                     ││
+│  │ ─────────────────────────────────────────────────────────── ││
+│  │                                                              ││
+│  │ IMPACT              TEAM              FUNDING                 ││
+│  │ People Helped: 15M  Staff: 150       Budget: $5.0M          ││
+│  │ Target: 20M         Volunteers: 500   Need: $1.5M           ││
+│  │ Communities: 450    Needed: 50        Gap: 30%               ││
+│  │                                                              ││
+│  │ SPONSORS (3)                      URGENT NEEDS (3)           ││
+│  │ • UN - $500K                     • Medical Supplies (1000)   ││
+│  │ • WHO - $250K                    • Water Tablets (5000)      ││
+│  │ • Red Cross - $100K              • Blankets (2000)           ││
+│  │                                                              ││
+│  │ [+ Add Sponsor]                  [Edit Project]              ││
+│  └─────────────────────────────────────────────────────────────┘│
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Add Project Form
+### Add/Edit Project Form (Full)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -495,10 +471,10 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │  MARKER TYPE *                                                   │
-│  ● Crisis  ○ Project                                             │
+│  ○ Crisis● Project                                             │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
-│  ORGANIZATION INFO (for Projects)                               │
+│  ORGANIZATION INFO                                              │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
 │  Organization Name *                                             │
@@ -506,14 +482,32 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 │  │ Doctors Without Borders                                   │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
-│  Organization Type                                               │
+│  Organization Type *           Organization Logo                 │
+│  ┌──────────────────────┐    ┌──────────────────────────────┐   │
+│  │ NGO▼               │    │ [Upload Logo]                 │   │
+│  └──────────────────────┘    └──────────────────────────────┘   │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  CONTACT INFO                                                   │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Contact Name                Contact Email                       │
+│  ┌──────────────────────┐    ┌──────────────────────────────┐   │
+│  │ Dr. Jane Smith       │    │ field@doctorswithoutborders.org│  │
+│  └──────────────────────┘    └──────────────────────────────┘   │
+│                                                                  │
+│  Contact Phone                                                    │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ NGO▼                                                   │   │
+│  │ +1-555-123-4567                                           │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
-│  Logo URL                                                        │
+│  ─────────────────────────────────────────────────────────────  │
+│  PROJECT ADMIN                                                   │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Project Manager (Admin)                                         │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ https://.../logo.png                                      │   │
+│  │ [Select User▼]                                            │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
@@ -527,41 +521,115 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 │                                                                  │
 │  Summary *                                                       │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Providing emergency medical care to communities...        │   │
+│  │ Providing emergency medical care to communities affected   │   │
+│  │ by conflict, natural disasters, and healthcare crises...   │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  Full Description (Rich Text Editor)                            │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ [B] [I] [U] [Link] [Image]                                │   │
+│  │──────────────────────────────────────────────────────────│   │
+│  │ Full project description with formatting...               │   │
+│  │                                                           │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
-│  LOCATION                                                        │
+│  LOCATION & COVERAGE                                            │
 │  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Coverage Type *                                                 │
+│  ● Single Country  ○ Regional  ○ Global                         │
 │                                                                  │
 │  Country *           Region                                      │
 │  ┌──────────────┐    ┌──────────────────────────────────────┐   │
 │  │ Global▼     │    │ Multiple Regions                      │   │
 │  └──────────────┘    └──────────────────────────────────────┘   │
 │                                                                  │
-│  Coordinates *                                                   │
+│  Primary Coordinates                                            │
 │  ┌─────────────────────────┬─────────────────────────────────┐  │
 │  │ Latitude: 0            │ Longitude: 0                     │  │
 │  └─────────────────────────┴─────────────────────────────────┘  │
 │                                                                  │
 │  [📍 Pick on Map]                                                │
 │                                                                  │
+│  Coverage Countries (for Regional/Global)                       │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ [UA] [PL] [RO] [MD] [+ Add]                               │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
 │  PROJECT DETAILS                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
-│  Category *           Status            Start Date               │
-│  ┌──────────────┐    ┌──────────────┐┌──────────────────────┐   │
-│  │ Medical▼    │    │ Active▼     ││ [Select date]        │   │
-│  └──────────────┘    └──────────────┘└──────────────────────┘   │
+│  Category *           Status            Priority                  │
+│  ┌──────────────┐    ┌──────────────┐┌──────────────┐            │
+│  │ Medical▼    │    │ Active▼     ││ High▼       │            │
+│  └──────────────┘    └──────────────┘└──────────────┘            │
 │                                                                  │
-│  People Helped (approx)                                          │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ 15000000                                                  │   │
-│  └──────────────────────────────────────────────────────────┘   │
+│  Start Date *          End Date (Expected)                      │
+│  ┌──────────────────┐┌──────────────────┐                       │
+│  │ 2024-01-15       ││ 2025-12-31       │                       │
+│  └──────────────────┘└──────────────────┘                       │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
-│  LINKS                                                           │
+│  TEAM & PEOPLE                                                   │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Staff Count          Volunteers         Volunteers Needed       │
+│  ┌──────────────┐    ┌──────────────┐┌──────────────┐            │
+│  │ 150          │    │ 500           ││ 50            │            │
+│  └──────────────┘    └──────────────┘└──────────────┘            │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  IMPACT METRICS                                                 │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  People Helped        Target            Communities Served       │
+│  ┌──────────────┐    ┌──────────────┐┌──────────────┐            │
+│  │ 15000000     │    │ 20000000     ││ 450           │            │
+│  └──────────────┘    └──────────────┘└──────────────┘            │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  FUNDING                                                         │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Annual Budget        Funding Needed      Currency               │
+│  ┌──────────────┐    ┌──────────────┐┌──────────────┐            │
+│  │ 5000000      │    │ 1500000       ││ USD▼       │            │
+│  └──────────────┘    └──────────────┘└──────────────┘            │
+│                                                                  │
+│  Funding Progress: [███████████████░░░░░░░] 70%                 │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  SPONSORS                                                        │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  ┌─────────────┬──────────┬───────────┬─────────┬────────┐     │
+│  │ Name        │ Logo     │ Amount    │ Public? │ Actions │     │
+│  ├─────────────┼──────────┼───────────┼─────────┼────────┤     │
+│  │ UN          │ [logo]   │ $500,000  │ ✓     │ ⋮      │     │
+│  │ WHO         │ [logo]   │ $250,000  │ ✓     │ ⋮      │     │
+│  │ Red Cross   │ [logo]   │ $100,000  │ ✓     │ ⋮      │     │
+│  └─────────────┴──────────┴───────────┴─────────┴────────┘     │
+│                                                                  │
+│  [+ Add Sponsor]                                                 │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  RESOURCES NEEDED                                               │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  ┌─────────────────────┬──────────┬───────────┬────────┐       │
+│  │ Item                │ Quantity │ Urgency   │ Actions│       │
+│  ├─────────────────────┼──────────┼───────────┼────────┤       │
+│  │ Medical Supplies    │ 1,000    │ Critical  │ ⋮      │       │
+│  │ Clean Water Tablets │ 5,000    │ High      │ ⋮      │       │
+│  │ Blankets            │ 2,000    │ Medium    │ ⋮      │       │
+│  └─────────────────────┴──────────┴───────────┴────────┘       │
+│                                                                  │
+│  [+ Add Resource Need]                                           │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  LINKS & MEDIA                                                   │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
 │  Website URL                                                     │
@@ -574,16 +642,57 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 │  │ https://donate.doctorswithoutborders.org                   │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
+│  Project Image                                                   │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ [Upload Image]                                             │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
 │  DISPLAY OPTIONS                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
-│  [✓] Featured (show prominently)                                │
+│  [✓] Featured (show prominently on homepage)                   │
 │  [✓] Active (visible on globe)                                  │
+│  Sort Order: [1]                                                │
 │                                                                  │
-│  [Cancel]                              [Save Project]            │
+│  [Cancel]                              [Save Project]             │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Resources Needed JSON Structure
+
+```json
+{
+  "resourcesNeeded": [
+    {
+      "id": "res-1",
+      "name": "Medical Supplies",
+      "description": "First aid kits and medical equipment",
+      "quantity": 1000,
+      "unit": "kits",
+      "urgency": "critical",
+      "estimatedCost": 50000,
+      "currency": "USD"
+    },
+    {
+      "id": "res-2",
+      "name": "Clean Water Tablets",
+      "description": "Water purification tablets",
+      "quantity": 5000,
+      "unit": "packs",
+      "urgency": "high",
+      "estimatedCost": 5000,
+      "currency": "USD"
+    }
+  ],
+  "urgentNeeds": [
+    "Medical supplies running low",
+    "Additional volunteers needed for field operations"
+  ]
+}
 ```
 
 ---
@@ -616,6 +725,230 @@ export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
 | DEVELOPMENT | 🏗️ | Community development |
 | ADVOCACY | 📢 | Human rights, policy work |
 
+### Organization Types
+
+| Type | Description |
+|------|-------------|
+| NGO | Non-governmental organization |
+| NON_PROFIT | Non-profit organization |
+| GOVERNMENT | Government agency |
+| UN_AGENCY | UN agency (UNICEF, WHO, etc.) |
+| FAITH_BASED | Religious/faith-based organization |
+| COMMUNITY | Community-based organization |
+| CORPORATE | Corporate CSR initiative |
+| OTHER | Other type |
+
+---
+
+## Donation Handling
+
+### Donation Options
+
+Projects can accept donations in two ways:
+
+| Option | Description | Use Case |
+|--------|-------------|----------|
+| **External Link** | Links to organization's own donation page | Most common - org has their own system |
+| **Internal Processing** | Process through NWA Stripe, forward to org | For orgs without payment systems |
+| **Both** | Show both options | Maximum flexibility |
+
+### Database Fields
+
+```prisma
+// Add to GlobeMarker model
+donationType      DonationType     @default(EXTERNAL)
+donateUrl         String?// External donation URL
+internalDonation  Boolean          @default(false)
+// If internal processing enabled:
+stripeAccountId   String?// Connected Stripe account for direct transfers
+donationGoal      Decimal?         @db.Decimal(15, 2)
+totalDonated      Decimal?         @db.Decimal(15, 2)
+donationCurrency  String?          @default("USD")
+
+enum DonationType {
+  EXTERNAL         // Link to external site
+  INTERNAL         // Process through NWA
+  BOTH             // Show both options
+  NONE             // No donations accepted
+}
+```
+
+### Donation Tracking Model
+
+```prisma
+model ProjectDonation {
+  id              String   @id @default(cuid())
+  projectId       String
+  project         GlobeMarker @relation(fields: [projectId], references: [id])
+
+  // Donation Details
+  amount          Decimal  @db.Decimal(15, 2)
+  currency        String   @default("USD")
+
+  // Stripe
+  stripePaymentIntentId String?
+  stripeChargeId        String?
+
+  // Donor (optional - can be anonymous)
+  donorId         String?  // User ID if logged in
+  donorEmail      String?  // For receipt
+  donorName       String?  // For thank you
+  isAnonymous     Boolean  @default(false)
+
+  // Message
+  message         String?  @db.Text
+
+  // Status
+  status          DonationStatus @default(PENDING)
+
+  // Timestamps
+  createdAt       DateTime @default(now())
+  processedAt     DateTime?
+
+  @@index([projectId])
+  @@index([donorId])
+  @@map("project_donations")
+}
+
+enum DonationStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+// Add to GlobeMarker model
+donations        ProjectDonation[]
+```
+
+### Donation Flow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                    DONATION FLOW                                  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  EXTERNAL DONATION (Default)                                    │
+│  ──────────────────────────                                     │
+│                                                                  │
+│  User clicks [Donate] → Opens organization's donation page      │
+│                          in new tab                             │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │ DOCTORS WITHOUT BORDERS                              ✕│   │
+│  │ ...                                                      │   │
+│  │ [Visit Website] [Donate on their site →]                │   │
+│  └─────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  INTERNAL DONATION (Optional)                                   │
+│  ──────────────────────────────────────────                     │
+│                                                                  │
+│  User clicks [Donate] → NWA checkout modal                      │
+│                          → Stripe processes payment              │
+│                          → Funds transferred to org              │
+│                          → User gets receipt                     │
+│                          → Project total updated                │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────┐   │
+│  │ DONATE TO: Doctors Without Borders                       │   │
+│  │ ─────────────────────────────────────────────────────── │   │
+│  │                                                          │   │
+│  │ Your donation helps provide emergency medical care...   │   │
+│  │                                                          │   │
+│  │ Amount: [● $25  ○ $50  ○ $100  ○ Custom]               │   │
+│  │                                                          │   │
+│  │ [███████████████░░░░░░░░░░░] $15,000 / $1,500,000 goal  │   │
+│  │                                                          │   │
+│  │ [Donate $25]                                            │   │
+│  │                                                          │   │
+│  │ ☐ Make this donation anonymous                          │   │
+│  │ ☐ Add a message of support                              │   │
+│  │                                                          │   │
+│  │ Powered by Stripe                                        │   │
+│  └─────────────────────────────────────────────────────────┘   │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Admin Donation Settings
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  DONATION SETTINGS (per project)                                 │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Accept Donations                                                │
+│  [✓] Enable donations for this project                          │
+│                                                                  │
+│  Donation Type *                                                 │
+│  ● External Link Only (recommended)                              │
+│  ○ Internal Processing (through NWA)                             │
+│  ○ Both Options                                                  │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  EXTERNAL DONATION                                               │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Donation URL *                                                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://donate.doctorswithoutborders.org                   │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  INTERNAL DONATION (if enabled)                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Donation Goal                                                   │
+│  ┌──────────────────────┐┌──────────────┐                       │
+│  │ 1500000              ││ USD▼       │                       │
+│  └──────────────────────┘└──────────────┘                       │
+│                                                                  │
+│  Stripe Connect Account (for direct transfers)                  │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ [Connect Stripe Account]or [acct_xxx] [Disconnect]        │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  [ ] Allow anonymous donations                                   │
+│  [ ] Allow donor messages                                        │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  DONATION STATISTICS                                             │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Total Donated: $15,450    │ Donors: 234│ Goal: $1,500,000    │
+│  Progress: [███████████████░░░░░░░░░░░] 1%                     │
+│                                                                  │
+│  [View All Donations]                                            │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Donation Receipt Email
+
+```html
+Subject: Thank you for your donation to Doctors Without Borders
+
+Dear [Name],
+
+Thank you for your generous donation of $25.00 to Doctors Without Borders through New World Alliances.
+
+Your donation will help provide emergency medical care to communities affected by conflict, natural disasters, and healthcare crises around the world.
+
+DONATION DETAILS
+─────────────────────────────────
+Amount: $25.00 USD
+Date: March 24, 2024
+Project: Doctors Without Borders
+Reference: DON-XXXX-XXXX
+
+[Message if provided]
+
+Thank you for making a difference.
+
+The NWA Team
+```
+
 ---
 
 ## API Endpoints
@@ -631,6 +964,15 @@ POST   /api/admin/humanitarian/markers              → Create marker (admin)
 PUT    /api/admin/humanitarian/markers/[id]         → Update marker (admin)
 DELETE /api/admin/humanitarian/markers/[id]         → Delete marker (admin)
 
+POST   /api/admin/humanitarian/markers/[id]/sponsors → Add sponsor (admin)
+PUT    /api/admin/humanitarian/sponsors/[id]        → Update sponsor (admin)
+DELETE /api/admin/humanitarian/sponsors/[id]        → Delete sponsor (admin)
+
+# Donations
+POST   /api/humanitarian/[id]/donate                → Create donation session
+GET    /api/humanitarian/[id]/donations             → List donations (admin)
+GET    /api/humanitarian/[id]/donations/stats       → Donation statistics
+
 GET    /api/admin/humanitarian/settings             → Get globe settings (admin)
 PUT    /api/admin/humanitarian/settings             → Update settings (admin)
 ```
@@ -640,10 +982,11 @@ PUT    /api/admin/humanitarian/settings             → Update settings (admin)
 ## Tasks
 
 ### Phase 1: Database
-- [ ] Update Prisma schema with unified GlobeMarker model
-- [ ] Add MarkerType enum
+- [ ] Create GlobeMarker model with all fields
+- [ ] Create ProjectSponsor model
+- [ ] Add all enums (MarkerType, OrganizationType, CoverageType, etc.)
 - [ ] Run migration
-- [ ] Seed sample crises and projects
+- [ ] Seed sample crises and projects with sponsors
 
 ### Phase 2: Globe Component
 - [ ] Set up Three.js/React Three Fiber
@@ -652,23 +995,27 @@ PUT    /api/admin/humanitarian/settings             → Update settings (admin)
 - [ ] Add filter buttons (Crises/Projects/All)
 - [ ] Implement different marker colors by type
 
-### Phase 3: Interaction
-- [ ] Create marker click handling
-- [ ] Build unified detail panel (works for both types)
-- [ ] Add hover effects with type indicator
-- [ ] Implement dual legend component
+### Phase 3: Detail Panels
+- [ ] Create enhanced project detail panel
+- [ ] Show impact metrics, team, funding
+- [ ] Display sponsors with logos
+- [ ] Show resources needed
+- [ ] Create crisis detail panel with related projects
 
 ### Phase 4: Admin Interface
 - [ ] Create tabbed management view
-- [ ] Build unified add/edit form with conditional fields
-- [ ] Add project-specific fields (organization, people helped)
+- [ ] Build full project form with all sections
+- [ ] Add sponsor management inline
+- [ ] Add resources needed management
 - [ ] Implement coordinate picker
+- [ ] Add project manager assignment
 
 ### Phase 5: Polish
 - [ ] Mobile responsive design
 - [ ] Loading states
 - [ ] Error handling
 - [ ] Performance optimization
+- [ ] Funding progress visualization
 
 ---
 
