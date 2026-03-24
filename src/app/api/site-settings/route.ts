@@ -32,6 +32,7 @@ const getSiteSettings = unstable_cache(
   },
   ["site-settings"],
   { revalidate: 60 } // Cache for 60 seconds
+  }
 );
 
 export async function GET() {

@@ -35,6 +35,7 @@ export default function AboutSection({
               src={image}
               alt="About New World Alliances"
               fill
+              sizes="(max-width: 1024px) 100vw, 50vw"
               className="object-cover"
             />
           </motion.div>
