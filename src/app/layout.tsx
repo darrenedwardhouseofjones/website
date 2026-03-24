@@ -3,6 +3,7 @@ import { Poppins, Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/home/Header";
 import Footer from "@/components/home/Footer";
+import { SiteSettingsProvider } from "@/hooks/useSiteSettings";
 
 const poppins = Poppins({
   variable: "--font-heading",
@@ -17,7 +18,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "New World Alliances - Building a World of Unity & Sovereignty",
+  title: "New World Alliances Foundation - Building a World of Unity & Sovereignty",
   description: "Empowering communities through diplomacy, cooperation, and practical resources for global change",
 };
 
@@ -29,9 +30,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${poppins.variable} ${inter.variable}`}>
-        <Header />
-        {children}
-        <Footer />
+        <SiteSettingsProvider>
+          <Header />
+          {children}
+          <Footer />
+        </SiteSettingsProvider>
       </body>
     </html>
   );

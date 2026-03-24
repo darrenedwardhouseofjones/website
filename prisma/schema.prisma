@@ -2,7 +2,8 @@
 // learn more about it in the docs: https://pris.ly/d/prisma-schema
 
 generator client {
-  provider = "prisma-client-js"
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -86,7 +87,7 @@ model SiteStats {
   subscriberCount    Int      @default(0)
   donorCount         Int      @default(0)
   volunteerCount     Int      @default(0)
-  partnerCount       Int      @default(0)
+  partnerCount      Int      @default(0)
   memberCount        Int      @default(0)
   blogPostPublished  Int      @default(0)
   resourcesPublished Int      @default(0)
@@ -107,4 +108,26 @@ model ContactSubmission {
 
   @@index([email])
   @@index([status])
+}
+
+model SiteSettings {
+  id              String   @id @default(cuid())
+  siteName        String   @default("New World Alliances Foundation")
+  siteTagline     String?
+  siteLogo        String?
+  siteFavicon     String?
+  siteDescription String?   @db.Text
+  footerText      String?   @default("Empowering communities through diplomacy, cooperation, and practical resources for global change.")
+  contactEmail    String?
+  contactPhone    String?
+  contactAddress  String?   @db.Text
+  socialFacebook  String?
+  socialTwitter   String?
+  socialLinkedIn   String?
+  socialInstagram String?
+  primaryColor    String?   @default("#14B8A7")
+  accentColor     String?   @default("#F97316")
+  updatedAt      DateTime @updatedAt
+
+  @@map("site_settings")
 }

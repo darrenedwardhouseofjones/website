@@ -1,8 +1,12 @@
 "use client";
+
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Heart, Menu, X } from "lucide-react";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
+
+import Image from "next/image";
 
 const navLinks = [
   { href: "/", label: "Home" },
@@ -15,9 +19,21 @@ const navLinks = [
 
 const donateLink = { href: "/donate", label: "Donate" };
 
-export default function Header() {
+interface HeaderProps {
+  siteName?: string;
+  siteLogo?: string | null;
+}
+
+export default function Header({ siteName, siteLogo }: HeaderProps) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+
+  // Get settings from context or use props
+  const settings = useSiteSettings();
+
+  // Use prop values if provided, otherwise fall back to settings
+  const displayName = siteName || settings?.siteName || "New World Alliances";
+  const displayLogo = siteLogo || settings?.siteLogo;
 
   useEffect(() => {
     const handleScroll = () => {
@@ -37,13 +53,23 @@ export default function Header() {
         <div className="flex items-center justify-between h-16 md:h-20">
           {/* Logo */}
           <Link href="/" className="flex items-center">
-            <span
-              className={`text-xl md:text-2xl font-bold ${
-                isScrolled ? "text-[#14B8A7]" : "text-white"
-              }`}
-            >
-              New World Alliances
-            </span>
+            {displayLogo ? (
+              <Image
+                src={displayLogo}
+                alt={displayName}
+                width={150}
+                height={40}
+                className={`h-10 md:h-12 ${isScrolled ? "text-[#14B8A7]" : "text-white"}`}
+              />
+            ) : (
+              <span
+                className={`text-xl md:text-2xl font-bold ${
+                  isScrolled ? "text-[#14B8A7]" : "text-white"
+                }`}
+              >
+                {displayName}
+              </span>
+            )}
           </Link>
 
           {/* Desktop Navigation */}

@@ -1,28 +1,63 @@
+"use client";
+
 import Link from "next/link";
-import { Facebook, Twitter, Linkedin, Youtube, Heart } from "lucide-react";
+import { Facebook, Twitter, Linkedin, Youtube, Instagram, Heart } from "lucide-react";
+import { useSiteSettings } from "@/hooks/useSiteSettings";
+
+import Image from "next/image";
 
 export default function Footer() {
+  // Get settings from context
+  const settings = useSiteSettings();
+
+  // Use settings or defaults
+  const siteName = settings?.siteName || "New World Alliances";
+  const siteTagline = settings?.siteTagline;
+  const footerText = settings?.footerText || "Empowering communities through diplomacy, cooperation, and practical resources for global change.";
+  const siteLogo = settings?.siteLogo;
+
   return (
     <footer className="bg-[#1F2937] text-white">
       <div className="container mx-auto px-4 py-12">
         {/* Top Row - Brand and Social */}
         <div className="flex flex-col md:flex-row items-center justify-between mb-10 pb-8 border-b border-gray-700">
-          <Link href="/" className="mb-4 md:mb-0">
-            <span className="text-2xl font-bold text-white">New World Alliances</span>
+          <Link href="/" className="mb-4 md:mb-0 flex items-center">
+            {siteLogo ? (
+              <Image
+                src={siteLogo}
+                alt={siteName}
+                width={150}
+                height={40}
+                className="h-10 md:h-12"
+              />
+            ) : (
+              <span className="text-2xl font-bold text-white">{siteName}</span>
+            )}
+            {siteTagline && (
+              <p className="text-sm text-gray-400 mt-1">{siteTagline}</p>
+            )}
           </Link>
           <div className="flex gap-4">
-            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
-              <Facebook className="w-5 h-5" />
-            </a>
-            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
-              <Twitter className="w-5 h-5" />
-            </a>
-            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
-              <Linkedin className="w-5 h-5" />
-            </a>
-            <a href="#" className="text-gray-400 hover:text-[#14B8A7] transition-colors">
-              <Youtube className="w-5 h-5" />
-            </a>
+            {settings?.socialFacebook && (
+              <a href={settings.socialFacebook} className="text-gray-400 hover:text-[#14B8A7] transition-colors">
+                <Facebook className="w-5 h-5" />
+              </a>
+            )}
+            {settings?.socialTwitter && (
+              <a href={settings.socialTwitter} className="text-gray-400 hover:text-[#14B8A7] transition-colors">
+                <Twitter className="w-5 h-5" />
+              </a>
+            )}
+            {settings?.socialLinkedIn && (
+              <a href={settings.socialLinkedIn} className="text-gray-400 hover:text-[#14B8A7] transition-colors">
+                <Linkedin className="w-5 h-5" />
+              </a>
+            )}
+            {settings?.socialInstagram && (
+              <a href={settings.socialInstagram} className="text-gray-400 hover:text-[#14B8A7] transition-colors">
+                <Instagram className="w-5 h-5" />
+              </a>
+            )}
           </div>
         </div>
 
@@ -82,10 +117,10 @@ export default function Footer() {
         {/* Copyright */}
         <div className="border-t border-gray-700 pt-6 text-center">
           <p className="text-gray-400 text-sm">
-            &copy; {new Date().getFullYear()} New World Alliances. All rights reserved.
+            &copy; {new Date().getFullYear()} {siteName}. All rights reserved.
           </p>
           <p className="text-gray-500 text-sm mt-2">
-            Empowering communities through diplomacy, cooperation, and practical resources for global change.
+            {footerText}
           </p>
         </div>
       </div>

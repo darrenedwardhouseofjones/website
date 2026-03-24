@@ -1,6 +1,12 @@
-import { PrismaClient } from "@prisma/client";
+import "dotenv/config";
+import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-const prisma = new PrismaClient();
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL!,
+});
+
+const prisma = new PrismaClient({ adapter });
 
 async function main() {
   console.log("Starting database seed...");
@@ -40,6 +46,28 @@ async function main() {
   });
 
   console.log("Created site stats:", siteStats);
+
+  // Seed Site Settings
+  const siteSettings = await prisma.siteSettings.upsert({
+    where: { id: "site-settings-1" },
+    update: {
+      siteName: "New World Alliances Foundation",
+      siteTagline: "Guardians of Humanity's Agency in an Emergent World",
+      footerText: "Empowering communities through diplomacy, cooperation, and practical resources for global change.",
+      primaryColor: "#14B8A7",
+      accentColor: "#F97316",
+    },
+    create: {
+      id: "site-settings-1",
+      siteName: "New World Alliances Foundation",
+      siteTagline: "Guardians of Humanity's Agency in an Emergent World",
+      footerText: "Empowering communities through diplomacy, cooperation, and practical resources for global change.",
+      primaryColor: "#14B8A7",
+      accentColor: "#F97316",
+    },
+  });
+
+  console.log("Created site settings:", siteSettings);
 
   // Seed Blog Posts
   const blogPosts = [
@@ -392,6 +420,7 @@ Graduates of this program are equipped to represent their communities in meaning
 
   console.log("\n=== Seed completed successfully! ===");
   console.log(`- Site Stats: 1 record`);
+  console.log(`- Site Settings: 1 record`);
   console.log(`- Blog Posts: ${blogPosts.length} records`);
   console.log(`- Resources: ${resources.length} records`);
   console.log(`- Projects: ${projects.length} records`);
