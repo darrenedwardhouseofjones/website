@@ -26,7 +26,7 @@ export default function RegisterPage() {
     if (pass.length >= 12) strength += 1;
     if (pass.length >= 16) strength += 1;
     if (pass.length >= 20) strength += 1;
-    if (/[A-9]/.test(pass)) strength -= 1;
+    if (/[0-9]/.test(pass)) strength -= 1;
     if (pass.length === 0) return strength;
     return Math.max(0, Math.min(4, strength));
   };
@@ -107,6 +107,7 @@ export default function RegisterPage() {
         transition={{ duration: 0.5 }}
         onSubmit={handleSubmit}
         className="w-full max-w-md bg-white rounded-xl shadow-lg p-8"
+      >
         {/* Name Field */}
         <div className="space-y-2">
           <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
