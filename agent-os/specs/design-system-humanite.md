@@ -1,5 +1,36 @@
 # Design System - Humanite-Influenced
 
+## Verification Requirements (2026)
+
+### Chrome DevTools MCP
+**CRITICAL:** Always verify your work using Chrome DevTools MCP before marking tasks complete:
+- `mcp__chrome-devtools__take_snapshot` - Verify page structure and accessibility tree
+- `mcp__chrome-devtools__take_screenshot` - Visual verification of layouts and styling
+- `mcp__chrome-devtools__list_console_messages` - Check for JavaScript/React errors
+- `mcp__chrome-devtools__list_network_requests` - Verify API calls and resource loading
+- `mcp__chrome-devtools__navigate_page` - Test navigation between pages
+- `mcp__chrome-devtools__resize_page` - Test responsive design at different breakpoints
+- `mcp__chrome-devtools__lighthouse_audit` - Run accessibility and best practices audits
+
+### Web Search Prime
+**CRITICAL:** Use Web Search Prime to ensure up-to-date patterns for 2026:
+- Verify latest Tailwind CSS v4 syntax and features
+- Check React 19 best practices and patterns
+- Confirm Next.js 16 App Router conventions
+- Search for Prisma 7 configuration patterns
+- Validate Framer Motion animation patterns
+
+### Verification Checklist
+Before committing any UI changes:
+- [ ] Take screenshot to verify visual appearance
+- [ ] Check console for errors/warnings
+- [ ] Verify responsive design (mobile, tablet, desktop)
+- [ ] Run Lighthouse audit for accessibility
+- [ ] Confirm animations work correctly
+- [ ] Test navigation between pages
+
+---
+
 ## Overview
 
 A comprehensive design system based on the Humanite charity template, featuring warm colors, smooth animations, and a modern, clean aesthetic. This system uses CSS custom properties for easy customization via UX Settings admin.

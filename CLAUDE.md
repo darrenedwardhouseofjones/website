@@ -1,1 +1,54 @@
+# New World Alliances - Project Guidelines
+
+## Verification Requirements
+
+### Chrome DevTools MCP
+**IMPORTANT:** Always use Chrome DevTools MCP to verify your work in the browser:
+- Use `mcp__chrome-devtools__take_snapshot` to check page structure and accessibility
+- Use `mcp__chrome-devtools__take_screenshot` to visually verify layouts
+- Use `mcp__chrome-devtools__list_console_messages` to check for JavaScript errors
+- Use `mcp__chrome-devtools__list_network_requests` to verify API calls
+- Use `mcp__chrome-devtools__navigate_page` to test navigation
+- Verify responsive design with `mcp__chrome-devtools__resize_page`
+
+### Web Search Prime
+**IMPORTANT:** Always use Web Search Prime (`mcp__web-search-prime__web_search_prime`) to ensure you are using the most up-to-date code and patterns for 2026:
+- Search for latest package versions and compatibility
+- Verify current best practices for Next.js, React, Prisma, Tailwind CSS
+- Check for breaking changes in dependencies
+- Confirm current API patterns and conventions
+
+## Development Standards
+
+### Code Organization
+- Keep all files under 500 lines of code
+- Create directories with meaningful structure for complex features
+- Use tab-based refactoring: `users/manage/personaldetails.tsx|contactdetails.tsx`
+
+### Git Workflow
+- Use `git add .` after every change
+- Write commit messages relative to the changes made
+- Always commit working, tested code
+
+### Before Removing Code
+- Investigate the use case and proposed purpose
+- Check if code is incomplete and needs further work
+- Search for existing code before creating new code
+
+## Tech Stack (2026)
+- Next.js 16.2.1 with App Router and Turbopack
+- React 19.2.4
+- TypeScript 5
+- Tailwind CSS v4
+- Prisma 7 with PostgreSQL
+- Framer Motion for animations
+- Redis for caching and sessions
+- MinIO for object storage
+
+## Design System - Humanite Theme
+- Primary Teal: #14B8A7
+- Accent Orange: #F97316
+- Warm Gold: #D4A574
+- Dark Background: #1F2937, #0A0A1F
+
 @AGENTS.md
