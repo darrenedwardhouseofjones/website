@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import bcrypt from "bcryptjs";
-
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
   const { email } = await request.json();
@@ -20,7 +19,7 @@ export async function POST(request: NextRequest) {
   }
 
   // Generate reset token
-  const token = bcrypt.hash(Date.now().toString() + Math.random(). + user.id;
+  const token = bcrypt.hashSync(Date.now().toString() + Math.random().toString() + user.id, 10);
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
   // Save token to database
@@ -28,7 +27,7 @@ export async function POST(request: NextRequest) {
     data: {
       userId: user.id,
       token,
-      expires,
+      expires: expiresAt,
     },
   });
 
@@ -38,4 +37,3 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json({ message: "If your email exists in our system, a reset link has been sent to your email." }, { status: 200 });
 }
-

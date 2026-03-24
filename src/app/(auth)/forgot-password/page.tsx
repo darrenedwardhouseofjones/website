@@ -36,6 +36,7 @@ export default function ForgotPasswordPage() {
       setError("An error occurred. Please try again.");
     } finally {
       setIsLoading(false);
+    }
   };
 
   return (

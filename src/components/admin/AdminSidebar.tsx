@@ -93,6 +93,11 @@ export default function AdminSidebar() {
     return pathname === href || (href !== "/admin" && pathname.startsWith(href));
   };
 
+  const renderIcon = (Icon: React.ComponentType<{ className?: string }> | undefined) => {
+    if (!Icon) return null;
+    return <Icon className="w-5 h-5 mr-3" />;
+  };
+
   return (
     <>
       {/* Mobile Menu Button */}
@@ -135,11 +140,11 @@ export default function AdminSidebar() {
                         ${
                           isExpanded(item.name)
                             ? "bg-[#14B8A7]/20 text-[#14B8A7]"
-                            : "text-gray-300 hover:bg-white/5"
+                            : "text-gray-600 hover:bg-gray-100"
                         }`}
                     >
                       <div className="flex items-center">
-                        <item.icon className="w-5 h-5 mr-3" />
+                        {renderIcon(item.icon)}
                         {item.name}
                       </div>
                       {isExpanded(item.name) ? (
@@ -160,7 +165,7 @@ export default function AdminSidebar() {
                               ${
                                 isActive(child.href)
                                   ? "bg-[#14B8A7] text-white"
-                                  : "text-gray-400 hover:text-white hover:bg-white/10"
+                                  : "text-gray-600 hover:text-[#14B8A7] hover:bg-gray-100"
                               }`}
                           >
                             {child.name}
@@ -178,10 +183,10 @@ export default function AdminSidebar() {
                       ${
                         isActive(item.href)
                           ? "bg-[#14B8A7] text-white"
-                          : "text-gray-300 hover:bg-white/10"
+                          : "text-gray-600 hover:bg-gray-100"
                       }`}
                   >
-                    <item.icon className="w-5 h-5 mr-3" />
+                    {renderIcon(item.icon)}
                     {item.name}
                   </Link>
                 )}
