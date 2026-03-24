@@ -121,6 +121,13 @@ export const authOptions: NextAuthOptions = {
       }
       return session;
     },
+    async signIn({ user, account }) {
+      // Redirect to admin dashboard after successful login
+      if (user?.status === "ACTIVE") {
+        return "/admin";
+      }
+      return true; // Return true to continue default flow
+    },
   },
   events: {
     async signOut({ token }) {
