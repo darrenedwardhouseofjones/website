@@ -4,6 +4,7 @@ import "./globals.css";
 import Header from "@/components/home/Header";
 import Footer from "@/components/home/Footer";
 import { SiteSettingsProvider } from "@/hooks/useSiteSettings";
+import { SessionProvider } from "@/components/auth/SessionProvider";
 
 const poppins = Poppins({
   variable: "--font-heading",
@@ -30,11 +31,13 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body className={`${poppins.variable} ${inter.variable}`}>
-        <SiteSettingsProvider>
-          <Header />
-          {children}
-          <Footer />
-        </SiteSettingsProvider>
+        <SessionProvider>
+          <SiteSettingsProvider>
+            <Header />
+            {children}
+            <Footer />
+          </SiteSettingsProvider>
+        </SessionProvider>
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import "dotenv/config";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
+import bcrypt from "bcryptjs";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -424,6 +425,83 @@ Graduates of this program are equipped to represent their communities in meaning
   console.log(`- Blog Posts: ${blogPosts.length} records`);
   console.log(`- Resources: ${resources.length} records`);
   console.log(`- Projects: ${projects.length} records`);
+
+  // Seed Roles
+  console.log("\nSeeding roles and permissions...");
+  const roles = [
+    { name: "Super Admin", slug: "super-admin", description: "Full system access", isSystem: true, priority: 100 },
+    { name: "Admin", slug: "admin", description: "Administrative access", isSystem: true, priority: 90 },
+    { name: "Editor", slug: "editor", description: "Content management", isSystem: true, priority: 70 },
+    { name: "Member", slug: "member", description: "Paid member access", isSystem: true, priority: 50 },
+    { name: "User", slug: "user", description: "Basic registered user", isSystem: true, priority: 10 },
+  ];
+
+  for (const role of roles) {
+    await prisma.role.upsert({
+      where: { slug: role.slug },
+      update: role,
+      create: role,
+    });
+    console.log(`Created role: ${role.name}`);
+  }
+
+  // Seed Permissions
+  const permissions = [
+    { name: "View Users", slug: "users.view", module: "users", action: "view" },
+    { name: "Create Users", slug: "users.create", module: "users", action: "create" },
+    { name: "Update Users", slug: "users.update", module: "users", action: "update" },
+    { name: "Delete Users", slug: "users.delete", module: "users", action: "delete" },
+    { name: "View Documents", slug: "documents.view", module: "documents", action: "view" },
+    { name: "Create Documents", slug: "documents.create", module: "documents", action: "create" },
+    { name: "Update Documents", slug: "documents.update", module: "documents", action: "update" },
+    { name: "Delete Documents", slug: "documents.delete", module: "documents", action: "delete" },
+    { name: "Access Admin", slug: "admin.access", module: "admin", action: "access" },
+  ];
+
+  for (const permission of permissions) {
+    await prisma.permission.upsert({
+      where: { slug: permission.slug },
+      update: permission,
+      create: permission,
+    });
+    console.log(`Created permission: ${permission.name}`);
+  }
+
+  // Assign all permissions to super-admin
+  const superAdminRole = await prisma.role.findUnique({ where: { slug: "super-admin" } });
+  if (superAdminRole) {
+    for (const permission of permissions) {
+      const perm = await prisma.permission.findUnique({ where: { slug: permission.slug } });
+      if (perm) {
+        await prisma.rolePermission.upsert({
+          where: { roleId_permissionId: { roleId: superAdminRole.id, permissionId: perm.id } },
+          update: {},
+          create: { roleId: superAdminRole.id, permissionId: perm.id },
+        });
+      }
+    }
+  }
+
+  // Create super admin user
+  const hashedPassword = await bcrypt.hash("Admin123!", 10);
+  const superAdmin = await prisma.user.upsert({
+    where: { email: "admin@nwa.org" },
+    update: { passwordHash: hashedPassword, name: "System Administrator", slug: "system-administrator", status: "ACTIVE", emailVerified: new Date() },
+    create: { email: "admin@nwa.org", passwordHash: hashedPassword, name: "System Administrator", slug: "system-administrator", status: "ACTIVE", emailVerified: new Date() },
+  });
+
+  // Assign super-admin role to user
+  if (superAdminRole) {
+    await prisma.userRole.upsert({
+      where: { userId_roleId: { userId: superAdmin.id, roleId: superAdminRole.id } },
+      update: {},
+      create: { userId: superAdmin.id, roleId: superAdminRole.id, assignedBy: "system" },
+    });
+  }
+
+  console.log(`- Roles: ${roles.length} records`);
+  console.log(`- Permissions: ${permissions.length} records`);
+  console.log(`- Super Admin: admin@nwa.org (password: Admin123!)`);
 }
 
 main()

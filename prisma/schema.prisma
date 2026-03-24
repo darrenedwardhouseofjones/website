@@ -131,3 +131,284 @@ model SiteSettings {
 
   @@map("site_settings")
 }
+
+// ============================================
+// ENUMS
+// ============================================
+enum UserStatus {
+  PENDING   // Awaiting email verification
+  ACTIVE    // Fully active
+  SUSPENDED // Temporarily suspended
+  BANNED    // Permanently banned
+  INACTIVE  // Haven't logged in for 90+ days
+}
+
+enum MembershipType {
+  FREE
+  BASIC
+  PREMIUM
+  LIFETIME
+}
+
+// ============================================
+// USER
+// ============================================
+model User {
+  id                String    @id @default(cuid())
+  email             String    @unique
+  emailVerified     DateTime?
+  passwordHash      String
+  name              String?
+  image             String?
+  slug              String    @unique
+
+  // Account Status
+  status            UserStatus @default(PENDING)
+  membershipType    MembershipType @default(FREE)
+  membershipExpires DateTime?
+
+  // Security
+  twoFactorEnabled  Boolean   @default(false)
+  twoFactorSecret   String?
+  lastLoginAt       DateTime?
+  lastLoginIp       String?
+  failedLoginAttempts Int     @default(0)
+  lockedUntil       DateTime?
+
+  // Sessions & Tokens
+  sessions          Session[]
+  accounts          Account[]
+  verificationTokens VerificationToken[]
+  passwordResets    PasswordReset[]
+
+  // RBAC
+  roles             UserRole[]
+  permissions       UserPermission[]
+  roleAssignments   RoleAssignment[]
+
+  // Audit
+  auditLogs         AuditLog[]
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  deletedAt         DateTime? // Soft delete
+
+  @@index([email])
+  @@index([slug])
+  @@index([status])
+  @@map("users")
+}
+
+// ============================================
+// SESSION (NextAuth)
+// ============================================
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  lastActivity DateTime @default(now())
+  createdAt    DateTime @default(now())
+
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+// ============================================
+// ACCOUNT (OAuth providers)
+// ============================================
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  createdAt         DateTime @default(now())
+
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+  @@map("accounts")
+}
+
+// ============================================
+// VERIFICATION TOKEN
+// ============================================
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  userId     String
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ============================================
+// PASSWORD RESET
+// ============================================
+model PasswordReset {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expires   DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([token])
+  @@map("password_resets")
+}
+
+// ============================================
+// ROLES
+// ============================================
+model Role {
+  id          String    @id @default(cuid())
+  name        String    @unique // e.g., "Admin", "Editor", "Member"
+  slug        String    @unique // e.g., "admin", "editor", "member"
+  description String?
+  isSystem    Boolean   @default(false) // Cannot be deleted
+  priority    Int       @default(0) // Higher = more permissions
+
+  // Relations
+  permissions RolePermission[]
+  users       UserRole[]
+  assignments RoleAssignment[]
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([slug])
+  @@map("roles")
+}
+
+// ============================================
+// PERMISSIONS
+// ============================================
+model Permission {
+  id          String    @id @default(cuid())
+  name        String    @unique // e.g., "documents.create"
+  slug        String    @unique
+  description String?
+  module      String // e.g., "documents", "users", "settings"
+  action      String // e.g., "create", "read", "update", "delete"
+
+  // Relations
+  roles       RolePermission[]
+  users       UserPermission[]
+
+  createdAt   DateTime  @default(now())
+
+  @@unique([module, action])
+  @@index([slug])
+  @@map("permissions")
+}
+
+// ============================================
+// ROLE-PERMISSION RELATION
+// ============================================
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role         Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+// ============================================
+// USER-ROLE RELATION
+// ============================================
+model UserRole {
+  id        String   @id @default(cuid())
+  userId    String
+  roleId    String
+  assignedBy String?
+  assignedAt DateTime @default(now())
+  expiresAt DateTime? // Optional expiration
+
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+  @@map("user_roles")
+}
+
+// ============================================
+// USER-PERMISSION RELATION (Individual Overrides)
+// ============================================
+model UserPermission {
+  id           String   @id @default(cuid())
+  userId       String
+  permissionId String
+  granted      Boolean  @default(true) // true = grant, false = deny
+  assignedBy   String?
+  assignedAt   DateTime @default(now())
+  expiresAt    DateTime?
+
+  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+  @@index([userId])
+  @@map("user_permissions")
+}
+
+// ============================================
+// ROLE ASSIGNMENT LOG (Audit)
+// ============================================
+model RoleAssignment {
+  id          String   @id @default(cuid())
+  userId      String
+  roleId      String
+  action      String // "assigned", "removed"
+  performedBy String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  user        User @relation(fields: [userId], references: [id])
+  role        Role @relation(fields: [roleId], references: [id])
+
+  @@index([userId])
+  @@map("role_assignments")
+}
+
+// ============================================
+// AUDIT LOG
+// ============================================
+model AuditLog {
+  id          String   @id @default(cuid())
+  userId      String?
+  action      String // e.g., "user.login", "document.create"
+  entity      String? // e.g., "User", "Document"
+  entityId    String?
+  ipAddress   String?
+  userAgent   String?
+  details     Json? // Additional context
+  createdAt   DateTime @default(now())
+
+  user        User? @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([action])
+  @@index([createdAt])
+  @@map("audit_logs")
+}

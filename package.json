@@ -20,9 +20,9 @@
     "@prisma/adapter-pg": "^7.5.0",
     "@prisma/extension-accelerate": "^2.0.2",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "dotenv": "^17.3.1",
     "eslint": "^9",
@@ -30,17 +30,19 @@
     "framer-motion": "^12.38.0",
     "lucide-react": "^0.479.0",
     "next": "16.2.1",
+    "next-auth": "^4.24.13",
     "react": "19.2.4",
     "react-dom": "19.2.4",
     "recharts": "^2.15.4",
     "redis": "^5.11.0",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "zxcvbn": "^4.4.2"
   },
   "devDependencies": {
     "@prisma/client": "^7.5.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.19.37",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
@@ -50,6 +52,6 @@
     "tailwindcss": "^4",
     "tailwindcss-animate": "^1.0.7",
     "tsx": "^4.21.0",
-    "typescript": "^5"
+    "typescript": "^5.9.3"
   }
 }
