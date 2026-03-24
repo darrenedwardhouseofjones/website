@@ -140,6 +140,50 @@
 
 ---
 
+### 7. Media Section
+**File:** [media-section.md](./media-section.md)
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | Video, article, and podcast content management |
+| **Features** | Categories, tags, YouTube/Vimeo embeds, self-hosted |
+| **Navigation** | Resources dropdown + page sidebar |
+
+**Media Types:**
+- VIDEO - YouTube, Vimeo, or self-hosted
+- ARTICLE - Blog posts, written content
+- PODCAST - Audio content
+- DOCUMENT - PDF embeds
+- EXTERNAL - External links
+
+---
+
+### 8. Site Donations (Koha)
+**File:** [site-donations-koha.md](./site-donations-koha.md)
+
+| Aspect | Details |
+|--------|---------|
+| **Purpose** | Site-wide donation system for voluntary contributions |
+| **Features** | Donate button, modal, recurring donations, campaigns |
+| **Concept** | Koha (Māori) - gift/donation without obligation |
+
+**Donation Types:**
+| Type | Description |
+|------|-------------|
+| One-time | Single donation |
+| Monthly | Monthly recurring |
+| Yearly | Yearly recurring |
+
+**Key Features:**
+- Header donate button
+- Donation modal with suggested amounts
+- Campaign goal tracking
+- Thank you page with receipt
+- Admin donations dashboard
+- Stripe webhook integration
+
+---
+
 ## Architecture Overview
 
 ```
