@@ -238,16 +238,45 @@
 - [ ] Set up Prisma with PostgreSQL
 - [ ] Configure Redis and MinIO
 - [ ] Implement Authentication & RBAC
+- [ ] Apply Design System styles
+    - Create GlobalStyle model in UX Settings
+    - Set up Tailwind with custom colors
+    - Configure CSS custom properties
+    - Set up animation utilities
+    - Create typography styles
 
 ### Phase 2: Core Features
 - [ ] Document Management System
 - [ ] Contact Forms
 - [ ] UX Settings
+- [ ] Blog System
+    - Blog listing with sidebar
+    - Blog post page
+    - Category/tag pages
+- [ ] Media Section
+- [ ] Site Donations (Koha)
+    - Donation modal
+    - Thank you page
+    - Donation dashboard
+- [ ] Design System implementation
+    - Slide-in animations
+    - Section components
+    - Card variants
+- [ ] Humanitarian Globe with Projects
+    - 3D interactive globe
+    - Crisis/project markers
+    - Filter toggle
+    - Project details panel
+    - Blog page
+    - Globe page
+    - About, Contact pages
+- [ ] Events/Projects page (maps to humanitarian projects)
 
 ### Phase 3: Advanced Features
 - [ ] Payment Integration (Stripe)
-- [ ] Humanitarian Globe
 - [ ] Analytics Dashboard
+    - Email notifications
+- [ ] Admin dashboard
 
 ### Phase 4: Polish & Launch
 - [ ] Performance optimization
