@@ -2,7 +2,13 @@
 
 ## Overview
 
-An interactive 3D globe visualization that displays humanitarian issues around the world. Users can spin the globe and click on markers to view details about each humanitarian crisis. All data is managed through the UX Settings admin panel.
+An interactive 3D globe visualization that displays **both humanitarian crises AND humanitarian projects** (organizations/initiatives working for humanity) Users can:
+
+- Spin the globe and click on markers to view details
+- **Toggle between viewing Crises and Projects** using a filter
+- See where help is needed AND who is helping
+
+All data is managed through the UX Settings admin panel.
 
 ---
 
@@ -18,15 +24,23 @@ An interactive 3D globe visualization that displays humanitarian issues around t
 │  ADMIN                      DATABASE              FRONTEND       │
 │  ─────                      ────────              ────────       │
 │                                                                  │
-│  Add Issue ────────────► HumanitarianIssue ─────► Globe Render  │
-│  Set Location             (with coords)           Markers        │
-│  Add Details                                     Popups          │
+│  Add Crisis/Project ─────► GlobeMarker ─────────► Globe Render  │
+│  Set Location                 (with type)           Markers        │
+│  Add Details                                       Popups        │
 │                                                                  │
 │  USER INTERACTION:                                              │
-│  Spin Globe ───────► Click Marker ───────► View Issue Details  │
+│  1. Select View: [Crises | Projects | All]                      │
+│  2. Spin Globe ───────► Click Marker ───────► View Details      │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
+
+### Marker Types
+
+| Type | Color | Icon | Description |
+|------|-------|------|-------------|
+| **Crisis** | Red/Orange/Yellow | ⚠️ Alert | Problems needing attention |
+| **Project** | Green/Blue | ✅ Heart | Organizations/initiatives helping |
 
 ---
 
@@ -36,10 +50,13 @@ An interactive 3D globe visualization that displays humanitarian issues around t
 
 ```prisma
 // ============================================
-// HUMANITARIAN ISSUES
+// GLOBE MARKERS (Unified model for both types)
 // ============================================
-model HumanitarianIssue {
+model GlobeMarker {
   id          String   @id @default(cuid())
+
+  // Marker Type
+  markerType  MarkerType// CRISIS or PROJECT
 
   // Basic Info
   title       String
@@ -54,17 +71,25 @@ model HumanitarianIssue {
   longitude   Float
 
   // Categorization
-  category    IssueCategory
+  category    MarkerCategory
   severity    Severity     @default(HIGH)
-  status      IssueStatus  @default(ACTIVE)
+  status      MarkerStatus @default(ACTIVE)
 
   // Media
   imageUrl    String?// Optional image
   videoUrl    String?// Optional video link
+  logoUrl     String?// For projects - organization logo
 
   // Links
-  sourceUrl   String?// External source
+  websiteUrl  String?// Project website or source
   donateUrl   String?// Donation link
+  contactUrl  String?// Contact for projects
+
+  // Project-specific fields
+  organization    String?// Organization name
+  organizationType String?// NGO, Non-profit, Government, etc.
+  peopleHelped    Int?// Number of people helped
+  startDate       DateTime?// When project started
 
   // Display
   featured    Boolean  @default(false)
@@ -84,14 +109,21 @@ model HumanitarianIssue {
 
   @@index([country])
   @@index([category])
+  @@index([markerType])
   @@index([status])
-  @@map("humanitarian_issues")
+  @@map("globe_markers")
 }
 
 // ============================================
 // ENUMS
 // ============================================
-enum IssueCategory {
+enum MarkerType {
+  CRISIS// Problems/issues needing attention
+  PROJECT// Organizations/initiatives helping
+}
+
+enum MarkerCategory {
+  // Crisis Categories
   CONFLICT        // War, armed conflict
   FAMINE          // Food insecurity, hunger
   DISASTER        // Natural disasters
@@ -100,20 +132,31 @@ enum IssueCategory {
   CLIMATE         // Climate-related crises
   HUMAN_RIGHTS    // Human rights violations
   POVERTY         // Extreme poverty
-  OTHER           // Other humanitarian issues
+
+  // Project Categories
+  FOOD_AID        // Food distribution, farming support
+  MEDICAL         // Healthcare, medical aid
+  EDUCATION       // Schools, training programs
+  SHELTER         // Housing, refugee support
+  CLEAN_WATER     // Water access projects
+  HUMANITARIAN    // General humanitarian aid
+  DEVELOPMENT     // Community development
+  ADVOCACY        // Human rights, policy work
 }
 
 enum Severity {
-  CRITICAL// Immediate life-threatening
+  CRITICAL// Immediate life-threatening / Major impact
   HIGH// Severe impact
   MEDIUM// Moderate impact
   LOW// Ongoing concern
 }
 
-enum IssueStatus {
-  ACTIVE// Currently happening
+enum MarkerStatus {
+  ACTIVE// Currently happening / Operating
   ESCALATING// Getting worse
   IMPROVING// Situation improving
+  COMPLETED// Project completed
+  PAUSED// Temporarily paused
   RESOLVED// No longer active
   ARCHIVED// Historical record
 }
@@ -121,19 +164,98 @@ enum IssueStatus {
 
 ---
 
-## Globe Implementation
+## Frontend Display
 
-### Technology Stack
+### Globe Page with Toggle
 
-| Component | Technology | Purpose |
-|-----------|------------|---------|
-| 3D Globe | Three.js + React Three Fiber | WebGL rendering |
-| Globe Library | react-globe.gl or custom | Globe with markers |
-| Map Data | Natural Earth | Country geometries |
-| Markers | Custom Three.js | Interactive pins |
-| Popups | Radix UI Popover | Issue details |
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  HUMANITARIAN ISSUES & PROJECTS AROUND THE WORLD               │
+│  Explore where help is needed and who is helping                  │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ VIEW FILTER                                                 ││
+│  │                                                              ││
+│  │  [🔴 Crises] [🟢 Projects] [🌍 All]          ││
+│  │      23          15           38                             ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │                                                              ││
+│  │                                                              ││
+│  │                     [3D SPINNING GLOBE]                     ││
+│  │                                                              ││
+│  │  🔴 Ukraine(Crisis)    🟢 Red Cross(Project)                ││
+│  │  🟡 Sudan(Crisis)       🟢 UNICEF(Project)                  ││
+│  │  🔴 Gaza(Crisis)        🟢 Doctors Without Borders          ││
+│  │                                                              ││
+│  │                    [Interactive Markers]                     ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌──────────┐┌──────────┐                                      │
+│  │ CRISIS   ││ PROJECT  │  LEGEND                              │
+│  │ LEGEND   ││ LEGEND   │  ──────                              │
+│  │ ────── ││ ────── │  🔴 Critical                         │
+│  │ 🔴 Critical││ 🟢 Food Aid │  🟠 High                             │
+│  │ 🟠 High   ││ 🟢 Medical │  🟡 Medium                           │
+│  │ 🟡 Medium ││ 🟢 Shelter │  🟢 Low                              │
+│  │ 🟢 Low    ││ 🟢 Education│                                     │
+│  └──────────┘└──────────┘                                      │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ SELECTED: Ukraine Conflict                              ✕││
+│  │ ─────────────────────────────────────────────────────────── ││
+│  │ ⚠️ CRISIS │ 🔴 Critical │ Conflict                        ││
+│  │                                                              ││
+│  │ Ongoing conflict has displaced millions and created a        ││
+│  │ humanitarian crisis affecting civilians...                  ││
+│  │                                                              ││
+│  │ 📍 Ukraine, Eastern Europe                                  ││
+│  │ Reported: March 2024                                        ││
+│  │                                                              ││
+│  │ [Learn More] [Donate to Help]                               ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+├─────────────────────────────────────────────────────────────────┤
+│  CURRENT CRISES              │  ACTIVE PROJECTS                    │
+│  ───────────────             │  ───────────────                    │
+│  ┌───────────┐┌───────────┐ │ ┌───────────┐┌───────────┐        │
+│  │ Ukraine   ││ Gaza      │ │ │ Red Cross ││ UNICEF    │        │
+│  │ 🔴Critical││🔴Critical│ │ │ 🟢Medical ││ 🟢Food Aid │        │
+│  │ [View]    ││ [View]    │ │ │ 2.3M helped││ 1.5M helped│        │
+│  └───────────┘└───────────┘ │ └───────────┘└───────────┘        │
+└─────────────────────────────────────────────────────────────────┘
+```
 
-### Globe Component
+### Project Detail Panel
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  DOCTORS WITHOUT BORDERS                                    ✕│
+│  ─────────────────────────────────────────────────────────── │
+│  ✅ PROJECT │ 🟢 Medical Aid │ Active                        │
+│  │                                                              │
+│  │ Providing emergency medical care to communities affected   │
+│  │ by conflict, natural disasters, and healthcare crises...   │
+│  │                                                              │
+│  │ 📍 Multiple Locations (Global)                              │
+│  │ 🏥 Méical Aid                                                │
+│  │ 👥 Organization: Médecins Sans Frontières                   │
+│  │ 📅 Operating since: 1971                                    │
+│  │ 👤 People helped: 15M+                                      │
+│  │                                                              │
+│  │ [Visit Website] [Donate] [Contact]                          │
+│  └─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Globe Component
+
+### Updated Globe with Filter
 
 ```tsx
 // src/components/humanitarian/HumanitarianGlobe.tsx
@@ -145,80 +267,119 @@ import { OrbitControls, Sphere, Html } from '@react-three/drei'
 import { Suspense, useState } from 'react'
 import * as THREE from 'three'
 
-interface Issue {
+type ViewFilter = 'all' | 'crises' | 'projects'
+
+interface GlobeMarker {
   id: string
   title: string
   summary: string
   country: string
   latitude: number
   longitude: number
-  category: IssueCategory
+  markerType: MarkerType
+  category: MarkerCategory
   severity: Severity
+  organization?: string
 }
 
-export function HumanitarianGlobe({ issues }: { issues: Issue[] }) {
-  const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null)
-  const [hoveredIssue, setHoveredIssue] = useState<Issue | null>(null)
+export function HumanitarianGlobe({ markers }: { markers: GlobeMarker[] }) {
+  const [selectedMarker, setSelectedMarker] = useState<GlobeMarker | null>(null)
+  const [hoveredMarker, setHoveredMarker] = useState<GlobeMarker | null>(null)
+  const [viewFilter, setViewFilter] = useState<ViewFilter>('all')
 
-  // Convert lat/lng to 3D coordinates
-  const latLngToVector3 = (lat: number, lng: number, radius: number) => {
-    const phi = (90 - lat) * (Math.PI / 180)
-    const theta = (lng + 180) * (Math.PI / 180)
+  // Filter markers based on view selection
+  const filteredMarkers = markers.filter(marker => {
+    if (viewFilter === 'all') return true
+    if (viewFilter === 'crises') return marker.markerType === 'CRISIS'
+    if (viewFilter === 'projects') return marker.markerType === 'PROJECT'
+    return true
+  })
 
-    return new THREE.Vector3(
-      -radius * Math.sin(phi) * Math.cos(theta),
-      radius * Math.cos(phi),
-      radius * Math.sin(phi) * Math.sin(theta)
-    )
+  // Get marker color based on type and severity
+  const getMarkerColor = (marker: GlobeMarker) => {
+    if (marker.markerType === 'PROJECT') {
+      return '#22C55E' // Green for projects
+    }
+    // Crisis colors based on severity
+    switch (marker.severity) {
+      case 'CRITICAL': return '#DC2626'// Red
+      case 'HIGH': return '#F97316'// Orange
+      case 'MEDIUM': return '#EAB308'// Yellow
+      case 'LOW': return '#22C55E'// Green
+      default: return '#6B7280'
+    }
+  }
+
+  // Get marker icon
+  const getMarkerIcon = (marker: GlobeMarker) => {
+    return marker.markerType === 'PROJECT' ? 'heart' : 'alert'
   }
 
   return (
     <div className="relative h-[600px] w-full">
-      <Canvas camera={{ position: [0, 0, 300], fov: 50 }}>
-        <ambientLight intensity={0.5} />
-        <directionalLight position={[10, 10, 5]} intensity={1} />
+      {/* View Filter */}
+      <div className="absolute top-4 left-1/2 transform -translate-x-1/2 z-10 flex gap-2">
+        <Button
+          variant={viewFilter === 'all' ? 'default' : 'outline'}
+          onClick={() => setViewFilter('all')}
+        >
+          🌍 All ({markers.length})
+        </Button>
+        <Button
+          variant={viewFilter === 'crises' ? 'default' : 'outline'}
+          onClick={() => setViewFilter('crises')}
+        >
+          ⚠️ Crises ({markers.filter(m => m.markerType === 'CRISIS').length})
+        </Button>
+        <Button
+          variant={viewFilter === 'projects' ? 'default' : 'outline'}
+          onClick={() => setViewFilter('projects')}
+        >
+          ✅ Projects ({markers.filter(m => m.markerType === 'PROJECT').length})
+        </Button>
+      </div>
 
+      <Canvas camera={{ position: [0, 0, 300], fov: 50 }}>
+        {/* ... globe rendering code ... */}
         <Suspense fallback={null}>
-          {/* Earth Sphere */}
           <Sphere args={[100, 64, 64]}>
-            <meshStandardMaterial
-              map={earthTexture}
-              bumpMap={bumpMap}
-              bumpScale={0.5}
-            />
+            <meshStandardMaterial map={earthTexture} />
           </Sphere>
 
-          {/* Issue Markers */}
-          {issues.map((issue) => {
-            const position = latLngToVector3(
-              issue.latitude,
-              issue.longitude,
-              102// Slightly above globe surface
-            )
+          {/* Render filtered markers */}
+          {filteredMarkers.map((marker) => {
+            const position = latLngToVector3(marker.latitude, marker.longitude, 102)
+            const color = getMarkerColor(marker)
 
             return (
-              <group key={issue.id} position={position}>
-                {/* Marker Pin */}
+              <group key={marker.id} position={position}>
                 <mesh
-                  onClick={() => setSelectedIssue(issue)}
-                  onPointerOver={() => setHoveredIssue(issue)}
-                  onPointerOut={() => setHoveredIssue(null)}
+                  onClick={() => setSelectedMarker(marker)}
+                  onPointerOver={() => setHoveredMarker(marker)}
+                  onPointerOut={() => setHoveredMarker(null)}
                 >
                   <sphereGeometry args={[3, 16, 16]} />
                   <meshStandardMaterial
-                    color={getSeverityColor(issue.severity)}
-                    emissive={getSeverityColor(issue.severity)}
-                    emissiveIntensity={hoveredIssue?.id === issue.id ? 0.5 : 0}
+                    color={color}
+                    emissive={color}
+                    emissiveIntensity={hoveredMarker?.id === marker.id ? 0.5 : 0}
                   />
                 </mesh>
 
                 {/* Hover Label */}
-                {hoveredIssue?.id === issue.id && (
+                {hoveredMarker?.id === marker.id && (
                   <Html distanceFactor={200}>
                     <div className="rounded bg-background/95 px-3 py-2 shadow-lg">
-                      <p className="font-semibold">{issue.title}</p>
+                      <div className="flex items-center gap-2">
+                        {marker.markerType === 'PROJECT' ? (
+                          <span className="text-green-500">✅</span>
+                        ) : (
+                          <span className="text-red-500">⚠️</span>
+                        )}
+                        <p className="font-semibold">{marker.title}</p>
+                      </div>
                       <p className="text-sm text-muted-foreground">
-                        {issue.country}
+                        {marker.organization || marker.country}
                       </p>
                     </div>
                   </Html>
@@ -238,210 +399,68 @@ export function HumanitarianGlobe({ issues }: { issues: Issue[] }) {
         />
       </Canvas>
 
-      {/* Selected Issue Panel */}
-      {selectedIssue && (
-        <IssuePanel
-          issue={selectedIssue}
-          onClose={() => setSelectedIssue(null)}
+      {/* Selected Marker Panel */}
+      {selectedMarker && (
+        <MarkerPanel
+          marker={selectedMarker}
+          onClose={() => setSelectedMarker(null)}
         />
       )}
 
-      {/* Legend */}
-      <GlobeLegend />
-    </div>
-  )
-}
-
-function getSeverityColor(severity: Severity): string {
-  switch (severity) {
-    case 'CRITICAL': return '#DC2626'// Red
-    case 'HIGH': return '#F97316'// Orange
-    case 'MEDIUM': return '#EAB308'// Yellow
-    case 'LOW': return '#22C55E'// Green
-  }
-}
-```
-
-### Issue Panel Component
-
-```tsx
-// src/components/humanitarian/IssuePanel.tsx
-
-export function IssuePanel({ issue, onClose }: {
-  issue: HumanitarianIssue
-  onClose: () => void
-}) {
-  return (
-    <div className="absolute bottom-4 left-4 right-4 md:left-auto md:right-4 md:top-4 md:bottom-auto md:w-96">
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div>
-              <Badge variant={getSeverityVariant(issue.severity)}>
-                {issue.severity}
-              </Badge>
-              <CardTitle className="mt-2">{issue.title}</CardTitle>
-              <CardDescription>{issue.country}</CardDescription>
+      {/* Dual Legend */}
+      <div className="absolute bottom-4 left-4 space-y-2">
+        {viewFilter !== 'projects' && (
+          <Card className="p-2">
+            <p className="text-xs font-semibold">Crises</p>
+            <div className="mt-1 space-y-1">
+              <div className="flex items-center gap-2 text-xs">
+                <div className="h-2 w-2 rounded-full bg-red-500" />
+                <span>Critical</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <div className="h-2 w-2 rounded-full bg-orange-500" />
+                <span>High</span>
+              </div>
+              <div className="flex items-center gap-2 text-xs">
+                <div className="h-2 w-2 rounded-full bg-yellow-500" />
+                <span>Medium</span>
+              </div>
             </div>
-            <Button variant="ghost" size="icon" onClick={onClose}>
-              <X className="h-4 w-4" />
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm">{issue.summary}</p>
-
-          {issue.imageUrl && (
-            <img
-              src={issue.imageUrl}
-              alt={issue.title}
-              className="mt-4 rounded-lg"
-            />
-          )}
-
-          <div className="mt-4 flex flex-wrap gap-2">
-            <Badge variant="outline">{issue.category}</Badge>
-            <Badge variant="secondary">{issue.status}</Badge>
-          </div>
-        </CardContent>
-        <CardFooter className="gap-2">
-          {issue.sourceUrl && (
-            <Button variant="outline" asChild>
-              <a href={issue.sourceUrl} target="_blank" rel="noopener">
-                Learn More
-              </a>
-            </Button>
-          )}
-          {issue.donateUrl && (
-            <Button asChild>
-              <a href={issue.donateUrl} target="_blank" rel="noopener">
-                Donate
-              </a>
-            </Button>
-          )}
-        </CardFooter>
-      </Card>
+          </Card>
+        )}
+        {viewFilter !== 'crises' && (
+          <Card className="p-2">
+            <p className="text-xs font-semibold">Projects</p>
+            <div className="mt-1 space-y-1">
+              <div className="flex items-center gap-2 text-xs">
+                <div className="h-2 w-2 rounded-full bg-green-500" />
+                <span>Active</span>
+              </div>
+            </div>
+          </Card>
+        )}
+      </div>
     </div>
   )
 }
-```
-
----
-
-## Frontend Display
-
-### Globe Page Layout
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  HUMANITARIAN ISSUES AROUND THE WORLD                           │
-│  Explore current crises and learn how you can help               │
-├─────────────────────────────────────────────────────────────────┤
-│                                                                  │
-│  ┌─────────────────────────────────────────────────────────────┐│
-│  │                                                              ││
-│  │                                                              ││
-│  │                     [3D SPINNING GLOBE]                     ││
-│  │                                                              ││
-│  │              🔴 Ukraine      🟠 Yemen                        ││
-│  │         🟡 Sudan    🔴 Gaza                                  ││
-│  │                                                              ││
-│  │                    [Interactive Markers]                     ││
-│  │                                                              ││
-│  │                                                              ││
-│  └─────────────────────────────────────────────────────────────┘│
-│                                                                  │
-│  ┌──────────┐                                                    │
-│  │ LEGEND   │                                                    │
-│  │ ─────── │                                                    │
-│  │ 🔴 Critical│                                                   │
-│  │ 🟠 High   │                                                   │
-│  │ 🟡 Medium │                                                   │
-│  │ 🟢 Low    │                                                   │
-│  └──────────┘                                                    │
-│                                                                  │
-│  ┌────────────────────────────────────────┐                     │
-│  │ UKRAINE CONFLICT                    ✕│                     │
-│  │ ─────────────────────────────────────│                     │
-│  │ CRITICAL│ Conflict                    │                     │
-│  │                                        │                     │
-│  │ Ongoing conflict has displaced         │                     │
-│  │ millions and created a humanitarian    │                     │
-│  │ crisis affecting civilians...          │                     │
-│  │                                        │                     │
-│  │ [Learn More] [Donate]                  │                     │
-│  └────────────────────────────────────────┘                     │
-│                                                                  │
-├─────────────────────────────────────────────────────────────────┤
-│  CURRENT CRISES                                                  │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                  │
-│  ┌───────────┐ ┌───────────┐ ┌───────────┐ ┌───────────┐       │
-│  │ Ukraine   │ │ Yemen     │ │ Gaza      │ │ Sudan     │       │
-│  │ Conflict  │ │ Crisis    │ │ Crisis    │ │ Conflict  │       │
-│  │ 🔴Critical│ │ 🟠High    │ │ 🔴Critical│ │ 🟠High    │       │
-│  │           │ │           │ │           │ │           │       │
-│  │ [View]    │ │ [View]    │ │ [View]    │ │ [View]    │       │
-│  └───────────┘ └───────────┘ └───────────┘ └───────────┘       │
-│                                                                  │
-└─────────────────────────────────────────────────────────────────┘
-```
-
-### Mobile Responsive
-
-```
-┌───────────────────────────┐
-│ HUMANITARIAN ISSUES       │
-├───────────────────────────┤
-│                           │
-│   [3D GLOBE - Touch]      │
-│                           │
-│   Drag to spin            │
-│   Tap markers for details │
-│                           │
-├───────────────────────────┤
-│ SELECTED ISSUE            │
-│ ─────────────────────── │
-│ Ukraine Conflict          │
-│ 🔴 Critical               │
-│                           │
-│ Summary text here...      │
-│                           │
-│ [Learn More] [Donate]     │
-├───────────────────────────┤
-│ ALL ISSUES                │
-│ ─────────────────────── │
-│ ▸ Ukraine - Critical      │
-│ ▸ Yemen - High            │
-│ ▸ Gaza - Critical         │
-│ ▸ Sudan - High            │
-└───────────────────────────┘
 ```
 
 ---
 
 ## Admin Interface
 
-### UX Settings - Humanitarian
+### Unified Management with Tabs
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  UX SETTINGS > HUMANITARIAN                                      │
+│  UX SETTINGS > HUMANITARIAN GLOBE                                │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  GLOBE SETTINGS                                                  │
-│  ─────────────────────────────────────────────                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ [⚠️ Crises] [✅ Projects] [⚙️ Settings]                          ││
+│  └─────────────────────────────────────────────────────────────┘│
 │                                                                  │
-│  Auto-rotate Speed                                               │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ 0.5                                                      │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-│  Show Legend: [✓]                                               │
-│  Default Zoom Level: [150]                                      │
-│                                                                  │
-│  ─────────────────────────────────────────────────────────────  │
-│  ISSUES                                   [+ Add Issue]         │
+│  CRISES                                   [+ Add Crisis]         │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
 │  Filters: [All Status ▼] [All Categories ▼] [Search...]│
@@ -452,82 +471,107 @@ export function IssuePanel({ issue, onClose }: {
 │  │ Ukraine  │ Ukraine     │ Conflict   │ Critical │ Active │⋮ ││
 │  │ Yemen    │ Yemen       │ Famine     │ High     │ Active │⋮ ││
 │  │ Gaza     │ Palestine   │ Conflict   │ Critical │ Escalat│⋮ ││
-│  │ Sudan    │ Sudan       │ Conflict   │ High     │ Active │⋮ ││
+│  └──────────┴─────────────┴────────────┴──────────┴────────┴──┘│
+│                                                                  │
+│  PROJECTS                               [+ Add Project]        │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  ┌──────────┬─────────────┬────────────┬──────────┬────────┬──┐│
+│  │ Org      │ Country     │ Category   │ Helped   │ Status │⋮ ││
+│  ├──────────┼─────────────┼────────────┼──────────┼────────┼──┤│
+│  │ Red Cross│ Global      │ Medical    │ 2.3M     │ Active │⋮ ││
+│  │ UNICEF   │ Multiple    │ Food Aid   │ 1.5M     │ Active │⋮ ││
+│  │ MSF      │ Global      │ Medical    │ 15M      │ Active │⋮ ││
 │  └──────────┴─────────────┴────────────┴──────────┴────────┴──┘│
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Add/Edit Issue Form
+### Add Project Form
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│  ADD HUMANITARIAN ISSUE                                          │
+│  ADD HUMANITARIAN PROJECT                                        │
 ├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  MARKER TYPE *                                                   │
+│  ● Crisis  ○ Project                                             │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  ORGANIZATION INFO (for Projects)                               │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Organization Name *                                             │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ Doctors Without Borders                                   │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  Organization Type                                               │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ NGO▼                                                   │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  Logo URL                                                        │
+│  ┌──────────────────────────────────────────────────────────┐   │
+│  │ https://.../logo.png                                      │   │
+│  └──────────────────────────────────────────────────────────┘   │
+│                                                                  │
+│  ─────────────────────────────────────────────────────────────  │
+│  BASIC INFO                                                      │
+│  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
 │  Title *                                                         │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Ukraine Conflict                                          │   │
+│  │ Emergency Medical Care in Conflict Zones                  │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  Summary *                                                       │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Ongoing conflict has displaced millions...                │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-│  Full Description                                                │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ [Rich text editor...]                                     │   │
-│  │                                                           │   │
+│  │ Providing emergency medical care to communities...        │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
 │  LOCATION                                                        │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
-│  Country *                                                       │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Ukraine▼                                                │   │
-│  └──────────────────────────────────────────────────────────┘   │
-│                                                                  │
-│  Region                                                          │
-│  ┌──────────────────────────────────────────────────────────┐   │
-│  │ Eastern Europe                                            │   │
-│  └──────────────────────────────────────────────────────────┘   │
+│  Country *           Region                                      │
+│  ┌──────────────┐    ┌──────────────────────────────────────┐   │
+│  │ Global▼     │    │ Multiple Regions                      │   │
+│  └──────────────┘    └──────────────────────────────────────┘   │
 │                                                                  │
 │  Coordinates *                                                   │
 │  ┌─────────────────────────┬─────────────────────────────────┐  │
-│  │ Latitude: 48.3794       │ Longitude: 31.1656              │  │
+│  │ Latitude: 0            │ Longitude: 0                     │  │
 │  └─────────────────────────┴─────────────────────────────────┘  │
 │                                                                  │
-│  [📍 Pick on Map]← Interactive map picker                        │
+│  [📍 Pick on Map]                                                │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
-│  CLASSIFICATION                                                  │
+│  PROJECT DETAILS                                                 │
 │  ─────────────────────────────────────────────────────────────  │
 │                                                                  │
-│  Category *             Severity *          Status *            │
-│  ┌──────────────┐       ┌──────────────┐    ┌──────────────┐   │
-│  │ Conflict▼   │       │ Critical▼    │    │ Active▼     │   │
-│  └──────────────┘       └──────────────┘    └──────────────┘   │
+│  Category *           Status            Start Date               │
+│  ┌──────────────┐    ┌──────────────┐┌──────────────────────┐   │
+│  │ Medical▼    │    │ Active▼     ││ [Select date]        │   │
+│  └──────────────┘    └──────────────┘└──────────────────────┘   │
 │                                                                  │
-│  ─────────────────────────────────────────────────────────────  │
-│  MEDIA & LINKS                                                   │
-│  ─────────────────────────────────────────────────────────────  │
-│                                                                  │
-│  Image URL                                                       │
+│  People Helped (approx)                                          │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ https://...                                               │   │
+│  │ 15000000                                                  │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
-│  Source URL                                                      │
+│  ─────────────────────────────────────────────────────────────  │
+│  LINKS                                                           │
+│  ─────────────────────────────────────────────────────────────  │
+│                                                                  │
+│  Website URL                                                     │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ https://un.org/...                                        │   │
+│  │ https://doctorswithoutborders.org                          │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
-│  Donation URL                                                    │
+│  Donate URL                                                      │
 │  ┌──────────────────────────────────────────────────────────┐   │
-│  │ https://donate.redcross.org/...                           │   │
+│  │ https://donate.doctorswithoutborders.org                   │   │
 │  └──────────────────────────────────────────────────────────┘   │
 │                                                                  │
 │  ─────────────────────────────────────────────────────────────  │
@@ -537,119 +581,88 @@ export function IssuePanel({ issue, onClose }: {
 │  [✓] Featured (show prominently)                                │
 │  [✓] Active (visible on globe)                                  │
 │                                                                  │
-│  [Cancel]                              [Save Issue]              │
+│  [Cancel]                              [Save Project]            │
 │                                                                  │
 └─────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-## Coordinate Picker
+## Category Reference
 
-### Map Picker Component
+### Crisis Categories
 
-```tsx
-// src/components/admin/CoordinatePicker.tsx
+| Category | Icon | Description |
+|----------|------|-------------|
+| CONFLICT | ⚔️ | War, armed conflict, civil war |
+| FAMINE | 🍽 | Food insecurity, hunger crises |
+| DISASTER | 🌪️ | Natural disasters |
+| DISPLACEMENT | 🏃 | Refugees, internally displaced |
+| HEALTH | 🏥 | Disease outbreaks, healthcare crises |
+| CLIMATE | 🌡️ | Climate-related crises |
+| HUMAN_RIGHTS | ⚖️ | Human rights violations |
+| POVERTY | 💰 | Extreme poverty situations |
 
-import { MapContainer, TileLayer, Marker, useMapEvents } from 'react-leaflet'
+### Project Categories
 
-export function CoordinatePicker({
-  value,
-  onChange
-}: {
-  value: { lat: number; lng: number }
-  onChange: (coords: { lat: number; lng: number }) => void
-}) {
-  const handleMapClick = (e: L.LeafletMouseEvent) => {
-    onChange({
-      lat: parseFloat(e.latlng.lat.toFixed(4)),
-      lng: parseFloat(e.latlng.lng.toFixed(4))
-    })
-  }
-
-  return (
-    <div className="space-y-2">
-      <MapContainer
-        center={[value.lat || 0, value.lng || 0]}
-        zoom={2}
-        className="h-64 w-full rounded-lg"
-        onClick={handleMapClick}
-      >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {value.lat && value.lng && (
-          <Marker position={[value.lat, value.lng]} />
-        )}
-      </MapContainer>
-      <p className="text-sm text-muted-foreground">
-        Click on the map to set the location
-      </p>
-    </div>
-  )
-}
-```
+| Category | Icon | Description |
+|----------|------|-------------|
+| FOOD_AID | 🍲 | Food distribution, farming support |
+| MEDICAL | 🏥 | Healthcare, medical aid |
+| EDUCATION | 📚 | Schools, training programs |
+| SHELTER | 🏠 | Housing, refugee support |
+| CLEAN_WATER | 💧 | Water access projects |
+| HUMANITARIAN | 🤝 | General humanitarian aid |
+| DEVELOPMENT | 🏗️ | Community development |
+| ADVOCACY | 📢 | Human rights, policy work |
 
 ---
 
 ## API Endpoints
 
 ```
-GET    /api/humanitarian/issues                  → List all active issues
-GET    /api/humanitarian/issues/[slug]           → Get issue details
-GET    /api/humanitarian/issues/featured         → Get featured issues
+GET    /api/humanitarian/markers                    → List all markers (with type filter)
+GET    /api/humanitarian/markers/[slug]             → Get marker details
+GET    /api/humanitarian/markers/featured           → Get featured markers
+GET    /api/humanitarian/crises                     → List crises only
+GET    /api/humanitarian/projects                   → List projects only
 
-POST   /api/admin/humanitarian/issues            → Create issue (admin)
-PUT    /api/admin/humanitarian/issues/[id]       → Update issue (admin)
-DELETE /api/admin/humanitarian/issues/[id]       → Delete issue (admin)
+POST   /api/admin/humanitarian/markers              → Create marker (admin)
+PUT    /api/admin/humanitarian/markers/[id]         → Update marker (admin)
+DELETE /api/admin/humanitarian/markers/[id]         → Delete marker (admin)
 
-GET    /api/admin/humanitarian/settings          → Get globe settings (admin)
-PUT    /api/admin/humanitarian/settings          → Update settings (admin)
+GET    /api/admin/humanitarian/settings             → Get globe settings (admin)
+PUT    /api/admin/humanitarian/settings             → Update settings (admin)
 ```
-
----
-
-## Issue Categories
-
-| Category | Description | Example |
-|----------|-------------|---------|
-| CONFLICT | War, armed conflict, civil war | Ukraine, Gaza, Sudan |
-| FAMINE | Food insecurity, hunger crises | Yemen, Horn of Africa |
-| DISASTER | Natural disasters | Turkey earthquake, Pakistan floods |
-| DISPLACEMENT | Refugees, internally displaced | Syria, Myanmar |
-| HEALTH | Disease outbreaks, healthcare | Ebola, COVID-19 |
-| CLIMATE | Climate-related crises | Pacific islands, drought |
-| HUMAN_RIGHTS | Rights violations | Various |
-| POVERTY | Extreme poverty situations | Various |
-| OTHER | Other humanitarian issues | Various |
 
 ---
 
 ## Tasks
 
 ### Phase 1: Database
-- [ ] Create Prisma schema for humanitarian models
+- [ ] Update Prisma schema with unified GlobeMarker model
+- [ ] Add MarkerType enum
 - [ ] Run migration
-- [ ] Seed sample issues for testing
+- [ ] Seed sample crises and projects
 
 ### Phase 2: Globe Component
 - [ ] Set up Three.js/React Three Fiber
 - [ ] Create globe with Earth texture
-- [ ] Implement marker placement from coordinates
-- [ ] Add orbit controls (drag, zoom, rotate)
-- [ ] Implement auto-rotation
+- [ ] Implement marker placement with type differentiation
+- [ ] Add filter buttons (Crises/Projects/All)
+- [ ] Implement different marker colors by type
 
 ### Phase 3: Interaction
 - [ ] Create marker click handling
-- [ ] Build issue detail panel
-- [ ] Add hover effects on markers
-- [ ] Implement legend component
+- [ ] Build unified detail panel (works for both types)
+- [ ] Add hover effects with type indicator
+- [ ] Implement dual legend component
 
 ### Phase 4: Admin Interface
-- [ ] Create issue list view
-- [ ] Build add/edit issue form
+- [ ] Create tabbed management view
+- [ ] Build unified add/edit form with conditional fields
+- [ ] Add project-specific fields (organization, people helped)
 - [ ] Implement coordinate picker
-- [ ] Add image upload support
 
 ### Phase 5: Polish
 - [ ] Mobile responsive design
