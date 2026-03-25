@@ -18,7 +18,6 @@ export async function POST(request: Request) {
       data: {
         name,
         email,
-        phone: phone || null,
         subject,
         message,
         status: "new",

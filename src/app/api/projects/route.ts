@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
+import { ProjectStatus } from "@/generated/prisma/client";
 
 const PROJECTS_PER_PAGE = 12;
 
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
 
     const where = {
       isActive: true,
-      status: "ACTIVE",
+      status: ProjectStatus.ACTIVE,
       ...(category && { category: category as any }),
       ...(country && { country: { contains: country, mode: "insensitive" as const } }),
       ...(featured === "true" && { featured: true }),

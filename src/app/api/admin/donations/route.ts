@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
 
 // GET /api/admin/donations - List all donations
 export async function GET(request: NextRequest) {
@@ -35,14 +36,14 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get("startDate");
     const endDate = searchParams.get("endDate");
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.SiteDonationWhereInput = {};
 
     if (status) {
-      where.status = status;
+      where.status = status as Prisma.EnumDonationStatusFilter;
     }
 
     if (paymentMethod) {
-      where.paymentMethod = paymentMethod;
+      where.paymentMethod = paymentMethod as Prisma.EnumPaymentMethodFilter;
     }
 
     if (search) {

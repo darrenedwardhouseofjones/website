@@ -107,6 +107,7 @@ export async function POST(request: Request) {
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/(^-|-$)/g, ""),
           },
+          update: {},
         });
 
         // Create the post-tag connection
@@ -123,95 +124,6 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Failed to create post:", error);
     return Response.json({ error: "Failed to create post" }, { status: 500 });
-  }
-}
-
-export async function PUT(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const data = await request.json();
-
-    const post = await prisma.blogPost.update({
-      where: { id: params.id },
-      data: {
-        title: data.title,
-        slug: data.slug,
-        excerpt: data.excerpt || null,
-        content: data.content,
-        coverImage: data.coverImage || null,
-        imageAlt: data.imageAlt || null,
-        categoryId: data.categoryId || null,
-        author: data.author || "Anonymous",
-        status: data.status,
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
-        featured: data.featured || false,
-        allowComments: data.allowComments ?? true,
-        metaTitle: data.metaTitle || data.title,
-        metaDescription: data.metaDescription || data.excerpt || null,
-        readTime: calculateReadTime(data.content),
-      },
-    });
-
-    // Update tags
-    if (data.tags !== undefined) {
-      // Delete existing tag connections
-      await prisma.blogPostTag.deleteMany({
-        where: { postId: params.id },
-      });
-
-      // Create new tag connections
-      for (const tagName of data.tags) {
-        const tag = await prisma.blogTag.upsert({
-          where: { name: tagName },
-          create: {
-            name: tagName,
-            slug: tagName
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/(^-|-$)/g, ""),
-          },
-        });
-        await prisma.blogPostTag.create({
-          data: {
-            postId: post.id,
-            tagId: tag.id,
-          },
-        });
-      }
-    }
-
-    return Response.json({ post });
-  } catch (error) {
-    console.error("Failed to update post:", error);
-    return Response.json({ error: "Failed to update post" }, { status: 500 });
-  }
-}
-
-export async function DELETE(
-  request: Request,
-  { params }: { params: { id: string } }
-) {
-  try {
-    const session = await getServerSession(authOptions);
-    if (!session?.user) {
-      return Response.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    await prisma.blogPost.delete({
-      where: { id: params.id },
-    });
-
-    return Response.json({ success: true });
-  } catch (error) {
-    console.error("Failed to delete post:", error);
-    return Response.json({ error: "Failed to delete post" }, { status: 500 });
   }
 }
 

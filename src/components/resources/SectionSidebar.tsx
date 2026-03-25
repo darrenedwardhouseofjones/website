@@ -15,7 +15,7 @@ interface Category {
 interface SectionSidebarProps {
   categories: Category[];
   currentSection: string;
-  selectedCategory?: string;
+  selectedCategory?: string | null;
 }
 
 export default function SectionSidebar({

@@ -23,7 +23,7 @@ import {
 } from "lucide-react";
 
 // Category icon mapping
-const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+const categoryIcons: Record<string, React.ComponentType<{ className?: string; style?: React.CSSProperties }>> = {
   news: Newspaper,
   updates: RefreshCw,
   resources: BookOpen,

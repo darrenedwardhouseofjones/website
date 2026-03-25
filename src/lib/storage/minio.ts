@@ -145,7 +145,9 @@ export async function listFiles(prefix: string): Promise<string[]> {
   const files: string[] = [];
   return new Promise((resolve, reject) => {
     const stream = minioClient.listObjects(BUCKET_NAME, prefix, true);
-    stream.on("data", (obj) => files.push(obj.name));
+    stream.on("data", (obj) => {
+      if (obj.name) files.push(obj.name);
+    });
     stream.on("error", reject);
     stream.on("end", () => resolve(files));
   });

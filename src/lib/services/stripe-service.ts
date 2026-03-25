@@ -1,7 +1,7 @@
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "./payment-settings-service";
-import type { PaymentSettings } from "@/generated/prisma";
+import type { PaymentSettings } from "@/generated/prisma/client";
 
 export class StripeService {
   private static async getStripeClient(settings: PaymentSettings): Promise<Stripe | null> {
@@ -10,7 +10,7 @@ export class StripeService {
     }
 
     return new Stripe(settings.stripeSecretKey, {
-      apiVersion: "2024-11-20.acacia",
+      apiVersion: "2026-02-25.clover",
     });
   }
 
@@ -135,8 +135,10 @@ export class StripeService {
       },
     });
 
-    const invoice = subscription.latest_invoice as Stripe.Invoice;
-    const paymentIntent = invoice.payment_intent as Stripe.PaymentIntent;
+    const invoice = subscription.latest_invoice as Stripe.Invoice & {
+      payment_intent?: Stripe.PaymentIntent;
+    };
+    const paymentIntent = invoice.payment_intent;
 
     return {
       subscriptionId: subscription.id,

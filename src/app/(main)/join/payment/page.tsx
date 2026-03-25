@@ -60,7 +60,7 @@ export default async function PaymentPage({
     <PaymentPageClient
       pkg={pkg}
       pool={pool}
-      stripePublicKey={settings.stripeEnabled ? settings.stripePublicKey : null}
+      stripePublicKey={settings.stripeEnabled ? settings.stripePublishableKey : null}
     />
   );
 }

@@ -8,7 +8,7 @@ import Image from "next/image";
 
 export default function Footer() {
   // Get settings from context
-  const settings = useSiteSettings();
+  const { settings } = useSiteSettings();
 
   // Use settings or defaults
   const siteName = settings?.siteName || "New World Alliances";

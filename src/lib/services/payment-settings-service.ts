@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { PaymentSettings } from "@/generated/prisma";
+import type { PaymentSettings } from "@/generated/prisma/client";
 
 // Default payment settings
 const defaultSettings = {

@@ -29,7 +29,7 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   // Get settings from context or use props
-  const settings = useSiteSettings();
+  const { settings } = useSiteSettings();
 
   // Use prop values if provided, otherwise fall back to settings
   const displayName = siteName || settings?.siteName || "New World Alliances";

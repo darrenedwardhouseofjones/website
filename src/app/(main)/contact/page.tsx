@@ -17,7 +17,7 @@ import {
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 export default function ContactPage() {
-  const settings = useSiteSettings();
+  const { settings } = useSiteSettings();
   const [formData, setFormData] = useState({
     name: "",
     email: "",

@@ -1,5 +1,5 @@
 import "dotenv/config";
-import { PrismaClient } from "../src/generated/prisma/client";
+import { PrismaClient, ProjectCategory, ProjectStatus, ResourceSection } from "../src/generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import bcrypt from "bcryptjs";
 
@@ -1494,8 +1494,8 @@ Our mission is to:
 - Enable small businesses to operate with reliable power
 
 Each installation transforms lives by enabling children to study after dark, clinics to refrigerate medicines, and families to charge phones for communication.`,
-      category: "SOLAR_ENERGY",
-      status: "ACTIVE",
+      category: ProjectCategory.SOLAR_ENERGY,
+      status: ProjectStatus.ACTIVE,
       tags: ["solar", "renewable-energy", "africa", "off-grid"],
       country: "Democratic Republic of Congo",
       countryCode: "CD",
@@ -1534,8 +1534,8 @@ Our approach includes:
 - Hygiene and sanitation education programs
 
 Each well serves an average of 500 people and reduces waterborne diseases by up to 80% in the community.`,
-      category: "CLEAN_WATER",
-      status: "ACTIVE",
+      category: ProjectCategory.CLEAN_WATER,
+      status: ProjectStatus.ACTIVE,
       tags: ["water", "wells", "kenya", "infrastructure"],
       country: "Kenya",
       countryCode: "KE",
@@ -1573,8 +1573,8 @@ Our rebuilding efforts include:
 - Training locals in disaster-resistant construction techniques
 
 We work with local communities to build back better, ensuring structures can withstand future storms.`,
-      category: "DISASTER_RELIEF",
-      status: "ACTIVE",
+      category: ProjectCategory.DISASTER_RELIEF,
+      status: ProjectStatus.ACTIVE,
       tags: ["disaster-relief", "housing", "mozambique", "cyclone"],
       country: "Mozambique",
       countryCode: "MZ",
@@ -1612,8 +1612,8 @@ The clinic provides:
 - Health education programs
 
 We train local health workers and ensure the clinic can operate sustainably through community support and partnerships.`,
-      category: "MEDICAL",
-      status: "ACTIVE",
+      category: ProjectCategory.MEDICAL,
+      status: ProjectStatus.ACTIVE,
       tags: ["healthcare", "clinic", "nigeria", "medical"],
       country: "Nigeria",
       countryCode: "NG",
@@ -1652,8 +1652,8 @@ Each school includes:
 - Sports field
 
 We also provide teacher training and educational materials to ensure quality education.`,
-      category: "EDUCATION",
-      status: "ACTIVE",
+      category: ProjectCategory.EDUCATION,
+      status: ProjectStatus.ACTIVE,
       tags: ["education", "school", "tanzania", "children"],
       country: "Tanzania",
       countryCode: "TZ",
@@ -1691,8 +1691,8 @@ Our program includes:
 - Vocational training in food production
 
 We work closely with local partners to ensure culturally appropriate meals and sustainable operations.`,
-      category: "FOOD_AID",
-      status: "ACTIVE",
+      category: ProjectCategory.FOOD_AID,
+      status: ProjectStatus.ACTIVE,
       tags: ["food", "refugees", "bangladesh", "rohingya"],
       country: "Bangladesh",
       countryCode: "BD",
@@ -1729,8 +1729,8 @@ Our recovery efforts include:
 - Establishing emergency supply caches
 
 The remote locations require innovative solutions including helicopter transport for materials.`,
-      category: "DISASTER_RELIEF",
-      status: "ACTIVE",
+      category: ProjectCategory.DISASTER_RELIEF,
+      status: ProjectStatus.ACTIVE,
       tags: ["earthquake", "recovery", "nepal", "housing"],
       country: "Nepal",
       countryCode: "NP",
@@ -1767,8 +1767,8 @@ The program features:
 - Adult literacy classes in evenings
 
 Each boat serves 3-4 villages on a rotating schedule, reaching children who would otherwise have no access to education.`,
-      category: "EDUCATION",
-      status: "ACTIVE",
+      category: ProjectCategory.EDUCATION,
+      status: ProjectStatus.ACTIVE,
       tags: ["education", "floating-schools", "cambodia", "tonle-sap"],
       country: "Cambodia",
       countryCode: "KH",
@@ -1805,8 +1805,8 @@ Each installation provides:
 - Zero carbon emissions
 
 Local technicians are trained to maintain the systems, creating skilled jobs and ensuring long-term sustainability.`,
-      category: "SOLAR_ENERGY",
-      status: "ACTIVE",
+      category: ProjectCategory.SOLAR_ENERGY,
+      status: ProjectStatus.ACTIVE,
       tags: ["renewable-energy", "hydro", "sri-lanka", "electricity"],
       country: "Sri Lanka",
       countryCode: "LK",
@@ -1844,8 +1844,8 @@ Each system includes:
 - Gravity-fed distribution to households
 
 The systems are built by local community members, creating jobs and ensuring ownership.`,
-      category: "CLEAN_WATER",
-      status: "ACTIVE",
+      category: ProjectCategory.CLEAN_WATER,
+      status: ProjectStatus.ACTIVE,
       tags: ["water", "rainwater", "mexico", "drought"],
       country: "Mexico",
       countryCode: "MX",
@@ -1882,8 +1882,8 @@ The program provides:
 - Emergency evacuation protocols
 
 Each trained health worker serves approximately 500 people, providing basic care, health education, and referrals.`,
-      category: "MEDICAL",
-      status: "ACTIVE",
+      category: ProjectCategory.MEDICAL,
+      status: ProjectStatus.ACTIVE,
       tags: ["healthcare", "training", "guatemala", "mayan"],
       country: "Guatemala",
       countryCode: "GT",
@@ -1920,8 +1920,8 @@ Our efforts include:
 - Training community emergency response teams
 
 The goal is to ensure communities can weather future storms with minimal disruption.`,
-      category: "DISASTER_RELIEF",
-      status: "ACTIVE",
+      category: ProjectCategory.DISASTER_RELIEF,
+      status: ProjectStatus.ACTIVE,
       tags: ["hurricane", "recovery", "puerto-rico", "resilience"],
       country: "Puerto Rico",
       countryCode: "PR",
@@ -1960,8 +1960,8 @@ The mobile clinics provide:
 - Emergency referrals
 
 Each clinic serves multiple locations on a rotating schedule, reaching populations with no other access to healthcare.`,
-      category: "MEDICAL",
-      status: "ACTIVE",
+      category: ProjectCategory.MEDICAL,
+      status: ProjectStatus.ACTIVE,
       tags: ["healthcare", "conflict", "syria", "mobile-clinic"],
       country: "Syria",
       countryCode: "SY",
@@ -1998,8 +1998,8 @@ Our response includes:
 - Hygiene kit distribution
 
 Every day of operation provides clean water to thousands of people in desperate need.`,
-      category: "CLEAN_WATER",
-      status: "ACTIVE",
+      category: ProjectCategory.CLEAN_WATER,
+      status: ProjectStatus.ACTIVE,
       tags: ["water", "emergency", "gaza", "humanitarian"],
       country: "Palestine",
       countryCode: "PS",
@@ -2037,8 +2037,8 @@ The program includes:
 - Integration support for Lebanese schools
 
 Education provides hope and normalcy for children who have experienced trauma and displacement.`,
-      category: "EDUCATION",
-      status: "ACTIVE",
+      category: ProjectCategory.EDUCATION,
+      status: ProjectStatus.ACTIVE,
       tags: ["education", "refugees", "lebanon", "syria"],
       country: "Lebanon",
       countryCode: "LB",
@@ -2077,8 +2077,8 @@ Our shelter response includes:
 - Support for host families
 
 We work to ensure families have safe, dignified shelter through the seasons.`,
-      category: "SHELTER",
-      status: "ACTIVE",
+      category: ProjectCategory.SHELTER,
+      status: ProjectStatus.ACTIVE,
       tags: ["shelter", "ukraine", "conflict", "housing"],
       country: "Ukraine",
       countryCode: "UA",
@@ -2117,8 +2117,8 @@ Our resilience program includes:
 - Climate-adaptive agriculture training
 
 Communities are empowered to protect themselves against increasingly severe weather events.`,
-      category: "DISASTER_RELIEF",
-      status: "ACTIVE",
+      category: ProjectCategory.DISASTER_RELIEF,
+      status: ProjectStatus.ACTIVE,
       tags: ["cyclone", "resilience", "vanuatu", "climate"],
       country: "Vanuatu",
       countryCode: "VU",
@@ -2156,8 +2156,8 @@ Each installation provides:
 - Income generation through ice sales
 
 The freezers are maintained by trained local technicians, ensuring long-term sustainability.`,
-      category: "SOLAR_ENERGY",
-      status: "ACTIVE",
+      category: ProjectCategory.SOLAR_ENERGY,
+      status: ProjectStatus.ACTIVE,
       tags: ["solar", "food-security", "pacific", "islands"],
       country: "Fiji",
       countryCode: "FJ",
@@ -2195,8 +2195,8 @@ The program supports:
 - Cultural immersion camps
 
 Language is central to cultural identity and community wellbeing. This program empowers communities to pass on their heritage.`,
-      category: "EDUCATION",
-      status: "ACTIVE",
+      category: ProjectCategory.EDUCATION,
+      status: ProjectStatus.ACTIVE,
       tags: ["language", "indigenous", "australia", "culture"],
       country: "Australia",
       countryCode: "AU",
@@ -2234,8 +2234,8 @@ Our approach includes:
 - Market access support
 
 The goal is to ensure families have reliable, nutritious food sources year-round.`,
-      category: "FOOD_AID",
-      status: "ACTIVE",
+      category: ProjectCategory.FOOD_AID,
+      status: ProjectStatus.ACTIVE,
       tags: ["food-security", "farming", "papua-new-guinea", "agriculture"],
       country: "Papua New Guinea",
       countryCode: "PG",
@@ -2279,26 +2279,26 @@ The goal is to ensure families have reliable, nutritious food sources year-round
   console.log("\nSeeding resource categories...");
   const resourceCategories = [
     // DOCUMENTS SECTION
-    { name: "Ordinances", slug: "ordinances", description: "Foundational legal documents", icon: "Scroll", color: "#3B82F6", section: "DOCUMENTS", sortOrder: 1, showInNav: true },
-    { name: "Charge Sheets", slug: "charge-sheets", description: "Formal charges and lawful remedy", icon: "FileWarning", color: "#EF4444", section: "DOCUMENTS", sortOrder: 2, showInNav: true },
-    { name: "UN Relationship", slug: "un-relationship", description: "UN structures and international law", icon: "Globe", color: "#10B981", section: "DOCUMENTS", sortOrder: 3, showInNav: true },
-    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty and governance documents", icon: "Shield", color: "#8B5CF6", section: "DOCUMENTS", sortOrder: 4, showInNav: true },
-    { name: "Tacit Agreements", slug: "tacit-agreements", description: "Lawful protection documents", icon: "FileCheck", color: "#06B6D4", section: "DOCUMENTS", sortOrder: 5, showInNav: true },
-    { name: "Reforming Humanity", slug: "reforming-humanity", description: "Systemic reform reflections", icon: "RefreshCw", color: "#EC4899", section: "DOCUMENTS", sortOrder: 6, showInNav: true },
-    { name: "Organization", slug: "organization", description: "Internal organization documents", icon: "Building", color: "#6B7280", section: "DOCUMENTS", sortOrder: 7, showInNav: false },
+    { name: "Ordinances", slug: "ordinances", description: "Foundational legal documents", icon: "Scroll", color: "#3B82F6", section: ResourceSection.DOCUMENTS, sortOrder: 1, showInNav: true },
+    { name: "Charge Sheets", slug: "charge-sheets", description: "Formal charges and lawful remedy", icon: "FileWarning", color: "#EF4444", section: ResourceSection.DOCUMENTS, sortOrder: 2, showInNav: true },
+    { name: "UN Relationship", slug: "un-relationship", description: "UN structures and international law", icon: "Globe", color: "#10B981", section: ResourceSection.DOCUMENTS, sortOrder: 3, showInNav: true },
+    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty and governance documents", icon: "Shield", color: "#8B5CF6", section: ResourceSection.DOCUMENTS, sortOrder: 4, showInNav: true },
+    { name: "Tacit Agreements", slug: "tacit-agreements", description: "Lawful protection documents", icon: "FileCheck", color: "#06B6D4", section: ResourceSection.DOCUMENTS, sortOrder: 5, showInNav: true },
+    { name: "Reforming Humanity", slug: "reforming-humanity", description: "Systemic reform reflections", icon: "RefreshCw", color: "#EC4899", section: ResourceSection.DOCUMENTS, sortOrder: 6, showInNav: true },
+    { name: "Organization", slug: "organization", description: "Internal organization documents", icon: "Building", color: "#6B7280", section: ResourceSection.DOCUMENTS, sortOrder: 7, showInNav: false },
 
     // MEDIA SECTION
-    { name: "Videos", slug: "videos", description: "Video content and discussions", icon: "Video", color: "#DC2626", section: "MEDIA", sortOrder: 1, showInNav: true },
-    { name: "Audio & Podcasts", slug: "audio-podcasts", description: "Audio content and podcasts", icon: "Headphones", color: "#7C3AED", section: "MEDIA", sortOrder: 2, showInNav: true },
-    { name: "Images", slug: "images", description: "Graphics and visual content", icon: "Image", color: "#F59E0B", section: "MEDIA", sortOrder: 3, showInNav: true },
+    { name: "Videos", slug: "videos", description: "Video content and discussions", icon: "Video", color: "#DC2626", section: ResourceSection.MEDIA, sortOrder: 1, showInNav: true },
+    { name: "Audio & Podcasts", slug: "audio-podcasts", description: "Audio content and podcasts", icon: "Headphones", color: "#7C3AED", section: ResourceSection.MEDIA, sortOrder: 2, showInNav: true },
+    { name: "Images", slug: "images", description: "Graphics and visual content", icon: "Image", color: "#F59E0B", section: ResourceSection.MEDIA, sortOrder: 3, showInNav: true },
 
     // NEWSLETTERS SECTION
-    { name: "Newsletters", slug: "newsletters", description: "Updates and insights", icon: "Mail", color: "#F59E0B", section: "NEWSLETTERS", sortOrder: 1, showInNav: true },
+    { name: "Newsletters", slug: "newsletters", description: "Updates and insights", icon: "Mail", color: "#F59E0B", section: ResourceSection.NEWSLETTERS, sortOrder: 1, showInNav: true },
 
     // HELP & SUPPORT SECTION
-    { name: "Help & Support", slug: "help-support", description: "User guides and help files", icon: "HelpCircle", color: "#84CC16", section: "HELP_SUPPORT", sortOrder: 1, showInNav: true },
-    { name: "Guides", slug: "guides", description: "Step-by-step guides", icon: "BookOpen", color: "#14B8A7", section: "HELP_SUPPORT", sortOrder: 2, showInNav: true },
-    { name: "Toolkits", slug: "toolkits", description: "Practical toolkits and templates", icon: "Wrench", color: "#F97316", section: "HELP_SUPPORT", sortOrder: 3, showInNav: true },
+    { name: "Help & Support", slug: "help-support", description: "User guides and help files", icon: "HelpCircle", color: "#84CC16", section: ResourceSection.HELP_SUPPORT, sortOrder: 1, showInNav: true },
+    { name: "Guides", slug: "guides", description: "Step-by-step guides", icon: "BookOpen", color: "#14B8A7", section: ResourceSection.HELP_SUPPORT, sortOrder: 2, showInNav: true },
+    { name: "Toolkits", slug: "toolkits", description: "Practical toolkits and templates", icon: "Wrench", color: "#F97316", section: ResourceSection.HELP_SUPPORT, sortOrder: 3, showInNav: true },
   ];
 
   for (const category of resourceCategories) {

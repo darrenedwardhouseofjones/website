@@ -95,7 +95,7 @@ export async function PUT(request: Request) {
     }
 
     // Revalidate the cache
-    revalidateTag("site-settings");
+    revalidateTag("site-settings", "max");
 
     return Response.json(settings);
   } catch (error) {

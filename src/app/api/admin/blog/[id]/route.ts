@@ -129,6 +129,7 @@ export async function PUT(
               .replace(/[^a-z0-9]+/g, "-")
               .replace(/(^-|-$)/g, ""),
           },
+          update: {},
         });
         await prisma.blogPostTag.create({
           data: {

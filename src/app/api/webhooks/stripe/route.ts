@@ -257,13 +257,24 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
 async function handleInvoicePaid(invoice: Stripe.Invoice) {
   // Handle recurring payment success
-  if (!invoice.subscription) return;
+  const subscriptionDetails = invoice.parent?.subscription_details;
+  if (!subscriptionDetails) return;
+
+  const subscriptionId = typeof subscriptionDetails.subscription === 'string'
+    ? subscriptionDetails.subscription
+    : subscriptionDetails.subscription.id;
+
+  if (!subscriptionId) return;
 
   const subscription = await prisma.siteDonation.findFirst({
-    where: { stripeSubscriptionId: invoice.subscription as string },
+    where: { stripeSubscriptionId: subscriptionId },
   });
 
   if (!subscription) return;
+
+  const customerId = typeof invoice.customer === 'string'
+    ? invoice.customer
+    : invoice.customer?.id;
 
   // Create a new donation record for the recurring payment
   await prisma.siteDonation.create({
@@ -272,8 +283,8 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
       currency: invoice.currency.toUpperCase(),
       donationType: subscription.donationType,
       paymentMethod: "STRIPE",
-      stripeSubscriptionId: invoice.subscription as string,
-      stripeCustomerId: invoice.customer as string,
+      stripeSubscriptionId: subscriptionId,
+      stripeCustomerId: customerId || null,
       email: subscription.email,
       name: subscription.name,
       isAnonymous: subscription.isAnonymous,
@@ -294,14 +305,21 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     });
   }
 
-  console.log(`Invoice ${invoice.id} paid for subscription ${invoice.subscription}`);
+  console.log(`Invoice ${invoice.id} paid for subscription ${subscriptionId}`);
 }
 
 async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
-  if (!invoice.subscription) return;
+  const subscriptionDetails = invoice.parent?.subscription_details;
+  if (!subscriptionDetails) return;
+
+  const subscriptionId = typeof subscriptionDetails.subscription === 'string'
+    ? subscriptionDetails.subscription
+    : subscriptionDetails.subscription.id;
+
+  if (!subscriptionId) return;
 
   await prisma.siteDonation.updateMany({
-    where: { stripeSubscriptionId: invoice.subscription as string },
+    where: { stripeSubscriptionId: subscriptionId },
     data: {
       subscriptionStatus: "PAST_DUE",
     },

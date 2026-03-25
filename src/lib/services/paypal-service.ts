@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "./payment-settings-service";
-import type { PaymentSettings } from "@/generated/prisma";
+import type { PaymentSettings } from "@/generated/prisma/client";
 
 interface PayPalAccessToken {
   access_token: string;

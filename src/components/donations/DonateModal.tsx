@@ -560,13 +560,19 @@ export default function DonateModal({
                         </dl>
                       </div>
 
-                      {paymentData.bankDetails && typeof paymentData.bankDetails === 'object' && 'instructions' in paymentData.bankDetails && paymentData.bankDetails.instructions && (
-                        <div className="bg-yellow-50 rounded-lg p-4 mb-4">
-                          <p className="text-sm text-yellow-800">
-                            {paymentData.bankDetails.instructions as string}
-                          </p>
-                        </div>
-                      )}
+                      {(() => {
+                        const bankDetails = paymentData.bankDetails;
+                        if (bankDetails && typeof bankDetails === 'object' && 'instructions' in bankDetails && bankDetails.instructions) {
+                          return (
+                            <div className="bg-yellow-50 rounded-lg p-4 mb-4">
+                              <p className="text-sm text-yellow-800">
+                                {bankDetails.instructions as string}
+                              </p>
+                            </div>
+                          );
+                        }
+                        return null;
+                      })()}
 
                       <div className="text-center">
                         <p className="text-sm text-gray-500 mb-4">
