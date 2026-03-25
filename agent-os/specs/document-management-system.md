@@ -651,7 +651,7 @@ DELETE /api/documents/categories/[id]    → Delete category (admin)
 - [x] Create admin resource categories CRUD
 - [x] Create admin resources CRUD (upload, edit, delete)
 - [x] Implement file upload with MinIO
-- [ ] Add document preview generation (thumbnails)
+- [x] Add document preview generation (thumbnails)
 
 ### Phase 3: Frontend Display
 - [x] Create resources layout with sidebar

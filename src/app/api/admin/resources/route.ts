@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ResourceService, ResourceCategoryService } from "@/lib/services/resources/resource-service";
 import { uploadFile } from "@/lib/storage/minio";
+import { generateThumbnail } from "@/lib/services/thumbnail-service";
 
 // GET /api/admin/resources - List all resources (admin)
 export async function GET(request: NextRequest) {
@@ -119,6 +120,7 @@ export async function POST(request: NextRequest) {
     let fileName: string | undefined;
     let fileType: string | undefined;
     let fileSize: number | undefined;
+    let thumbnailPath: string | undefined;
 
     if (file && file.size > 0) {
       const buffer = Buffer.from(await file.arrayBuffer());
@@ -127,6 +129,15 @@ export async function POST(request: NextRequest) {
       fileName = file.name;
       fileType = upload.mimeType;
       fileSize = upload.size;
+
+      // Generate thumbnail for images
+      if (type === "IMAGE" && buffer) {
+        const tempResourceId = crypto.randomUUID();
+        const thumbnail = await generateThumbnail(buffer, tempResourceId, fileType, type);
+        if (thumbnail) {
+          thumbnailPath = thumbnail;
+        }
+      }
     }
 
     // Create resource
@@ -141,6 +152,7 @@ export async function POST(request: NextRequest) {
       filePath,
       fileType,
       fileSize,
+      thumbnailPath,
       externalUrl,
       embedCode,
       accessLevel,
