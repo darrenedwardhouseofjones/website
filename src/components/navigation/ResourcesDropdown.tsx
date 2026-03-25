@@ -6,35 +6,43 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronDownIcon,
   DocumentTextIcon,
-  ExclamationTriangleIcon,
-  GlobeAltIcon,
-  ShieldCheckIcon,
+  PlayCircleIcon,
   NewspaperIcon,
-  DocumentCheckIcon,
-  ArrowPathIcon,
-  BuildingOfficeIcon,
   QuestionMarkCircleIcon,
 } from "@heroicons/react/24/outline";
+import { FileText, Play, Mail, HelpCircle } from "lucide-react";
 
-interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  icon: string | null;
-  color: string | null;
-}
-
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Scroll: DocumentTextIcon,
-  FileWarning: ExclamationTriangleIcon,
-  Globe: GlobeAltIcon,
-  Shield: ShieldCheckIcon,
-  Mail: NewspaperIcon,
-  FileCheck: DocumentCheckIcon,
-  RefreshCw: ArrowPathIcon,
-  Building: BuildingOfficeIcon,
-  HelpCircle: QuestionMarkCircleIcon,
-};
+// Section configuration
+const SECTIONS = [
+  {
+    slug: "documents",
+    label: "Documents",
+    description: "PDFs, legal documents, ordinances",
+    icon: FileText,
+    color: "#3B82F6",
+  },
+  {
+    slug: "media",
+    label: "Media",
+    description: "Videos, audio, podcasts",
+    icon: Play,
+    color: "#DC2626",
+  },
+  {
+    slug: "newsletters",
+    label: "Newsletters",
+    description: "Periodic updates and insights",
+    icon: Mail,
+    color: "#F59E0B",
+  },
+  {
+    slug: "help-support",
+    label: "Help & Support",
+    description: "Guides, toolkits, FAQs",
+    icon: HelpCircle,
+    color: "#84CC16",
+  },
+];
 
 interface ResourcesDropdownProps {
   isScrolled: boolean;
@@ -43,23 +51,7 @@ interface ResourcesDropdownProps {
 
 export default function ResourcesDropdown({ isScrolled, onNavigate }: ResourcesDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [categories, setCategories] = useState<Category[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
-
-  // Fetch categories when dropdown opens
-  useEffect(() => {
-    if (isOpen && categories.length === 0) {
-      setIsLoading(true);
-      fetch("/api/resources/categories")
-        .then((res) => res.json())
-        .then((data) => {
-          setCategories(data.categories || []);
-        })
-        .catch(console.error)
-        .finally(() => setIsLoading(false));
-    }
-  }, [isOpen, categories.length]);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -99,7 +91,7 @@ export default function ResourcesDropdown({ isScrolled, onNavigate }: ResourcesD
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.15 }}
             onMouseLeave={() => setIsOpen(false)}
-            className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-64 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-50"
+            className="absolute top-full right-0 mt-2 w-72 bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden z-50"
           >
             {/* All Resources Link */}
             <Link
@@ -110,38 +102,35 @@ export default function ResourcesDropdown({ isScrolled, onNavigate }: ResourcesD
               All Resources
             </Link>
 
-            {/* Categories */}
-            <div className="py-2 max-h-80 overflow-y-auto">
-              {isLoading ? (
-                <div className="px-4 py-3 text-gray-500 text-sm">Loading...</div>
-              ) : categories.length > 0 ? (
-                categories.map((category) => {
-                  const IconComponent = category.icon ? iconMap[category.icon] : DocumentTextIcon;
-                  return (
-                    <Link
-                      key={category.id}
-                      href={`/resources?category=${category.slug}`}
-                      onClick={handleNavigate}
-                      className="flex items-center gap-3 px-4 py-2.5 text-gray-700 hover:bg-gray-50 transition-colors"
+            {/* Sections */}
+            <div className="py-2">
+              {SECTIONS.map((section) => {
+                const IconComponent = section.icon;
+                return (
+                  <Link
+                    key={section.slug}
+                    href={`/resources/${section.slug}`}
+                    onClick={handleNavigate}
+                    className="flex items-center gap-3 px-4 py-3 text-gray-700 hover:bg-gray-50 transition-colors"
+                  >
+                    <div
+                      className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                      style={{ backgroundColor: `${section.color}15` }}
                     >
-                      <div
-                        className="w-8 h-8 rounded-lg flex items-center justify-center"
-                        style={{ backgroundColor: `${category.color || "#14B8A7"}15` }}
-                      >
-                        {IconComponent && (
-                          <IconComponent
-                            className="w-4 h-4"
-                            style={{ color: category.color || "#14B8A7" }}
-                          />
-                        )}
-                      </div>
-                      <span className="text-sm font-medium">{category.name}</span>
-                    </Link>
-                  );
-                })
-              ) : (
-                <div className="px-4 py-3 text-gray-500 text-sm">No categories found</div>
-              )}
+                      <IconComponent
+                        className="w-5 h-5"
+                        style={{ color: section.color }}
+                      />
+                    </div>
+                    <div>
+                      <span className="text-sm font-medium text-gray-900 block">
+                        {section.label}
+                      </span>
+                      <span className="text-xs text-gray-500">{section.description}</span>
+                    </div>
+                  </Link>
+                );
+              })}
             </div>
           </motion.div>
         )}
