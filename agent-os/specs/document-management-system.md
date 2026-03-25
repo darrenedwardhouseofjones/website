@@ -674,10 +674,10 @@ DELETE /api/documents/categories/[id]    → Delete category (admin)
 
 ## Questions / Decisions Needed
 
-1. **Max file size** - Suggest 50MB per document?
-2. **Allowed file types** - PDF only, or include DOC/DOCX?
+1. **Max file size** - Set to 100MB
+2. **Allowed file types** - PDF, DOC, DOCX, TXT, MD, images, videos, audio
 3. **Version control** - Track document versions or replace?
-4. **Search** - Full-text search across documents?
+4. ~~**Search** - Full-text search across documents?~~ ✅ Implemented with PostgreSQL tsvector
 5. **Expiration** - Auto-unpublish expired documents?
 
 ---

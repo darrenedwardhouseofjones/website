@@ -155,6 +155,7 @@ export class ResourceService {
         { title: { contains: filter.search, mode: "insensitive" } },
         { description: { contains: filter.search, mode: "insensitive" } },
         { author: { contains: filter.search, mode: "insensitive" } },
+        { content: { contains: filter.search, mode: "insensitive" } },
       ];
     }
 
@@ -181,6 +182,101 @@ export class ResourceService {
     ]);
 
     return { resources, total };
+  }
+
+  // Full-text search using PostgreSQL's to_tsvector
+  static async fullTextSearch(
+    query: string,
+    options: {
+      type?: ResourceType;
+      categoryId?: string;
+      accessLevel?: AccessLevel;
+      isActive?: boolean;
+      page?: number;
+      limit?: number;
+    } = {}
+  ): Promise<{ resources: ResourceWithRelations[]; total: number }> {
+    const page = options.page || 1;
+    const limit = options.limit || 20;
+    const offset = (page - 1) * limit;
+
+    // Prepare the search query for tsquery
+    const searchQuery = query
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((term) => `${term}:*`)
+      .join(" & ");
+
+    // Build the WHERE clause conditions
+    const conditions: string[] = ["r.is_active = true"];
+    const params: unknown[] = [];
+    let paramIndex = 1;
+
+    if (options.type) {
+      conditions.push(`r.type = $${paramIndex++}`);
+      params.push(options.type);
+    }
+    if (options.categoryId) {
+      conditions.push(`r.category_id = $${paramIndex++}`);
+      params.push(options.categoryId);
+    }
+    if (options.accessLevel) {
+      conditions.push(`r.access_level = $${paramIndex++}`);
+      params.push(options.accessLevel);
+    }
+    if (options.isActive !== undefined) {
+      conditions.push(`r.is_active = $${paramIndex++}`);
+      params.push(options.isActive);
+    }
+
+    const whereClause = conditions.join(" AND ");
+
+    // Execute full-text search query
+    const results = await prisma.$queryRawUnsafe<
+      Array<{ id: string; rank: number }>
+    >(
+      `
+      SELECT r.id, ts_rank(
+        to_tsvector('english', coalesce(r.title, '') || ' ' || coalesce(r.description, '') || ' ' || coalesce(r.content, '') || ' ' || coalesce(r.author, '')),
+        to_tsquery('english', $${paramIndex++})
+      ) as rank
+      FROM resources r
+      WHERE ${whereClause}
+      AND to_tsvector('english', coalesce(r.title, '') || ' ' || coalesce(r.description, '') || ' ' || coalesce(r.content, '') || ' ' || coalesce(r.author, ''))
+          @@ to_tsquery('english', $${paramIndex - 1})
+      ORDER BY rank DESC, r.created_at DESC
+      LIMIT $${paramIndex++} OFFSET $${paramIndex++}
+    `,
+      ...params,
+      searchQuery,
+      limit,
+      offset
+    );
+
+    // Get total count
+    const countResult = await prisma.$queryRawUnsafe<Array<{ count: bigint }>>(
+      `
+      SELECT COUNT(*) as count
+      FROM resources r
+      WHERE ${whereClause}
+      AND to_tsvector('english', coalesce(r.title, '') || ' ' || coalesce(r.description, '') || ' ' || coalesce(r.content, '') || ' ' || coalesce(r.author, ''))
+          @@ to_tsquery('english', $1)
+    `,
+      ...params.slice(0, -2), // Remove limit and offset params
+      searchQuery
+    );
+
+    const total = Number(countResult[0]?.count || 0);
+
+    // Fetch full resource data for the results
+    const resources = await Promise.all(
+      results.map((result) => this.getById(result.id))
+    );
+
+    return {
+      resources: resources.filter((r): r is ResourceWithRelations => r !== null),
+      total,
+    };
   }
 
   // Update resource
