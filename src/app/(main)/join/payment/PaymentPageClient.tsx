@@ -1,0 +1,573 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "framer-motion";
+import { useRouter, useSearchParams } from "next/navigation";
+import { loadStripe } from "@stripe/stripe-js";
+import { Elements, PaymentElement, useStripe, useElements } from "@stripe/react-stripe-js";
+import {
+  Heart,
+  CreditCard,
+  Users,
+  Check,
+  AlertCircle,
+  Shield,
+  Loader2,
+} from "lucide-react";
+import { MemberForm, MemberFormData } from "./MemberForm";
+import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
+
+interface AmbassadorPackage {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  currency: string;
+  adults: number;
+  children: number;
+  maxChildren: number | null;
+  minAge: number | null;
+  maxAge: number | null;
+  color: string | null;
+  sortOrder: number;
+}
+
+interface Pool {
+  available: number;
+  reserved: number;
+  total: number;
+}
+
+interface PaymentPageClientProps {
+  pkg: AmbassadorPackage;
+  pool: Pool;
+  stripePublicKey: string | null;
+}
+
+function formatPrice(cents: number, currency: string = "USD"): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(cents / 100);
+}
+
+const PAY_IT_FORWARD_OPTIONS = [
+  { qty: 0, label: "No thanks" },
+  { qty: 1, label: "+1 Spot ($99)" },
+  { qty: 2, label: "+2 Spots ($198)" },
+];
+
+const INDIVIDUAL_PRICE = 9900; // $99 in cents
+
+function PaymentForm({
+  clientSecret,
+  totalAmount,
+  currency,
+  onPaymentSuccess,
+}: {
+  clientSecret: string;
+  totalAmount: number;
+  currency: string;
+  onPaymentSuccess: () => void;
+}) {
+  const stripe = useStripe();
+  const elements = useElements();
+  const [processing, setProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!stripe || !elements) {
+      return;
+    }
+
+    setProcessing(true);
+    setError(null);
+
+    const { error: submitError } = await stripe.confirmPayment({
+      elements,
+      confirmParams: {
+        return_url: `${window.location.origin}/join/confirmation`,
+      },
+    });
+
+    if (submitError) {
+      setError(submitError.message || "Payment failed");
+      setProcessing(false);
+    }
+    // If successful, will redirect to return_url
+  };
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-6">
+      <PaymentElement />
+
+      {error && (
+        <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-lg">
+          <AlertCircle className="w-5 h-5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={!stripe || processing}
+        className="w-full bg-[#14B8A7] text-white py-4 rounded-xl font-semibold text-lg hover:bg-[#0D9485] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+      >
+        {processing ? (
+          <>
+            <Loader2 className="w-5 h-5 animate-spin" />
+            Processing...
+          </>
+        ) : (
+          <>
+            <CreditCard className="w-5 h-5" />
+            Pay {formatPrice(totalAmount, currency)}
+          </>
+        )}
+      </button>
+
+      <div className="flex items-center justify-center gap-2 text-sm text-gray-500">
+        <Shield className="w-4 h-4" />
+        <span>Secure payment powered by Stripe</span>
+      </div>
+    </form>
+  );
+}
+
+export default function PaymentPageClient({
+  pkg,
+  pool,
+  stripePublicKey,
+}: PaymentPageClientProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const [members, setMembers] = useState<MemberFormData[]>([]);
+  const [payItForwardQty, setPayItForwardQty] = useState(0);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [step, setStep] = useState<"details" | "payment">("details");
+
+  // Initialize members based on package
+  useEffect(() => {
+    const initialMembers: MemberFormData[] = [];
+    for (let i = 0; i < pkg.adults; i++) {
+      initialMembers.push({
+        firstName: "",
+        lastName: "",
+        email: "",
+        dateOfBirth: "",
+        country: "",
+        photoPath: null,
+        photoPreview: null,
+      });
+    }
+    for (let i = 0; i < pkg.children; i++) {
+      initialMembers.push({
+        firstName: "",
+        lastName: "",
+        email: "",
+        dateOfBirth: "",
+        country: "",
+        photoPath: null,
+        photoPreview: null,
+      });
+    }
+    setMembers(initialMembers);
+  }, [pkg]);
+
+  const totalMembers = pkg.adults + pkg.children + (pkg.maxChildren || 0);
+  const canAddChildren = pkg.maxChildren !== null && members.length < totalMembers;
+
+  const handleMemberChange = (index: number, data: MemberFormData) => {
+    const updated = [...members];
+    updated[index] = data;
+    setMembers(updated);
+  };
+
+  const handleAddChild = () => {
+    if (canAddChildren) {
+      setMembers([
+        ...members,
+        {
+          firstName: "",
+          lastName: "",
+          email: "",
+          dateOfBirth: "",
+          country: "",
+          photoPath: null,
+          photoPreview: null,
+        },
+      ]);
+    }
+  };
+
+  const handleRemoveMember = (index: number) => {
+    setMembers(members.filter((_, i) => i !== index));
+  };
+
+  const payItForwardAmount = payItForwardQty * INDIVIDUAL_PRICE;
+  const totalAmount = pkg.price + payItForwardAmount;
+
+  const validateMembers = (): boolean => {
+    for (let i = 0; i < members.length; i++) {
+      const m = members[i];
+      if (!m.firstName || !m.lastName || !m.email || !m.dateOfBirth || !m.country || !m.photoPath) {
+        setError(`Please complete all fields for ${i < pkg.adults ? "Adult" : "Child"} ${i + 1}`);
+        return false;
+      }
+
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(m.email)) {
+        setError(`Invalid email for ${i < pkg.adults ? "Adult" : "Child"} ${i + 1}`);
+        return false;
+      }
+
+      // Validate age based on package restrictions
+      const age = calculateAge(m.dateOfBirth);
+      if (age === null) {
+        setError(`Invalid date of birth for ${i < pkg.adults ? "Adult" : "Child"} ${i + 1}`);
+        return false;
+      }
+
+      // For adults (first pkg.adults members)
+      if (i < pkg.adults) {
+        if (pkg.minAge !== null && age < pkg.minAge) {
+          setError(`Adult ${i + 1} must be at least ${pkg.minAge} years old`);
+          return false;
+        }
+        if (pkg.maxAge !== null && age > pkg.maxAge) {
+          setError(`Adult ${i + 1} must be ${pkg.maxAge} years or younger`);
+          return false;
+        }
+      }
+    }
+
+    // Check for duplicate emails
+    const emails = members.map((m) => m.email.toLowerCase());
+    const uniqueEmails = new Set(emails);
+    if (emails.length !== uniqueEmails.size) {
+      setError("Each member must have a unique email address");
+      return false;
+    }
+
+    return true;
+  };
+
+  const handleContinueToPayment = async () => {
+    setError(null);
+
+    if (!validateMembers()) {
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Create registration and get payment intent
+      const response = await fetch("/api/ambassador/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          packageId: pkg.id,
+          members: members.map((m) => ({
+            firstName: m.firstName,
+            lastName: m.lastName,
+            email: m.email,
+            dateOfBirth: m.dateOfBirth,
+            country: m.country,
+            photoPath: m.photoPath,
+          })),
+          payItForwardQty,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Failed to create registration");
+      }
+
+      setClientSecret(data.clientSecret);
+      setStep("payment");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "An error occurred");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (!stripePublicKey) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Payment Unavailable</h2>
+          <p className="text-gray-600">Stripe payments are not currently configured.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const stripePromise = loadStripe(stripePublicKey);
+
+  return (
+    <main className="min-h-screen bg-gray-50">
+      {/* Progress Steps */}
+      <div className="bg-white border-b">
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex items-center justify-center gap-4">
+            <div className="flex items-center gap-2">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  step === "details"
+                    ? "bg-[#14B8A7] text-white"
+                    : "bg-green-500 text-white"
+                }`}
+              >
+                {step === "payment" ? <Check className="w-5 h-5" /> : "1"}
+              </div>
+              <span className="font-medium text-gray-900">Details</span>
+            </div>
+            <div className="w-16 h-0.5 bg-gray-300" />
+            <div className="flex items-center gap-2">
+              <div
+                className={`w-8 h-8 rounded-full flex items-center justify-center ${
+                  step === "payment"
+                    ? "bg-[#14B8A7] text-white"
+                    : "bg-gray-200 text-gray-600"
+                }`}
+              >
+                2
+              </div>
+              <span className="font-medium text-gray-900">Payment</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid lg:grid-cols-3 gap-8">
+          {/* Main Content */}
+          <div className="lg:col-span-2">
+            {step === "details" && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                  Enter Member Details
+                </h1>
+                <p className="text-gray-600 mb-6">
+                  Please provide information for each person in your registration.
+                </p>
+
+                {/* Member Forms */}
+                {members.map((member, index) => (
+                  <MemberForm
+                    key={index}
+                    index={index}
+                    memberType={index < pkg.adults ? "adult" : "child"}
+                    data={member}
+                    onChange={(data) => handleMemberChange(index, data)}
+                    onRemove={() => handleRemoveMember(index)}
+                    canRemove={index >= pkg.adults + pkg.children && members.length > pkg.adults + pkg.children}
+                    minAge={index < pkg.adults ? pkg.minAge : null}
+                    maxAge={index < pkg.adults ? pkg.maxAge : null}
+                  />
+                ))}
+
+                {/* Add Child Button */}
+                {canAddChildren && (
+                  <button
+                    type="button"
+                    onClick={handleAddChild}
+                    className="w-full py-3 border-2 border-dashed border-gray-300 rounded-xl text-gray-600 hover:border-[#14B8A7] hover:text-[#14B8A7] transition-colors flex items-center justify-center gap-2 mb-6"
+                  >
+                    <Users className="w-5 h-5" />
+                    Add Child ({pkg.maxChildren! - (members.length - pkg.adults - pkg.children)} remaining)
+                  </button>
+                )}
+
+                {/* Error Message */}
+                {error && (
+                  <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-lg mb-6">
+                    <AlertCircle className="w-5 h-5" />
+                    <span>{error}</span>
+                  </div>
+                )}
+
+                {/* Continue Button */}
+                <button
+                  onClick={handleContinueToPayment}
+                  disabled={loading}
+                  className="w-full bg-[#14B8A7] text-white py-4 rounded-xl font-semibold text-lg hover:bg-[#0D9485] transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-5 h-5 animate-spin" />
+                      Processing...
+                    </>
+                  ) : (
+                    "Continue to Payment"
+                  )}
+                </button>
+              </motion.div>
+            )}
+
+            {step === "payment" && clientSecret && (
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+              >
+                <h1 className="text-2xl font-bold text-gray-900 mb-2">
+                  Complete Your Registration
+                </h1>
+                <p className="text-gray-600 mb-6">
+                  Review your order and complete payment to become a Peace Ambassador.
+                </p>
+
+                {/* Pay It Forward Section */}
+                <div className="bg-gradient-to-r from-pink-50 to-purple-50 border border-pink-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-start gap-3">
+                    <Heart className="w-6 h-6 text-pink-500 mt-1" />
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-gray-900 mb-1">
+                        Pay It Forward
+                      </h3>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Help someone less fortunate become a Peace Ambassador by sponsoring their membership.
+                      </p>
+
+                      <div className="flex flex-wrap gap-2">
+                        {PAY_IT_FORWARD_OPTIONS.map((option) => (
+                          <button
+                            key={option.qty}
+                            type="button"
+                            onClick={() => setPayItForwardQty(option.qty)}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                              payItForwardQty === option.qty
+                                ? "bg-pink-500 text-white"
+                                : "bg-white text-gray-700 border border-gray-200 hover:border-pink-300"
+                            }`}
+                          >
+                            {option.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      {pool.available > 0 && (
+                        <p className="text-xs text-gray-500 mt-3">
+                          Current Pool: <span className="font-bold text-pink-600">{pool.available}</span> Pay It Forward spots available
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Payment Form */}
+                <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <Elements
+                    stripe={stripePromise}
+                    options={{
+                      clientSecret,
+                      appearance: {
+                        theme: "stripe",
+                      },
+                    }}
+                  >
+                    <PaymentForm
+                      clientSecret={clientSecret}
+                      totalAmount={totalAmount}
+                      currency={pkg.currency}
+                      onPaymentSuccess={() => router.push("/join/confirmation")}
+                    />
+                  </Elements>
+                </div>
+
+                {/* Back Button */}
+                <button
+                  onClick={() => setStep("details")}
+                  className="mt-4 text-gray-600 hover:text-gray-900 text-sm"
+                >
+                  ← Back to Details
+                </button>
+              </motion.div>
+            )}
+          </div>
+
+          {/* Order Summary Sidebar */}
+          <div className="lg:col-span-1">
+            <div className="bg-white rounded-xl border border-gray-200 p-6 sticky top-4">
+              <h3 className="font-semibold text-gray-900 mb-4">Order Summary</h3>
+
+              {/* Package */}
+              <div className="flex justify-between items-start mb-4 pb-4 border-b">
+                <div>
+                  <p className="font-medium text-gray-900">{pkg.name}</p>
+                  <p className="text-sm text-gray-500">
+                    {pkg.adults} Adult{pkg.adults !== 1 ? "s" : ""}
+                    {pkg.children > 0 && `, ${pkg.children}+ Children`}
+                  </p>
+                </div>
+                <p className="font-semibold">{formatPrice(pkg.price, pkg.currency)}</p>
+              </div>
+
+              {/* Members Added */}
+              <div className="mb-4 pb-4 border-b">
+                <p className="text-sm text-gray-600 mb-2">Members</p>
+                {members.map((member, index) => (
+                  <div key={index} className="text-sm text-gray-900">
+                    {index + 1}. {member.firstName || member.lastName
+                      ? `${member.firstName} ${member.lastName}`.trim()
+                      : `Unnamed ${index < pkg.adults ? "Adult" : "Child"}`}
+                  </div>
+                ))}
+              </div>
+
+              {/* Pay It Forward */}
+              {payItForwardQty > 0 && (
+                <div className="flex justify-between items-start mb-4 pb-4 border-b">
+                  <div>
+                    <p className="font-medium text-gray-900">Pay It Forward</p>
+                    <p className="text-sm text-gray-500">{payItForwardQty} sponsored spot{payItForwardQty > 1 ? "s" : ""}</p>
+                  </div>
+                  <p className="font-semibold">{formatPrice(payItForwardAmount, pkg.currency)}</p>
+                </div>
+              )}
+
+              {/* Total */}
+              <div className="flex justify-between items-center">
+                <p className="font-semibold text-gray-900">Total</p>
+                <p className="text-xl font-bold text-[#14B8A7]">
+                  {formatPrice(totalAmount, pkg.currency)}
+                </p>
+              </div>
+
+              <p className="text-xs text-gray-500 mt-4 text-center">One-time payment</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+function calculateAge(dob: string): number | null {
+  if (!dob) return null;
+  const birthDate = new Date(dob);
+  const today = new Date();
+  let age = today.getFullYear() - birthDate.getFullYear();
+  const monthDiff = today.getMonth() - birthDate.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+    age--;
+  }
+  return age;
+}

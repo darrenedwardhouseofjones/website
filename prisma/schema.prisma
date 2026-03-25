@@ -560,6 +560,9 @@ model User {
   permissions       UserPermission[]
   roleAssignments   RoleAssignment[]
 
+  // Ambassador
+  ambassadorProfile AmbassadorProfile?
+
   // Audit
   auditLogs         AuditLog[]
   createdAt         DateTime  @default(now())
@@ -973,4 +976,269 @@ model PaymentSettings {
   updatedAt       DateTime @updatedAt
 
   @@map("payment_settings")
+}
+
+// ============================================
+// AMBASSADOR PAYMENT STATUS
+// ============================================
+enum AmbassadorPaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+// ============================================
+// AMBASSADOR STATUS
+// ============================================
+enum AmbassadorStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  CANCELLED
+}
+
+// ============================================
+// PAY IT FORWARD CREDIT STATUS
+// ============================================
+enum CreditStatus {
+  AVAILABLE    // Ready to be assigned
+  RESERVED     // Held for approved hardship applicant
+  USED         // Assigned to someone
+  EXPIRED      // No longer valid
+}
+
+// ============================================
+// HARDSHIP APPLICATION STATUS
+// ============================================
+enum HardshipStatus {
+  PENDING          // Awaiting review
+  UNDER_REVIEW     // Admin is reviewing
+  APPROVED         // Approved, awaiting credit assignment
+  CREDIT_ASSIGNED  // Credit assigned, ready to complete
+  COMPLETED        // Ambassador profile created
+  DECLINED         // Application declined
+  MORE_INFO        // More information requested
+}
+
+// ============================================
+// AMBASSADOR PACKAGES
+// ============================================
+model AmbassadorPackage {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+
+  // Pricing
+  price       Int      // Price in cents
+  currency    String   @default("USD")
+
+  // Composition
+  adults      Int      @default(1)
+  children    Int      @default(0)
+  maxChildren Int?
+
+  // Age restrictions
+  minAge      Int?     // Minimum age (e.g., 0 for child, 18 for adult)
+  maxAge      Int?     // Maximum age (e.g., 64 for adult, null for senior)
+
+  // Display
+  isActive    Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  color       String?  // Hex color for display
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  registrations AmbassadorRegistration[]
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("ambassador_packages")
+}
+
+// ============================================
+// AMBASSADOR REGISTRATIONS
+// ============================================
+model AmbassadorRegistration {
+  id               String   @id @default(cuid())
+  orderNumber      String   @unique
+
+  // Package
+  packageId        String
+  package          AmbassadorPackage @relation(fields: [packageId], references: [id])
+
+  // Pricing
+  packageAmount    Int      // Package price in cents
+  currency         String   @default("USD")
+
+  // Pay It Forward
+  payItForwardQty  Int      @default(0)  // Number of spots purchased for others
+  payItForwardAmt  Int      @default(0)  // Total PIF amount in cents
+
+  // Totals
+  totalAmount      Int      // Total amount in cents
+
+  // Payment
+  paymentStatus    AmbassadorPaymentStatus @default(PENDING)
+  paymentMethod    String?  // "stripe", "paypal", "apple_pay", "google_pay"
+  stripePaymentId  String?
+  paypalOrderId    String?
+  stripeSessionId  String?
+
+  // Contact (for the purchaser)
+  contactEmail     String
+  contactName      String
+
+  // Timestamps
+  paidAt           DateTime?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  members          AmbassadorProfile[]
+  payItForwardCredits PayItForwardCredit[]
+
+  @@index([orderNumber])
+  @@index([contactEmail])
+  @@index([paymentStatus])
+  @@index([createdAt])
+  @@map("ambassador_registrations")
+}
+
+// ============================================
+// AMBASSADOR PROFILES
+// ============================================
+model AmbassadorProfile {
+  id               String   @id @default(cuid())
+  ambassadorId     String   @unique // Unique Ambassador ID (e.g., "AMB-2024-0001")
+
+  // Registration (null if hardship)
+  registrationId   String?
+  registration     AmbassadorRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
+
+  // User account (optional link)
+  userId           String?  @unique
+  user             User?    @relation(fields: [userId], references: [id])
+
+  // Personal Details
+  firstName        String
+  lastName         String
+  email            String   @unique
+  dateOfBirth      DateTime
+  country          String
+
+  // Photo
+  photoPath        String?  // MinIO path
+  photoUrl         String?  // Public URL
+
+  // Status
+  isVerified       Boolean  @default(false)
+  status           AmbassadorStatus @default(ACTIVE)
+
+  // Hardship tracking
+  isHardship       Boolean  @default(false)
+  hardshipApplicationId String? @unique
+
+  // Ambassador Card
+  cardIssued       Boolean  @default(false)
+  cardIssuedAt     DateTime?
+
+  // Timestamps
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  // Relations
+  usedCredits      PayItForwardCredit[]  @relation("CreditUsedBy")
+  hardshipApplication HardshipApplication?
+
+  @@index([email])
+  @@index([ambassadorId])
+  @@index([country])
+  @@index([status])
+  @@map("ambassador_profiles")
+}
+
+// ============================================
+// PAY IT FORWARD CREDITS
+// ============================================
+model PayItForwardCredit {
+  id             String   @id @default(cuid())
+
+  // Who purchased this credit
+  registrationId String
+  registration   AmbassadorRegistration @relation(fields: [registrationId], references: [id])
+
+  // Value
+  amount         Int      // Amount in cents
+  currency       String   @default("USD")
+
+  // Status
+  status         CreditStatus @default(AVAILABLE)
+
+  // Assignment (when used by hardship applicant)
+  usedById       String?   // AmbassadorProfile that used this credit
+  usedBy         AmbassadorProfile? @relation("CreditUsedBy", fields: [usedById], references: [id])
+  usedAt         DateTime?
+
+  // Reservation (when held for approved applicant)
+  reservedForId  String?   // HardshipApplication ID
+  reservedAt     DateTime?
+
+  // Relations
+  hardshipAssignment HardshipApplication?
+
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status])
+  @@index([registrationId])
+  @@map("pay_it_forward_credits")
+}
+
+// ============================================
+// HARDSHIP APPLICATIONS
+// ============================================
+model HardshipApplication {
+  id          String   @id @default(cuid())
+  applicationNumber String @unique
+
+  // Applicant Details
+  firstName   String
+  lastName    String
+  email       String
+  dateOfBirth DateTime
+  country     String
+  photoPath   String?
+  photoUrl    String?
+
+  // Application
+  reason      String   @db.Text  // Why they need hardship assistance
+  documents   Json?    // Array of supporting document paths
+
+  // Status
+  status      HardshipStatus @default(PENDING)
+  reviewedBy  String?  // Admin user ID
+  reviewedAt  DateTime?
+  reviewNotes String?  @db.Text
+
+  // Credit Assignment
+  assignedCreditId String?  @unique
+  assignedCredit   PayItForwardCredit? @relation(fields: [assignedCreditId], references: [id])
+
+  // Profile (created after approval)
+  profileId       String?  @unique
+  profile         AmbassadorProfile? @relation(fields: [profileId], references: [id])
+
+  // Timestamps
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([applicationNumber])
+  @@index([email])
+  @@index([status])
+  @@index([createdAt])
+  @@map("hardship_applications")
 }

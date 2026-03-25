@@ -77,8 +77,15 @@ export async function POST(request: NextRequest) {
 }
 
 async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent) {
-  const donationId = paymentIntent.metadata.donationId;
+  const { donationId, type, registrationId } = paymentIntent.metadata;
 
+  // Handle ambassador registration payments
+  if (type === "ambassador_registration" && registrationId) {
+    await handleAmbassadorPaymentSucceeded(paymentIntent, registrationId);
+    return;
+  }
+
+  // Handle regular donations
   if (!donationId) {
     console.error("No donationId in payment intent metadata");
     return;
@@ -108,8 +115,78 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   console.log(`Donation ${donationId} succeeded`);
 }
 
+async function handleAmbassadorPaymentSucceeded(
+  paymentIntent: Stripe.PaymentIntent,
+  registrationId: string
+) {
+  const { payItForwardQty } = paymentIntent.metadata;
+
+  // Update registration status and create Pay It Forward credits
+  await prisma.$transaction(async (tx) => {
+    // Update registration
+    const registration = await tx.ambassadorRegistration.update({
+      where: { id: registrationId },
+      data: {
+        paymentStatus: "COMPLETED",
+        stripePaymentId: paymentIntent.id,
+        paidAt: new Date(),
+      },
+      include: {
+        members: true,
+        package: true,
+      },
+    });
+
+    // Generate ambassador IDs for members
+    for (const member of registration.members) {
+      const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+      await tx.ambassadorProfile.update({
+        where: { id: member.id },
+        data: {
+          ambassadorId,
+          isVerified: true,
+        },
+      });
+    }
+
+    // Create Pay It Forward credits if purchased
+    const creditsQty = parseInt(payItForwardQty || "0", 10);
+    if (creditsQty > 0) {
+      const creditAmount = 9900; // $99 per credit
+      const creditPromises = [];
+      for (let i = 0; i < creditsQty; i++) {
+        creditPromises.push(
+          tx.payItForwardCredit.create({
+            data: {
+              registrationId: registration.id,
+              amount: creditAmount,
+              currency: registration.currency,
+              status: "AVAILABLE",
+            },
+          })
+        );
+      }
+      await Promise.all(creditPromises);
+    }
+  });
+
+  console.log(`Ambassador registration ${registrationId} payment succeeded`);
+}
+
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
-  const donationId = paymentIntent.metadata.donationId;
+  const { donationId, type, registrationId } = paymentIntent.metadata;
+
+  // Handle ambassador registration payment failure
+  if (type === "ambassador_registration" && registrationId) {
+    await prisma.ambassadorRegistration.update({
+      where: { id: registrationId },
+      data: {
+        paymentStatus: "FAILED",
+      },
+    });
+    console.log(`Ambassador registration ${registrationId} payment failed`);
+    return;
+  }
 
   if (!donationId) return;
 

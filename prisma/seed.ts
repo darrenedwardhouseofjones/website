@@ -2519,6 +2519,74 @@ Translating abstract patterns of global governance into grounded, actionable mod
     });
   }
 
+  // ============================================
+  // AMBASSADOR PACKAGES
+  // ============================================
+  console.log("\n📦 Seeding Ambassador Packages...");
+
+  const ambassadorPackages = [
+    {
+      name: "Individual",
+      slug: "individual",
+      description: "Single adult Peace Ambassador membership",
+      price: 9900, // $99.00 in cents
+      currency: "USD",
+      adults: 1,
+      children: 0,
+      minAge: 18,
+      maxAge: 64,
+      sortOrder: 1,
+      color: "#14B8A7",
+    },
+    {
+      name: "Senior",
+      slug: "senior",
+      description: "Discounted Peace Ambassador membership for seniors (65+)",
+      price: 4999, // $49.99 in cents
+      currency: "USD",
+      adults: 1,
+      children: 0,
+      minAge: 65,
+      maxAge: null,
+      sortOrder: 2,
+      color: "#F59E0B",
+    },
+    {
+      name: "Family - Basic",
+      slug: "family-basic",
+      description: "Peace Ambassador membership for 2 adults and 2 children",
+      price: 24900, // $249.00 in cents
+      currency: "USD",
+      adults: 2,
+      children: 2,
+      maxChildren: 2,
+      sortOrder: 3,
+      color: "#3B82F6",
+    },
+    {
+      name: "Family - Extended",
+      slug: "family-extended",
+      description: "Peace Ambassador membership for 2 adults and 3 children",
+      price: 29900, // $299.00 in cents
+      currency: "USD",
+      adults: 2,
+      children: 3,
+      maxChildren: 3,
+      sortOrder: 4,
+      color: "#8B5CF6",
+    },
+  ];
+
+  for (const pkg of ambassadorPackages) {
+    await prisma.ambassadorPackage.upsert({
+      where: { slug: pkg.slug },
+      update: pkg,
+      create: pkg,
+    });
+  }
+
+  console.log(`- Ambassador Packages: ${ambassadorPackages.length} records`);
+
   console.log(`- Roles: ${roles.length} records`);
   console.log(`- Permissions: ${permissions.length} records`);
   console.log(`- Super Admin: admin@nwa.org (password: Admin123!)`);

@@ -1,0 +1,192 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
+import { StripeService } from "@/lib/services/stripe-service";
+import { nanoid } from "nanoid";
+
+// POST /api/ambassador/register - Create ambassador registration
+export async function POST(request: NextRequest) {
+  try {
+    const body = await request.json();
+    const { packageId, members, payItForwardQty = 0 } = body;
+
+    // Validate required fields
+    if (!packageId) {
+      return NextResponse.json(
+        { error: "Package ID is required" },
+        { status: 400 }
+      );
+    }
+
+    if (!members || !Array.isArray(members) || members.length === 0) {
+      return NextResponse.json(
+        { error: "At least one member is required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate each member has required fields
+    for (let i = 0; i < members.length; i++) {
+      const member = members[i];
+      if (!member.firstName || !member.lastName || !member.email || !member.dateOfBirth || !member.country) {
+        return NextResponse.json(
+          { error: `Member ${i + 1} is missing required fields` },
+          { status: 400 }
+        );
+      }
+    }
+
+    // Check for duplicate emails
+    const emails = members.map((m: { email: string }) => m.email.toLowerCase());
+    const uniqueEmails = new Set(emails);
+    if (emails.length !== uniqueEmails.size) {
+      return NextResponse.json(
+        { error: "Each member must have a unique email address" },
+        { status: 400 }
+      );
+    }
+
+    // Check if any emails are already registered
+    const existingProfiles = await prisma.ambassadorProfile.findMany({
+      where: {
+        email: { in: emails },
+      },
+    });
+
+    if (existingProfiles.length > 0) {
+      const existingEmails = existingProfiles.map((p) => p.email).join(", ");
+      return NextResponse.json(
+        { error: `Email(s) already registered: ${existingEmails}` },
+        { status: 400 }
+      );
+    }
+
+    // Get package details
+    const pkg = await prisma.ambassadorPackage.findUnique({
+      where: { id: packageId, isActive: true },
+    });
+
+    if (!pkg) {
+      return NextResponse.json(
+        { error: "Package not found or inactive" },
+        { status: 400 }
+      );
+    }
+
+    // Validate member count against package
+    const adultCount = members.length; // Simplified - all members are adults for now
+    if (adultCount > pkg.adults + (pkg.maxChildren || 0)) {
+      return NextResponse.json(
+        { error: "Too many members for this package" },
+        { status: 400 }
+      );
+    }
+
+    // Calculate amounts
+    const INDIVIDUAL_PRICE = 9900; // $99 in cents
+    const payItForwardAmount = payItForwardQty * INDIVIDUAL_PRICE;
+    const totalAmount = pkg.price + payItForwardAmount;
+
+    // Get payment settings
+    const settings = await PaymentSettingsService.getSettings();
+
+    if (!settings.stripeEnabled) {
+      return NextResponse.json(
+        { error: "Stripe payments are not enabled" },
+        { status: 400 }
+      );
+    }
+
+    // Generate order number
+    const orderNumber = `NWA-${nanoid(8).toUpperCase()}`;
+
+    // Create registration with members in a transaction
+    const registration = await prisma.$transaction(async (tx) => {
+      // Create the registration
+      const reg = await tx.ambassadorRegistration.create({
+        data: {
+          orderNumber,
+          packageId: pkg.id,
+          packageAmount: pkg.price,
+          totalAmount,
+          currency: pkg.currency,
+          paymentStatus: "PENDING",
+          payItForwardQty,
+          payItForwardAmt: payItForwardAmount,
+          contactEmail: members[0].email.toLowerCase(),
+          contactName: `${members[0].firstName} ${members[0].lastName}`,
+          members: {
+            create: members.map((member: {
+              firstName: string;
+              lastName: string;
+              email: string;
+              dateOfBirth: string;
+              country: string;
+              photoPath?: string;
+            }) => {
+              // Generate unique ambassador ID for each member
+              const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
+              return {
+                ambassadorId,
+                firstName: member.firstName,
+                lastName: member.lastName,
+                email: member.email.toLowerCase(),
+                dateOfBirth: new Date(member.dateOfBirth),
+                country: member.country,
+                photoPath: member.photoPath || null,
+                status: "ACTIVE",
+                isVerified: false,
+                isHardship: false,
+              };
+            }),
+          },
+        },
+        include: {
+          members: true,
+        },
+      });
+
+      return reg;
+    });
+
+    // Create Stripe payment intent
+    const paymentIntent = await StripeService.createPaymentIntent({
+      amount: totalAmount,
+      currency: pkg.currency,
+      email: members[0].email,
+      name: `${members[0].firstName} ${members[0].lastName}`,
+      donationId: registration.id,
+      metadata: {
+        type: "ambassador_registration",
+        registrationId: registration.id,
+        orderNumber,
+        packageId: pkg.id,
+        packageName: pkg.name,
+        memberCount: members.length.toString(),
+        payItForwardQty: payItForwardQty.toString(),
+      },
+    });
+
+    // Update registration with Stripe ID
+    await prisma.ambassadorRegistration.update({
+      where: { id: registration.id },
+      data: {
+        stripePaymentId: paymentIntent.paymentIntentId,
+        paymentMethod: "STRIPE",
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      registrationId: registration.id,
+      orderNumber,
+      clientSecret: paymentIntent.clientSecret,
+    });
+  } catch (error) {
+    console.error("Error creating ambassador registration:", error);
+    return NextResponse.json(
+      { error: "Failed to create registration" },
+      { status: 500 }
+    );
+  }
+}
