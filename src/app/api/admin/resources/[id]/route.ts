@@ -97,10 +97,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     // Handle file upload
     const file = formData.get("file") as File | null;
-    let filePath: string | null = existingResource.filePath;
-    let fileName: string | null = null;
-    let fileType: string | null = null;
-    let fileSize: number | null = null;
+    let filePath: string | undefined = existingResource.filePath || undefined;
+    let fileName: string | undefined;
+    let fileType: string | undefined;
+    let fileSize: number | undefined;
 
     // If removing existing file or uploading new file, delete old file
     if ((removeFile || (file && file.size > 0)) && existingResource.filePath) {
@@ -110,7 +110,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
         console.warn("Failed to delete old file:", e);
       }
       if (removeFile) {
-        filePath = null;
+        filePath = undefined;
       }
     }
 
@@ -132,10 +132,10 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
       content,
       type,
       categoryId: categoryId || undefined,
-      fileName: fileName || undefined,
+      fileName,
       filePath,
-      fileType: fileType || undefined,
-      fileSize: fileSize || undefined,
+      fileType,
+      fileSize,
       externalUrl,
       embedCode,
       accessLevel,

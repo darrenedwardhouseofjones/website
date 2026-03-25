@@ -272,7 +272,7 @@ export default async function ResourceDetailPage({ params }: Props) {
 }
 
 // Helper to extract embed URL safely
-function extractEmbedUrl(embedCode: string): string | null {
+function extractEmbedUrl(embedCode: string): string | undefined {
   const srcMatch = embedCode.match(/src=["']([^"']+)["']/);
-  return srcMatch ? srcMatch[1] : null;
+  return srcMatch ? srcMatch[1] : undefined;
 }

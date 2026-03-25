@@ -115,10 +115,10 @@ export async function POST(request: NextRequest) {
 
     // Handle file upload
     const file = formData.get("file") as File | null;
-    let filePath: string | null = null;
-    let fileName: string | null = null;
-    let fileType: string | null = null;
-    let fileSize: number | null = null;
+    let filePath: string | undefined;
+    let fileName: string | undefined;
+    let fileType: string | undefined;
+    let fileSize: number | undefined;
 
     if (file && file.size > 0) {
       const buffer = Buffer.from(await file.arrayBuffer());

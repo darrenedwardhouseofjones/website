@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { ResourceService } from "@/lib/services/resources/resource-service";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
 
 // GET /api/resources/[slug] - Get single resource with download token
 export async function GET(
@@ -16,11 +17,19 @@ export async function GET(
       return NextResponse.json({ error: "Resource not found" }, { status: 404 });
     }
 
-    // Get user session
+    // Get user session and membership info
     const session = await getServerSession(authOptions);
-    const user = session?.user
-      ? { id: session.user.id, membershipType: session.user.membershipType || "FREE" }
-      : null;
+    let user: { id: string; membershipType: string } | null = null;
+
+    if (session?.user) {
+      const dbUser = await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { id: true, membershipType: true },
+      });
+      if (dbUser) {
+        user = { id: dbUser.id, membershipType: dbUser.membershipType };
+      }
+    }
 
     // Check access
     const access = await ResourceService.checkAccess(resource, user);

@@ -1,6 +1,13 @@
 import { prisma } from "@/lib/prisma";
 import { nanoid } from "nanoid";
-import type { Resource, ResourceCategory, ResourceType, AccessLevel } from "@/generated/prisma";
+import type { Resource, ResourceCategory, ResourceTag, ResourceTagRel } from "@/generated/prisma/client";
+import type { ResourceType, AccessLevel } from "@/generated/prisma/enums";
+
+// Type for resources with includes
+export type ResourceWithRelations = Resource & {
+  category: ResourceCategory | null;
+  tags: (ResourceTagRel & { tag: ResourceTag })[];
+};
 
 // ============================================
 // RESOURCE SERVICE
@@ -107,7 +114,7 @@ export class ResourceService {
   }
 
   // Get resource by ID
-  static async getById(id: string): Promise<Resource | null> {
+  static async getById(id: string): Promise<ResourceWithRelations | null> {
     return prisma.resource.findUnique({
       where: { id },
       include: {
@@ -118,7 +125,7 @@ export class ResourceService {
   }
 
   // Get resource by slug
-  static async getBySlug(slug: string): Promise<Resource | null> {
+  static async getBySlug(slug: string): Promise<ResourceWithRelations | null> {
     return prisma.resource.findUnique({
       where: { slug },
       include: {
@@ -133,7 +140,7 @@ export class ResourceService {
     filter: ResourceFilter = {},
     page: number = 1,
     limit: number = 20
-  ): Promise<{ resources: Resource[]; total: number }> {
+  ): Promise<{ resources: ResourceWithRelations[]; total: number }> {
     const where: Record<string, unknown> = {
       isActive: filter.isActive ?? true,
     };

@@ -6,10 +6,10 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   CloudArrowUpIcon,
   DocumentTextIcon,
-  VideoIcon,
+  PlayIcon,
   MusicalNoteIcon,
   PhotoIcon,
-  ArticleIcon,
+  NewspaperIcon,
   LinkIcon,
   XMarkIcon,
   CheckCircleIcon,
@@ -42,10 +42,10 @@ interface ResourceFormProps {
 
 const resourceTypes = [
   { value: "DOCUMENT", label: "Document", icon: DocumentTextIcon, description: "PDF, DOC, TXT files" },
-  { value: "VIDEO", label: "Video", icon: VideoIcon, description: "YouTube, Vimeo, or uploaded" },
+  { value: "VIDEO", label: "Video", icon: PlayIcon, description: "YouTube, Vimeo, or uploaded" },
   { value: "AUDIO", label: "Audio", icon: MusicalNoteIcon, description: "MP3, podcasts" },
   { value: "IMAGE", label: "Image", icon: PhotoIcon, description: "PNG, JPG, SVG" },
-  { value: "ARTICLE", label: "Article", icon: ArticleIcon, description: "Rich text content" },
+  { value: "ARTICLE", label: "Article", icon: NewspaperIcon, description: "Rich text content" },
   { value: "EXTERNAL", label: "External Link", icon: LinkIcon, description: "Link to external content" },
 ];
 

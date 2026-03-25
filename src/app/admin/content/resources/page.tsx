@@ -8,10 +8,10 @@ import {
   MagnifyingGlassIcon,
   FunnelIcon,
   DocumentTextIcon,
-  VideoIcon,
+  PlayIcon,
   MusicalNoteIcon,
   PhotoIcon,
-  ArticleIcon,
+  NewspaperIcon,
   LinkIcon,
   EllipsisVerticalIcon,
   EyeIcon,
@@ -113,10 +113,10 @@ export default function AdminResourcesPage() {
   const getTypeIcon = (type: string) => {
     const icons: Record<string, React.ComponentType<{ className?: string }>> = {
       DOCUMENT: DocumentTextIcon,
-      VIDEO: VideoIcon,
+      VIDEO: PlayIcon,
       AUDIO: MusicalNoteIcon,
       IMAGE: PhotoIcon,
-      ARTICLE: ArticleIcon,
+      ARTICLE: NewspaperIcon,
       EXTERNAL: LinkIcon,
     };
     return icons[type] || DocumentTextIcon;

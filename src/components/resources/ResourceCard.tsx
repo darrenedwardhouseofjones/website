@@ -83,7 +83,7 @@ function formatDate(date: Date): string {
   });
 }
 
-function getFileExtension(filename: string | null): string {
+function getFileExtension(filename: string | null | undefined): string {
   if (!filename) return "";
   return filename.split(".").pop()?.toUpperCase() || "";
 }
