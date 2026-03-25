@@ -660,7 +660,7 @@ DELETE /api/documents/categories/[id]    → Delete category (admin)
 - [x] Implement resource download functionality (masked links)
 
 ### Phase 4: Navigation
-- [ ] Create Resources dropdown in header
+- [x] Create Resources dropdown in header
 - [x] Create ResourceSidebar component
 - [x] Add breadcrumb navigation
 - [x] Mobile responsive navigation
