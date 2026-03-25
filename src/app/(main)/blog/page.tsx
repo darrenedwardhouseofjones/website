@@ -8,12 +8,12 @@ import {
   CalendarIcon,
   ClockIcon,
   UserIcon,
+  ChevronLeftIcon,
   ChevronRightIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
 import {
   Tag,
-  Search,
   Newspaper,
   RefreshCw,
   BookOpen,
@@ -66,9 +66,24 @@ interface Category {
   postCount: number;
 }
 
+interface Pagination {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+const POSTS_PER_PAGE = 6;
+
 export default function BlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [pagination, setPagination] = useState<Pagination>({
+    page: 1,
+    limit: POSTS_PER_PAGE,
+    total: 0,
+    totalPages: 0,
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -76,22 +91,26 @@ export default function BlogPage() {
   useEffect(() => {
     fetchPosts();
     fetchCategories();
-  }, []);
+  }, [selectedCategory, pagination.page]);
 
   const fetchPosts = async () => {
+    setIsLoading(true);
     try {
-    const params = new URLSearchParams();
-    if (selectedCategory) {
-      params.set("category", selectedCategory);
-    }
-    if (searchQuery) {
-      params.set("search", searchQuery);
-    }
+      const params = new URLSearchParams();
+      params.set("page", pagination.page.toString());
+      params.set("limit", POSTS_PER_PAGE.toString());
+      if (selectedCategory) {
+        params.set("category", selectedCategory);
+      }
+      if (searchQuery) {
+        params.set("search", searchQuery);
+      }
 
-    const response = await fetch(`/api/blog?${params}`);
-    if (response.ok) {
-      const data = await response.json();
-      setPosts(data.posts || []);
+      const response = await fetch(`/api/blog?${params}`);
+      if (response.ok) {
+        const data = await response.json();
+        setPosts(data.posts || []);
+        setPagination(data.pagination || pagination);
       }
     } catch (error) {
       console.error("Failed to fetch posts:", error);
@@ -102,7 +121,7 @@ export default function BlogPage() {
 
   const fetchCategories = async () => {
     try {
-    const response = await fetch("/api/blog/categories");
+      const response = await fetch("/api/blog/categories");
       if (response.ok) {
         setCategories(await response.json());
       }
@@ -111,8 +130,29 @@ export default function BlogPage() {
     }
   };
 
-  const featuredPost = posts.find((p) => p.featured);
-  const regularPosts = posts.filter((p) => !p.featured);
+  const handleCategoryChange = (slug: string | null) => {
+    setSelectedCategory(slug);
+    setSearchQuery("");
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const handleSearch = (query: string) => {
+    setSearchQuery(query);
+    setSelectedCategory(null);
+    setPagination((p) => ({ ...p, page: 1 }));
+  };
+
+  const handlePageChange = (newPage: number) => {
+    setPagination((p) => ({ ...p, page: newPage }));
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const featuredPost = pagination.page === 1 && !selectedCategory && !searchQuery
+    ? posts.find((p) => p.featured)
+    : null;
+  const regularPosts = featuredPost
+    ? posts.filter((p) => !p.featured)
+    : posts;
 
   const formatDate = (date: Date | null) => {
     if (!date) return "";
@@ -159,14 +199,14 @@ export default function BlogPage() {
                   {featuredPost.coverImage && (
                     <div className="relative h-64 md:h-80 rounded-2xl overflow-hidden mb-6">
                       <Image
-                      src={featuredPost.coverImage}
-                      alt={featuredPost.title}
-                      fill
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                      priority
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                  </div>
+                        src={featuredPost.coverImage}
+                        alt={featuredPost.title}
+                        fill
+                        className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        priority
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                    </div>
                   )}
                   <div className="px-2">
                     {featuredPost.category && (
@@ -219,17 +259,40 @@ export default function BlogPage() {
                   type="text"
                   placeholder="Search articles..."
                   value={searchQuery}
-                  onChange={(e) => {
-                    setSearchQuery(e.target.value);
-                    setSelectedCategory(null);
-                  }}
+                  onChange={(e) => handleSearch(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent"
                 />
               </div>
             </div>
 
-            {/* Regular Posts Grid */}
-            {regularPosts.length > 0 ? (
+            {/* Category Header */}
+            {selectedCategory && (
+              <div className="flex items-center justify-between">
+                <h2 className="text-xl font-bold text-gray-900">
+                  {categories.find(c => c.slug === selectedCategory)?.name || "Category"} Posts
+                </h2>
+                <button
+                  onClick={() => handleCategoryChange(null)}
+                  className="text-sm text-[#14B8A7] hover:text-[#0D9485]"
+                >
+                  View all posts
+                </button>
+              </div>
+            )}
+
+            {/* Loading State */}
+            {isLoading ? (
+              <div className="grid md:grid-cols-2 gap-6">
+                {[1, 2, 3, 4].map((i) => (
+                  <div key={i} className="animate-pulse">
+                    <div className="bg-gray-200 h-48 rounded-xl mb-4"></div>
+                    <div className="h-4 bg-gray-200 rounded w-1/4 mb-2"></div>
+                    <div className="h-6 bg-gray-200 rounded w-3/4 mb-2"></div>
+                    <div className="h-4 bg-gray-200 rounded w-full"></div>
+                  </div>
+                ))}
+              </div>
+            ) : regularPosts.length > 0 ? (
               <div className="grid md:grid-cols-2 gap-6">
                 {regularPosts.map((post, index) => (
                   <motion.article
@@ -246,9 +309,8 @@ export default function BlogPage() {
                             alt={post.title}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
-                          priority
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+                          />
+                          <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
                         </div>
                       )}
                       <div className="p-5">
@@ -294,39 +356,88 @@ export default function BlogPage() {
                 <p className="text-gray-500">No posts found</p>
               </div>
             )}
+
+            {/* Pagination */}
+            {pagination.totalPages > 1 && (
+              <nav className="flex items-center justify-center gap-2 pt-8">
+                <button
+                  onClick={() => handlePageChange(pagination.page - 1)}
+                  disabled={pagination.page === 1}
+                  className="p-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronLeftIcon className="w-5 h-5" />
+                </button>
+
+                <div className="flex items-center gap-1">
+                  {Array.from({ length: pagination.totalPages }, (_, i) => i + 1)
+                    .filter((page) => {
+                      // Show first page, last page, current page, and pages around current
+                      if (page === 1 || page === pagination.totalPages) return true;
+                      if (Math.abs(page - pagination.page) <= 1) return true;
+                      return false;
+                    })
+                    .map((page, index, array) => (
+                      <span key={page}>
+                        {index > 0 && array[index - 1] !== page - 1 && (
+                          <span className="px-2 text-gray-400">...</span>
+                        )}
+                        <button
+                          onClick={() => handlePageChange(page)}
+                          className={`w-10 h-10 rounded-lg font-medium transition-colors ${
+                            pagination.page === page
+                              ? "bg-[#14B8A7] text-white"
+                              : "text-gray-600 hover:bg-gray-100"
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      </span>
+                    ))}
+                </div>
+
+                <button
+                  onClick={() => handlePageChange(pagination.page + 1)}
+                  disabled={pagination.page === pagination.totalPages}
+                  className="p-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                >
+                  <ChevronRightIcon className="w-5 h-5" />
+                </button>
+              </nav>
+            )}
+
+            {/* Posts count info */}
+            {pagination.total > 0 && (
+              <p className="text-center text-sm text-gray-500">
+                Showing {((pagination.page - 1) * pagination.limit) + 1} - {Math.min(pagination.page * pagination.limit, pagination.total)} of {pagination.total} posts
+              </p>
+            )}
           </div>
 
           {/* Sidebar */}
           <aside className="space-y-6">
             {/* Categories */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4 px-6 pt-6">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+              <h3 className="text-lg font-bold text-gray-900 p-6 pb-4">
                 Categories
               </h3>
-              <div className="space-y-1">
+              <div className="px-2 pb-4">
                 <button
-                  onClick={() => {
-                    setSelectedCategory(null);
-                    setSearchQuery("");
-                  }}
-                  className={`w-full text-left px-6 py-2 transition-colors ${
+                  onClick={() => handleCategoryChange(null)}
+                  className={`w-full text-left px-4 py-2 rounded-lg transition-colors ${
                     !selectedCategory
                       ? "bg-[#14B8A7]/10 text-[#14B8A7] font-medium"
                       : "text-gray-600 hover:bg-gray-50"
                   }`}
                 >
-                  All Posts
+                  All Posts ({pagination.total})
                 </button>
                 {categories.map((cat) => {
                   const IconComponent = categoryIcons[cat.slug] || Tag;
                   return (
                     <button
                       key={cat.id}
-                      onClick={() => {
-                        setSelectedCategory(cat.slug);
-                        setSearchQuery("");
-                      }}
-                      className={`w-full text-left px-6 py-2 flex items-center justify-between transition-colors ${
+                      onClick={() => handleCategoryChange(cat.slug)}
+                      className={`w-full text-left px-4 py-2 rounded-lg flex items-center justify-between transition-colors ${
                         selectedCategory === cat.slug
                           ? "bg-[#14B8A7]/10 text-[#14B8A7] font-medium"
                           : "text-gray-600 hover:bg-gray-50"
