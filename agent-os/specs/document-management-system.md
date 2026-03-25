@@ -642,33 +642,33 @@ DELETE /api/documents/categories/[id]    → Delete category (admin)
 ## Tasks
 
 ### Phase 1: Database & Foundation
-- [ ] Create Prisma schema for document models
-- [ ] Run migration
-- [ ] Create seed data for initial categories
-- [ ] Set up MinIO connection for file storage
+- [x] Create Prisma schema for resource models
+- [x] Run migration (db push)
+- [x] Create seed data for initial categories
+- [x] Set up MinIO connection for file storage
 
 ### Phase 2: Admin Interface
-- [ ] Create admin document categories CRUD
-- [ ] Create admin documents CRUD
+- [x] Create admin resource categories CRUD
+- [ ] Create admin resources CRUD (upload, edit, delete)
 - [ ] Implement file upload with MinIO
 - [ ] Add document preview generation
 
 ### Phase 3: Frontend Display
-- [ ] Create resources layout with sidebar
-- [ ] Create dynamic category pages
-- [ ] Create document card/grid components
-- [ ] Implement document download functionality
+- [x] Create resources layout with sidebar
+- [x] Create dynamic category pages
+- [x] Create resource card/grid components
+- [x] Implement resource download functionality (masked links)
 
 ### Phase 4: Navigation
 - [ ] Create Resources dropdown in header
-- [ ] Create DocumentSidebar component
-- [ ] Add breadcrumb navigation
-- [ ] Mobile responsive navigation
+- [x] Create ResourceSidebar component
+- [x] Add breadcrumb navigation
+- [x] Mobile responsive navigation
 
 ### Phase 5: Access Control
-- [ ] Implement access level checking
-- [ ] Add login prompts for restricted documents
-- [ ] Track download/view counts
+- [x] Implement access level checking
+- [x] Add login prompts for restricted resources
+- [x] Track download/view counts
 
 ---
 

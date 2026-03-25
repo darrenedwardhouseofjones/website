@@ -2394,6 +2394,56 @@ The goal is to ensure families have reliable, nutritious food sources year-round
   console.log(`- Resources: ${resources.length} records`);
   console.log(`- Projects: ${projects.length} records`);
 
+  // Seed Resource Categories
+  console.log("\nSeeding resource categories...");
+  const resourceCategories = [
+    { name: "Ordinances", slug: "ordinances", description: "Foundational legal documents", icon: "Scroll", color: "#3B82F6", sortOrder: 1, showInNav: true },
+    { name: "Charge Sheets", slug: "charge-sheets", description: "Formal charges and lawful remedy", icon: "FileWarning", color: "#EF4444", sortOrder: 2, showInNav: true },
+    { name: "UN Relationship", slug: "un-relationship", description: "UN structures and international law", icon: "Globe", color: "#10B981", sortOrder: 3, showInNav: true },
+    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty and governance documents", icon: "Shield", color: "#8B5CF6", sortOrder: 4, showInNav: true },
+    { name: "Newsletters", slug: "newsletters", description: "Updates and insights", icon: "Mail", color: "#F59E0B", sortOrder: 5, showInNav: true },
+    { name: "Tacit Agreements", slug: "tacit-agreements", description: "Lawful protection documents", icon: "FileCheck", color: "#06B6D4", sortOrder: 6, showInNav: true },
+    { name: "Reforming Humanity", slug: "reforming-humanity", description: "Systemic reform reflections", icon: "RefreshCw", color: "#EC4899", sortOrder: 7, showInNav: true },
+    { name: "Organization", slug: "organization", description: "Internal organization documents", icon: "Building", color: "#6B7280", sortOrder: 8, showInNav: false },
+    { name: "Help & Support", slug: "help-support", description: "User guides and help files", icon: "HelpCircle", color: "#84CC16", sortOrder: 9, showInNav: true },
+    { name: "Videos", slug: "videos", description: "Video content and discussions", icon: "Video", color: "#DC2626", sortOrder: 10, showInNav: true },
+    { name: "Audio & Podcasts", slug: "audio-podcasts", description: "Audio content and podcasts", icon: "Headphones", color: "#7C3AED", sortOrder: 11, showInNav: true },
+  ];
+
+  for (const category of resourceCategories) {
+    await prisma.resourceCategory.upsert({
+      where: { slug: category.slug },
+      update: category,
+      create: category,
+    });
+    console.log(`Created resource category: ${category.name}`);
+  }
+
+  // Seed Resource Tags
+  const resourceTags = [
+    { name: "legal", slug: "legal" },
+    { name: "foundation", slug: "foundation" },
+    { name: "governance", slug: "governance" },
+    { name: "international", slug: "international" },
+    { name: "community", slug: "community" },
+    { name: "education", slug: "education" },
+    { name: "reference", slug: "reference" },
+    { name: "template", slug: "template" },
+    { name: "guide", slug: "guide" },
+  ];
+
+  for (const tag of resourceTags) {
+    await prisma.resourceTag.upsert({
+      where: { slug: tag.slug },
+      update: tag,
+      create: tag,
+    });
+    console.log(`Created resource tag: ${tag.name}`);
+  }
+
+  console.log(`- Resource Categories: ${resourceCategories.length} records`);
+  console.log(`- Resource Tags: ${resourceTags.length} records`);
+
   // Seed Roles
   console.log("\nSeeding roles and permissions...");
   const roles = [

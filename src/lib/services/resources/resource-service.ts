@@ -1,0 +1,384 @@
+import { prisma } from "@/lib/prisma";
+import { nanoid } from "nanoid";
+import type { Resource, ResourceCategory, ResourceType, AccessLevel } from "@/generated/prisma";
+
+// ============================================
+// RESOURCE SERVICE
+// ============================================
+
+export interface CreateResourceData {
+  title: string;
+  slug?: string;
+  description?: string;
+  content?: string;
+  type: ResourceType;
+  categoryId?: string;
+  fileName?: string;
+  filePath?: string;
+  fileType?: string;
+  fileSize?: number;
+  thumbnailPath?: string;
+  externalUrl?: string;
+  embedCode?: string;
+  duration?: number;
+  author?: string;
+  source?: string;
+  publishedAt?: Date;
+  accessLevel?: AccessLevel;
+  requiresAuth?: boolean;
+  featured?: boolean;
+  tags?: string[];
+  createdBy?: string;
+}
+
+export interface ResourceFilter {
+  type?: ResourceType;
+  categoryId?: string;
+  accessLevel?: AccessLevel;
+  featured?: boolean;
+  isActive?: boolean;
+  search?: string;
+  tags?: string[];
+}
+
+export class ResourceService {
+  // Create resource
+  static async create(data: CreateResourceData): Promise<Resource> {
+    const slug = data.slug || this.generateSlug(data.title);
+    const tags = data.tags || [];
+
+    // Handle tags - create if not exist
+    if (tags.length > 0) {
+      for (const tagName of tags) {
+        await prisma.resourceTag.upsert({
+          where: { name: tagName },
+          update: {},
+          create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
+        });
+      }
+    }
+
+    const resource = await prisma.resource.create({
+      data: {
+        title: data.title,
+        slug,
+        description: data.description,
+        content: data.content,
+        type: data.type,
+        categoryId: data.categoryId,
+        fileName: data.fileName,
+        filePath: data.filePath,
+        fileType: data.fileType,
+        fileSize: data.fileSize,
+        thumbnailPath: data.thumbnailPath,
+        externalUrl: data.externalUrl,
+        embedCode: data.embedCode,
+        duration: data.duration,
+        author: data.author,
+        source: data.source,
+        publishedAt: data.publishedAt,
+        accessLevel: data.accessLevel || "PUBLIC",
+        requiresAuth: data.requiresAuth || false,
+        featured: data.featured || false,
+        createdBy: data.createdBy,
+      },
+      include: {
+        category: true,
+        tags: { include: { tag: true } },
+      },
+    });
+
+    // Connect tags
+    if (tags.length > 0) {
+      const tagRecords = await prisma.resourceTag.findMany({
+        where: { name: { in: tags } },
+      });
+
+      await prisma.resourceTagRel.createMany({
+        data: tagRecords.map((tag) => ({
+          resourceId: resource.id,
+          tagId: tag.id,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    return resource;
+  }
+
+  // Get resource by ID
+  static async getById(id: string): Promise<Resource | null> {
+    return prisma.resource.findUnique({
+      where: { id },
+      include: {
+        category: true,
+        tags: { include: { tag: true } },
+      },
+    });
+  }
+
+  // Get resource by slug
+  static async getBySlug(slug: string): Promise<Resource | null> {
+    return prisma.resource.findUnique({
+      where: { slug },
+      include: {
+        category: true,
+        tags: { include: { tag: true } },
+      },
+    });
+  }
+
+  // List resources with filters
+  static async list(
+    filter: ResourceFilter = {},
+    page: number = 1,
+    limit: number = 20
+  ): Promise<{ resources: Resource[]; total: number }> {
+    const where: Record<string, unknown> = {
+      isActive: filter.isActive ?? true,
+    };
+
+    if (filter.type) where.type = filter.type;
+    if (filter.categoryId) where.categoryId = filter.categoryId;
+    if (filter.accessLevel) where.accessLevel = filter.accessLevel;
+    if (filter.featured !== undefined) where.featured = filter.featured;
+
+    if (filter.search) {
+      where.OR = [
+        { title: { contains: filter.search, mode: "insensitive" } },
+        { description: { contains: filter.search, mode: "insensitive" } },
+        { author: { contains: filter.search, mode: "insensitive" } },
+      ];
+    }
+
+    if (filter.tags && filter.tags.length > 0) {
+      where.tags = {
+        some: {
+          tag: { name: { in: filter.tags } },
+        },
+      };
+    }
+
+    const [resources, total] = await Promise.all([
+      prisma.resource.findMany({
+        where,
+        include: {
+          category: true,
+          tags: { include: { tag: true } },
+        },
+        orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      prisma.resource.count({ where }),
+    ]);
+
+    return { resources, total };
+  }
+
+  // Update resource
+  static async update(id: string, data: Partial<CreateResourceData>): Promise<Resource> {
+    const updateData: Record<string, unknown> = { ...data };
+
+    if (data.tags) {
+      // Remove existing tags
+      await prisma.resourceTagRel.deleteMany({ where: { resourceId: id } });
+
+      // Create/get tags and connect
+      for (const tagName of data.tags) {
+        const tag = await prisma.resourceTag.upsert({
+          where: { name: tagName },
+          update: {},
+          create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
+        });
+
+        await prisma.resourceTagRel.create({
+          data: { resourceId: id, tagId: tag.id },
+        });
+      }
+      delete updateData.tags;
+    }
+
+    return prisma.resource.update({
+      where: { id },
+      data: updateData,
+      include: {
+        category: true,
+        tags: { include: { tag: true } },
+      },
+    });
+  }
+
+  // Delete resource
+  static async delete(id: string): Promise<void> {
+    await prisma.resource.delete({ where: { id } });
+  }
+
+  // Increment view count
+  static async incrementViewCount(id: string): Promise<void> {
+    await prisma.resource.update({
+      where: { id },
+      data: { viewCount: { increment: 1 } },
+    });
+  }
+
+  // Increment download count
+  static async incrementDownloadCount(id: string): Promise<void> {
+    await prisma.resource.update({
+      where: { id },
+      data: { downloadCount: { increment: 1 } },
+    });
+  }
+
+  // Generate masked download token
+  static async generateDownloadToken(
+    resourceId: string,
+    userId?: string,
+    expiryMinutes: number = 60
+  ): Promise<string> {
+    const token = `dl_${nanoid(32)}`;
+    const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
+
+    await prisma.resourceDownload.create({
+      data: {
+        resourceId,
+        token,
+        userId,
+        expiresAt,
+      },
+    });
+
+    return token;
+  }
+
+  // Validate and use download token
+  static async validateDownloadToken(
+    token: string,
+    ipAddress?: string,
+    userAgent?: string
+  ): Promise<Resource | null> {
+    const download = await prisma.resourceDownload.findUnique({
+      where: { token },
+      include: { resource: true },
+    });
+
+    if (!download || download.expiresAt < new Date()) {
+      return null;
+    }
+
+    // Update download record
+    await prisma.resourceDownload.update({
+      where: { id: download.id },
+      data: { ipAddress, userAgent, downloadedAt: new Date() },
+    });
+
+    // Increment download count
+    await this.incrementDownloadCount(download.resourceId);
+
+    // Delete used token
+    await prisma.resourceDownload.delete({ where: { id: download.id } });
+
+    return download.resource;
+  }
+
+  // Check access
+  static async checkAccess(
+    resource: Resource,
+    user: { id: string; membershipType: string } | null
+  ): Promise<{ canView: boolean; canDownload: boolean; reason?: string }> {
+    switch (resource.accessLevel) {
+      case "PUBLIC":
+        return { canView: true, canDownload: true };
+
+      case "REGISTERED":
+        if (!user) {
+          return { canView: false, canDownload: false, reason: "Login required" };
+        }
+        return { canView: true, canDownload: true };
+
+      case "MEMBER":
+        if (!user) {
+          return { canView: false, canDownload: false, reason: "Login required" };
+        }
+        if (user.membershipType === "FREE") {
+          return {
+            canView: false,
+            canDownload: false,
+            reason: "Membership required",
+          };
+        }
+        return { canView: true, canDownload: true };
+
+      case "ADMIN":
+        return { canView: true, canDownload: true };
+
+      default:
+        return { canView: false, canDownload: false, reason: "Access denied" };
+    }
+  }
+
+  // Generate slug
+  private static generateSlug(title: string): string {
+    return title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 100);
+  }
+}
+
+// ============================================
+// RESOURCE CATEGORY SERVICE
+// ============================================
+
+export class ResourceCategoryService {
+  static async list(includeInactive: boolean = false): Promise<ResourceCategory[]> {
+    return prisma.resourceCategory.findMany({
+      where: includeInactive ? {} : { isActive: true },
+      include: {
+        _count: { select: { resources: { where: { isActive: true } } } },
+      },
+      orderBy: { sortOrder: "asc" },
+    });
+  }
+
+  static async getBySlug(slug: string): Promise<ResourceCategory | null> {
+    return prisma.resourceCategory.findUnique({
+      where: { slug },
+      include: {
+        _count: { select: { resources: { where: { isActive: true } } } },
+      },
+    });
+  }
+
+  static async create(data: {
+    name: string;
+    slug: string;
+    description?: string;
+    icon?: string;
+    color?: string;
+    showInNav?: boolean;
+  }): Promise<ResourceCategory> {
+    return prisma.resourceCategory.create({ data });
+  }
+
+  static async update(
+    id: string,
+    data: Partial<{
+      name: string;
+      slug: string;
+      description: string;
+      icon: string;
+      color: string;
+      sortOrder: number;
+      isActive: boolean;
+      showInNav: boolean;
+    }>
+  ): Promise<ResourceCategory> {
+    return prisma.resourceCategory.update({ where: { id }, data });
+  }
+
+  static async delete(id: string): Promise<void> {
+    await prisma.resourceCategory.delete({ where: { id } });
+  }
+}

@@ -125,24 +125,168 @@ model BlogPost {
   @@map("blog_posts")
 }
 
-model Resource {
-  id            String    @id @default(cuid())
-  title         String
-  slug          String    @unique
-  description   String
-  content       String?   @db.Text
-  fileUrl       String?
-  fileType      String?   @map("file_type")
-  category      String
-  tags          String[]
-  downloadCount Int       @default(0)
-  featured      Boolean   @default(false)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+// ============================================
+// RESOURCE TYPE ENUM
+// ============================================
+enum ResourceType {
+  DOCUMENT      // PDF, DOC, DOCX, TXT, MD, etc.
+  VIDEO         // MP4, WebM, YouTube/Vimeo embeds
+  AUDIO         // MP3, WAV, podcasts
+  IMAGE         // PNG, JPG, SVG
+  ARTICLE       // Rich text articles
+  EXTERNAL      // External links
+}
+
+// ============================================
+// ACCESS LEVEL ENUM
+// ============================================
+enum AccessLevel {
+  PUBLIC        // Anyone can view/download
+  REGISTERED    // Must be logged in
+  MEMBER        // Paid members only
+  ADMIN         // Admin only (internal)
+}
+
+// ============================================
+// RESOURCE CATEGORIES
+// ============================================
+model ResourceCategory {
+  id          String     @id @default(cuid())
+  name        String     @unique
+  slug        String     @unique
+  description String?
+  icon        String?    // Lucide icon name
+  color       String?    @default("#14B8A7")
+  sortOrder   Int        @default(0)
+  isActive    Boolean    @default(true)
+  showInNav   Boolean    @default(true)
+
+  // Relations
+  resources   Resource[]
+
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
 
   @@index([slug])
-  @@index([category])
+  @@index([isActive])
+  @@map("resource_categories")
+}
+
+// ============================================
+// RESOURCE TAGS
+// ============================================
+model ResourceTag {
+  id          String            @id @default(cuid())
+  name        String            @unique
+  slug        String            @unique
+
+  // Relations
+  resources   ResourceTagRel[]
+
+  @@map("resource_tags")
+}
+
+// ============================================
+// RESOURCE-TAG RELATION
+// ============================================
+model ResourceTagRel {
+  resourceId String
+  tagId      String
+
+  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  tag        ResourceTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+  @@map("resource_tag_rels")
+}
+
+// ============================================
+// RESOURCES (Documents, Media, Articles)
+// ============================================
+model Resource {
+  id            String       @id @default(cuid())
+  title         String
+  slug          String       @unique
+  description   String?      @db.Text
+  content       String?      @db.Text    // For articles/rich text
+
+  // Type & Category
+  type          ResourceType @default(DOCUMENT)
+  categoryId    String?
+  category      ResourceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+
+  // File Storage (MinIO)
+  fileName      String?      // Original filename
+  filePath      String?      // MinIO path: "resources/2024/03/abc123.pdf"
+  fileType      String?      // MIME type
+  fileSize      Int?         // Bytes
+  thumbnailPath String?      // Preview image path
+
+  // External Content
+  externalUrl   String?      // YouTube, Vimeo, or external link
+  embedCode     String?      @db.Text // Custom embed code
+
+  // Media Metadata
+  duration      Int?         // Duration in seconds (video/audio)
+  author        String?
+  source        String?      // Original source
+  publishedAt   DateTime?    // When originally published
+
+  // Access Control
+  accessLevel   AccessLevel  @default(PUBLIC)
+  requiresAuth  Boolean      @default(false)
+
+  // Display
+  featured      Boolean      @default(false)
+  sortOrder     Int          @default(0)
+  isActive      Boolean      @default(true)
+
+  // Stats
+  viewCount     Int          @default(0)
+  downloadCount Int          @default(0)
+
+  // Tags
+  tags          ResourceTagRel[]
+
+  // Downloads (for masked links)
+  downloads     ResourceDownload[]
+
+  // Audit
+  createdBy     String?      // User ID
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@index([slug])
+  @@index([type])
+  @@index([categoryId])
+  @@index([accessLevel])
   @@index([featured])
+  @@index([isActive])
+  @@map("resources")
+}
+
+// ============================================
+// RESOURCE DOWNLOAD (Masked Links)
+// ============================================
+model ResourceDownload {
+  id           String   @id @default(cuid())
+  resourceId   String
+  resource     Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  // Download Token (masked link)
+  token        String   @unique    // Unique token for masked URL
+  expiresAt    DateTime            // When the download link expires
+
+  // Tracking
+  userId       String?             // If logged in
+  ipAddress    String?
+  userAgent    String?
+  downloadedAt DateTime @default(now())
+
+  @@index([token])
+  @@index([resourceId])
+  @@index([expiresAt])
+  @@map("resource_downloads")
 }
 
 // ============================================
