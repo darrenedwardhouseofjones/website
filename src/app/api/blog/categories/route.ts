@@ -8,19 +8,26 @@ const getCategories = unstable_cache(
       include: {
         _count: {
           select: {
-            id: true,
-          },
-          where: {
-            status: "PUBLISHED",
-            publishedAt: { lte: new Date() },
+            posts: {
+              where: {
+                status: "PUBLISHED",
+                publishedAt: { lte: new Date() },
+              },
+            },
           },
         },
       },
     });
 
     return categories.map((cat) => ({
-      ...cat,
-      postCount: cat._count?.id || 0,
+      id: cat.id,
+      name: cat.name,
+      slug: cat.slug,
+      description: cat.description,
+      color: cat.color,
+      icon: cat.icon,
+      sortOrder: cat.sortOrder,
+      postCount: cat._count.posts,
     }));
   },
   ["blog-categories"],

@@ -1,81 +1,51 @@
 import { prisma } from "@/lib/prisma";
-import { unstable_cache } from "next/cache";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const page = parseInt(searchParams.get("page") || "1");
     const limit = parseInt(searchParams.get("limit") || "9");
-    const category = searchParams.get("category");
-    const tag = searchParams.get("tag");
-    const search = searchParams.get("search");
-    const featured = searchParams.get("featured");
+    const categorySlug = searchParams.get("category");
 
     const skip = (page - 1) * limit;
 
-    const where: any = {
-      status: "PUBLISHED",
-      publishedAt: { lte: new Date() },
-    };
-
-    if (category) {
-      where.category = { slug: category };
-    }
-
-    if (tag) {
-      where.tags = {
-        some: {
-          tag: { slug: tag },
-        },
-      };
-    }
-
-    if (search) {
-      where.OR = [
-        { title: { contains: search, mode: "insensitive" } },
-        { excerpt: { contains: search, mode: "insensitive" } },
-      ];
-    }
-
-    if (featured === "true") {
-      where.featured = true;
-    }
-
-    const [posts, total] = await Promise.all([
-      prisma.blogPost.findMany({
-        where,
-        include: {
-          category: {
-            select: {
-              id: true,
-            name: true,
-            slug: true,
-            color: true,
-          },
-        },
+    const posts = await prisma.blogPost.findMany({
+      where: {
+        status: "PUBLISHED",
+        ...(categorySlug && {
+          category: { slug: categorySlug }
+        }),
+      },
+      include: {
+        category: true,
         tags: {
           include: {
-            tag: {
-              select: {
-                id: true,
-                name: true,
-                slug: true,
-              },
-            },
+            tag: true,
           },
         },
-        orderBy: [
-          { featured: "desc" },
-          { publishedAt: "desc" },
-        ],
-        skip,
-        take: limit,
-      }),
-      prisma.blogPost.count({ where }),
-    ]);
+      },
+      orderBy: [
+        { featured: "desc" },
+        { publishedAt: "desc" },
+      ],
+      skip,
+      take: limit,
+    });
+
+    const total = await prisma.blogPost.count({
+      where: {
+        status: "PUBLISHED",
+      },
+    });
+
+    // Transform posts for frontend
+    const transformedPosts = posts.map((post) => ({
+      ...post,
+      tags: post.tags.map((t) => t.tag),
+    }));
 
     return Response.json({
-      posts,
+      posts: transformedPosts,
       pagination: {
         page,
         limit,
