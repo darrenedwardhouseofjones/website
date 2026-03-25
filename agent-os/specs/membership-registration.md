@@ -444,39 +444,39 @@ Decline application
 ## Tasks
 
 ### Phase 1: Database & Setup
-- [ ] Create AmbassadorPackage model
-- [ ] Create AmbassadorRegistration model
-- [ ] Create AmbassadorProfile model
-- [ ] Create PayItForwardCredit model
-- [ ] Create HardshipApplication model
-- [ ] Run migration
-- [ ] Seed packages (Individual, Senior, Family)
-- [ ] Set up Stripe account/keys
+- [x] Create AmbassadorPackage model
+- [x] Create AmbassadorRegistration model
+- [x] Create AmbassadorProfile model
+- [x] Create PayItForwardCredit model
+- [x] Create HardshipApplication model
+- [x] Run migration
+- [x] Seed packages (Individual, Senior, Family)
+- [x] Set up Stripe account/keys
 - [ ] Set up PayPal credentials
 
 ### Phase 2: Public Pages
 - [ ] Update homepage with "Join Our Mission" section
-- [ ] Create `/join` page with package selection
-- [ ] Create member form component (multi-person)
-- [ ] Create photo upload component with preview
-- [ ] Create `/join/payment` page
-- [ ] Add Pay It Forward option on payment page
-- [ ] Show public pool count
-- [ ] Create `/join/confirmation` page
+- [x] Create `/join` page with package selection
+- [x] Create member form component (multi-person)
+- [x] Create photo upload component with preview
+- [x] Create `/join/payment` page
+- [x] Add Pay It Forward option on payment page
+- [x] Show public pool count
+- [x] Create `/join/confirmation` page
 
 ### Phase 3: Hardship Application
-- [ ] Create `/join/hardship` page
-- [ ] Create hardship application form
-- [ ] Add link from main join page
-- [ ] Create application confirmation page
+- [x] Create `/join/hardship` page
+- [x] Create hardship application form
+- [x] Add link from main join page
+- [x] Create application confirmation page
 
 ### Phase 4: Payment Integration
-- [ ] Integrate Stripe Elements
+- [x] Integrate Stripe Elements
 - [ ] Add Apple Pay / Google Pay via Stripe
 - [ ] Integrate PayPal SDK
-- [ ] Create payment webhooks
-- [ ] Handle payment success/failure
-- [ ] Create Pay It Forward credits on purchase
+- [x] Create payment webhooks
+- [x] Handle payment success/failure
+- [x] Create Pay It Forward credits on purchase
 
 ### Phase 5: Admin Management
 - [ ] Create Peace Ambassador dashboard
