@@ -506,30 +506,40 @@ The blog content editor supports:
 ## Tasks
 
 ### Phase 1: Database
-- [ ] Create BlogPost model
-- [ ] Create BlogCategory model
-- [ ] Create BlogTag models
-- [ ] Run migration
-- [ ] Seed default categories
+- [x] Create BlogPost model
+- [x] Create BlogCategory model
+- [x] Create BlogTag models
+- [x] Run migration
+- [x] Seed default categories
 
 ### Phase 2: Admin Interface
-- [ ] Create blog management page
+- [x] Create blog management page
 - [ ] Create post editor with rich text
 - [ ] Create category management
 - [ ] Implement image upload
 
 ### Phase 3: Frontend
-- [ ] Create blog listing page
-- [ ] Create blog post page
-- [ ] Create blog sidebar component
+- [x] Create blog listing page
+- [ ] Create blog post page (`/blog/[slug]`)
+- [x] Create blog sidebar component
 - [ ] Create category/tag pages
 - [ ] Implement pagination
 
 ### Phase 4: Integration
-- [ ] Add blog to navigation
+- [x] Add blog to navigation
 - [ ] Implement SEO meta tags
 - [ ] Add social sharing
 - [ ] Connect to newsletter system
+
+### RBAC Permissions (Implemented)
+- `blog.view` - View blog posts
+- `blog.create` - Create new blog posts
+- `blog.edit` - Edit any blog post
+- `blog.edit_own` - Edit own blog posts only
+- `blog.publish` - Publish/blog posts
+- `blog.delete` - Delete blog posts
+- `blog.categories` - Manage categories
+- `blog.tags` - Manage tags
 
 ---
 
