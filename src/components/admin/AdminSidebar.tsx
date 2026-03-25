@@ -14,6 +14,7 @@ import {
   Bars3Icon,
   XMarkIcon,
   EnvelopeIcon,
+  CurrencyDollarIcon,
 } from "@heroicons/react/24/outline";
 
 interface MenuItem {
@@ -49,6 +50,14 @@ const menuItems: MenuItem[] = [
     ],
   },
   {
+    name: "Donations",
+    icon: CurrencyDollarIcon,
+    children: [
+      { name: "All Donations", href: "/admin/donations" },
+      { name: "Payment Settings", href: "/admin/donations/settings" },
+    ],
+  },
+  {
     name: "Analytics",
     icon: ChartBarIcon,
     children: [
@@ -77,7 +86,7 @@ const menuItems: MenuItem[] = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const [expandedItems, setExpandedItems] = useState<string[]>(["Content", "Users"]);
+  const [expandedItems, setExpandedItems] = useState<string[]>(["Content", "Users", "Donations"]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleExpanded = (name: string) => {

@@ -598,3 +598,191 @@ model AuditLog {
   @@index([createdAt])
   @@map("audit_logs")
 }
+
+// ============================================
+// DONATION TYPE ENUM
+// ============================================
+enum DonationType {
+  ONE_TIME        // Single donation
+  MONTHLY         // Monthly recurring
+  YEARLY          // Yearly recurring
+}
+
+// ============================================
+// DONATION STATUS ENUM
+// ============================================
+enum DonationStatus {
+  PENDING         // Created, awaiting payment
+  PROCESSING      // Payment in progress
+  SUCCEEDED       // Payment successful
+  FAILED          // Payment failed
+  CANCELLED       // Cancelled by user
+  REFUNDED        // Fully refunded
+  PARTIALLY_REFUNDED // Partially refunded
+}
+
+// ============================================
+// PAYMENT METHOD ENUM
+// ============================================
+enum PaymentMethod {
+  STRIPE          // Credit/Debit cards via Stripe
+  PAYPAL          // PayPal
+  BANK_TRANSFER   // Direct bank transfer
+}
+
+// ============================================
+// SUBSCRIPTION STATUS ENUM
+// ============================================
+enum SubscriptionStatus {
+  ACTIVE          // Active subscription
+  PAST_DUE        // Payment failed
+  CANCELLED       // Cancelled
+  EXPIRED         // Ended
+}
+
+// ============================================
+// SITE DONATIONS (Koha)
+// ============================================
+model SiteDonation {
+  id              String   @id @default(cuid())
+
+  // Amount (stored in cents for precision)
+  amount          Int              // Amount in cents
+  currency        String           @default("USD")
+
+  // Donation Type
+  donationType    DonationType     @default(ONE_TIME)
+
+  // Payment Method
+  paymentMethod   PaymentMethod    @default(STRIPE)
+
+  // Stripe
+  stripePaymentIntentId String?    @unique
+  stripeChargeId        String?
+  stripeCustomerId      String?
+
+  // PayPal
+  paypalOrderId         String?    @unique
+  paypalCaptureId       String?
+
+  // Bank Transfer
+  bankReference         String?    // Reference number for tracking
+  bankAccountLast4      String?    // Last 4 digits of account (for verification)
+
+  // Donor Info
+  userId          String?          // If logged in
+  email           String
+  name            String?
+  isAnonymous     Boolean          @default(false)
+
+  // Optional Info
+  country         String?
+  message         String?          @db.Text
+  dedication      String?          @db.Text // In honor/memory of
+
+  // Campaign/Source
+  campaign        String?          // e.g., "homepage", "appeal-2024"
+  source          String?          // e.g., "header-button", "footer"
+  projectId       String?          // If donating to specific project
+
+  // Status
+  status          DonationStatus   @default(PENDING)
+
+  // Recurring (if subscription)
+  stripeSubscriptionId String?
+  paypalSubscriptionId String?
+  subscriptionStatus   SubscriptionStatus?
+
+  // Receipt
+  receiptSent     Boolean          @default(false)
+  receiptSentAt   DateTime?
+
+  // Timestamps
+  createdAt       DateTime         @default(now())
+  processedAt     DateTime?
+  refundedAt      DateTime?
+
+  @@index([email])
+  @@index([userId])
+  @@index([status])
+  @@index([createdAt])
+  @@index([paymentMethod])
+  @@index([projectId])
+  @@map("site_donations")
+}
+
+// ============================================
+// DONATION CAMPAIGNS
+// ============================================
+model DonationCampaign {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  description String?  @db.Text
+
+  // Goal
+  goalAmount      Int?     // Goal in cents
+  currency        String   @default("USD")
+  startDate       DateTime?
+  endDate         DateTime?
+
+  // Display
+  isActive        Boolean  @default(true)
+  showProgress    Boolean  @default(true)
+  featuredImage   String?
+
+  // Stats
+  totalRaised     Int      @default(0) // In cents
+  donorCount      Int      @default(0)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([slug])
+  @@index([isActive])
+  @@map("donation_campaigns")
+}
+
+// ============================================
+// PAYMENT SETTINGS
+// ============================================
+model PaymentSettings {
+  id              String   @id @default(cuid())
+
+  // Stripe
+  stripeEnabled       Boolean  @default(false)
+  stripeTestMode      Boolean  @default(true)
+  stripePublishableKey String?
+  stripeSecretKey     String?
+  stripeWebhookSecret String?
+
+  // PayPal
+  paypalEnabled       Boolean  @default(false)
+  paypalTestMode      Boolean  @default(true)
+  paypalClientId      String?
+  paypalClientSecret  String?
+
+  // Bank Transfer
+  bankTransferEnabled Boolean  @default(false)
+  bankCountry         String?  @default("NZ") // Country where bank transfer is available
+  bankName            String?
+  bankAccountName     String?
+  bankAccountNumber   String?
+  bankRoutingNumber   String?  // SWIFT/BIC for international
+  bankInstructions    String?  @db.Text
+
+  // General
+  defaultCurrency     String   @default("USD")
+  minDonationAmount   Int      @default(100) // Minimum in cents ($1)
+  suggestedAmounts    String   @default("1000,2500,5000,10000") // Comma-separated cents
+
+  // Receipts
+  sendReceiptEmails   Boolean  @default(true)
+  receiptFromName     String?
+  receiptFromEmail    String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@map("payment_settings")
+}

@@ -504,30 +504,34 @@ PUT    /api/admin/donations/campaigns/[id]→ Update campaign
 ## Tasks
 
 ### Phase 1: Database
-- [ ] Create SiteDonation model
-- [ ] Create DonationCampaign model
-- [ ] Run migration
+- [x] Create SiteDonation model
+- [x] Create DonationCampaign model
+- [x] Create PaymentSettings model
+- [x] Run migration (db push)
 
-### Phase 2: Stripe Integration
-- [ ] Set up Stripe payment intents
-- [ ] Create webhook handler
-- [ ] Implement recurring donations
+### Phase 2: Payment Integration
+- [x] Set up Stripe payment intents
+- [x] Set up PayPal integration
+- [x] Set up Bank Transfer support
+- [x] Create webhook handler (Stripe)
+- [x] Implement recurring donations (Stripe)
 
 ### Phase 3: Frontend
-- [ ] Create donate button in header
-- [ ] Build donation modal
-- [ ] Create thank you page
-- [ ] Add homepage donation section
+- [x] Create donate button in header
+- [x] Build donation modal
+- [x] Create thank you page
+- [x] Create donate page
 
 ### Phase 4: Admin Interface
-- [ ] Create donations dashboard
-- [ ] Build donation settings page
-- [ ] Add donation management
+- [x] Create donations dashboard
+- [x] Build donation settings page
+- [x] Add donation management (list/view)
+- [x] Add admin sidebar donations menu
 
 ### Phase 5: Email & Polish
 - [ ] Set up receipt emails
 - [ ] Add receipt download
-- [ ] Mobile responsive
+- [x] Mobile responsive
 - [ ] Testing
 
 ---
