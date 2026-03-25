@@ -151,7 +151,7 @@ export default function ResourceCard({ resource, featured = false }: ResourceCar
         )}
 
         {/* Title */}
-        <Link href={`/resources/${resource.slug}`}>
+        <Link href={`/resources/resource/${resource.slug}`}>
           <h3 className="font-semibold text-gray-900 mt-1 group-hover:text-[#14B8A7] transition-colors line-clamp-2">
             {resource.title}
           </h3>

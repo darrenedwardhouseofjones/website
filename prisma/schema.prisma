@@ -148,27 +148,39 @@ enum AccessLevel {
 }
 
 // ============================================
+// RESOURCE SECTION ENUM
+// ============================================
+enum ResourceSection {
+  DOCUMENTS     // PDFs, legal docs, ordinances
+  MEDIA         // Videos, audio, podcasts, images
+  NEWSLETTERS   // Periodic updates
+  HELP_SUPPORT  // Guides, toolkits, FAQs
+}
+
+// ============================================
 // RESOURCE CATEGORIES
 // ============================================
 model ResourceCategory {
-  id          String     @id @default(cuid())
-  name        String     @unique
-  slug        String     @unique
+  id          String         @id @default(cuid())
+  name        String         @unique
+  slug        String         @unique
   description String?
-  icon        String?    // Lucide icon name
-  color       String?    @default("#14B8A7")
-  sortOrder   Int        @default(0)
-  isActive    Boolean    @default(true)
-  showInNav   Boolean    @default(true)
+  icon        String?        // Lucide icon name
+  color       String?        @default("#14B8A7")
+  section     ResourceSection @default(DOCUMENTS)  // Which section this category belongs to
+  sortOrder   Int            @default(0)
+  isActive    Boolean        @default(true)
+  showInNav   Boolean        @default(true)
 
   // Relations
   resources   Resource[]
 
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
 
   @@index([slug])
   @@index([isActive])
+  @@index([section])
   @@map("resource_categories")
 }
 
@@ -245,11 +257,19 @@ model Resource {
   viewCount     Int          @default(0)
   downloadCount Int          @default(0)
 
+  // Sharing
+  allowSharing  Boolean      @default(true)   // Per-resource sharing toggle
+  shareId       String?      @unique          // Unique ID for share URL (null if sharing disabled)
+  shareCount    Int          @default(0)      // Total share count
+
   // Tags
   tags          ResourceTagRel[]
 
   // Downloads (for masked links)
   downloads     ResourceDownload[]
+
+  // Share Events (analytics)
+  shareEvents   ResourceShareEvent[]
 
   // Audit
   createdBy     String?      // User ID
@@ -287,6 +307,30 @@ model ResourceDownload {
   @@index([resourceId])
   @@index([expiresAt])
   @@map("resource_downloads")
+}
+
+// ============================================
+// RESOURCE SHARE EVENT (Analytics)
+// ============================================
+model ResourceShareEvent {
+  id          String   @id @default(cuid())
+  resourceId  String
+  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  // Platform where shared
+  platform    String   // "copy", "email", "facebook", "twitter", "linkedin", "whatsapp"
+
+  // Analytics (optional)
+  ipAddress   String?
+  userAgent   String?
+  referrer    String?
+
+  createdAt   DateTime @default(now())
+
+  @@index([resourceId])
+  @@index([platform])
+  @@index([createdAt])
+  @@map("resource_share_events")
 }
 
 // ============================================

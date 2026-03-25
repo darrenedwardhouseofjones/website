@@ -2278,17 +2278,27 @@ The goal is to ensure families have reliable, nutritious food sources year-round
   // Seed Resource Categories
   console.log("\nSeeding resource categories...");
   const resourceCategories = [
-    { name: "Ordinances", slug: "ordinances", description: "Foundational legal documents", icon: "Scroll", color: "#3B82F6", sortOrder: 1, showInNav: true },
-    { name: "Charge Sheets", slug: "charge-sheets", description: "Formal charges and lawful remedy", icon: "FileWarning", color: "#EF4444", sortOrder: 2, showInNav: true },
-    { name: "UN Relationship", slug: "un-relationship", description: "UN structures and international law", icon: "Globe", color: "#10B981", sortOrder: 3, showInNav: true },
-    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty and governance documents", icon: "Shield", color: "#8B5CF6", sortOrder: 4, showInNav: true },
-    { name: "Newsletters", slug: "newsletters", description: "Updates and insights", icon: "Mail", color: "#F59E0B", sortOrder: 5, showInNav: true },
-    { name: "Tacit Agreements", slug: "tacit-agreements", description: "Lawful protection documents", icon: "FileCheck", color: "#06B6D4", sortOrder: 6, showInNav: true },
-    { name: "Reforming Humanity", slug: "reforming-humanity", description: "Systemic reform reflections", icon: "RefreshCw", color: "#EC4899", sortOrder: 7, showInNav: true },
-    { name: "Organization", slug: "organization", description: "Internal organization documents", icon: "Building", color: "#6B7280", sortOrder: 8, showInNav: false },
-    { name: "Help & Support", slug: "help-support", description: "User guides and help files", icon: "HelpCircle", color: "#84CC16", sortOrder: 9, showInNav: true },
-    { name: "Videos", slug: "videos", description: "Video content and discussions", icon: "Video", color: "#DC2626", sortOrder: 10, showInNav: true },
-    { name: "Audio & Podcasts", slug: "audio-podcasts", description: "Audio content and podcasts", icon: "Headphones", color: "#7C3AED", sortOrder: 11, showInNav: true },
+    // DOCUMENTS SECTION
+    { name: "Ordinances", slug: "ordinances", description: "Foundational legal documents", icon: "Scroll", color: "#3B82F6", section: "DOCUMENTS", sortOrder: 1, showInNav: true },
+    { name: "Charge Sheets", slug: "charge-sheets", description: "Formal charges and lawful remedy", icon: "FileWarning", color: "#EF4444", section: "DOCUMENTS", sortOrder: 2, showInNav: true },
+    { name: "UN Relationship", slug: "un-relationship", description: "UN structures and international law", icon: "Globe", color: "#10B981", section: "DOCUMENTS", sortOrder: 3, showInNav: true },
+    { name: "Sovereignty", slug: "sovereignty", description: "Sovereignty and governance documents", icon: "Shield", color: "#8B5CF6", section: "DOCUMENTS", sortOrder: 4, showInNav: true },
+    { name: "Tacit Agreements", slug: "tacit-agreements", description: "Lawful protection documents", icon: "FileCheck", color: "#06B6D4", section: "DOCUMENTS", sortOrder: 5, showInNav: true },
+    { name: "Reforming Humanity", slug: "reforming-humanity", description: "Systemic reform reflections", icon: "RefreshCw", color: "#EC4899", section: "DOCUMENTS", sortOrder: 6, showInNav: true },
+    { name: "Organization", slug: "organization", description: "Internal organization documents", icon: "Building", color: "#6B7280", section: "DOCUMENTS", sortOrder: 7, showInNav: false },
+
+    // MEDIA SECTION
+    { name: "Videos", slug: "videos", description: "Video content and discussions", icon: "Video", color: "#DC2626", section: "MEDIA", sortOrder: 1, showInNav: true },
+    { name: "Audio & Podcasts", slug: "audio-podcasts", description: "Audio content and podcasts", icon: "Headphones", color: "#7C3AED", section: "MEDIA", sortOrder: 2, showInNav: true },
+    { name: "Images", slug: "images", description: "Graphics and visual content", icon: "Image", color: "#F59E0B", section: "MEDIA", sortOrder: 3, showInNav: true },
+
+    // NEWSLETTERS SECTION
+    { name: "Newsletters", slug: "newsletters", description: "Updates and insights", icon: "Mail", color: "#F59E0B", section: "NEWSLETTERS", sortOrder: 1, showInNav: true },
+
+    // HELP & SUPPORT SECTION
+    { name: "Help & Support", slug: "help-support", description: "User guides and help files", icon: "HelpCircle", color: "#84CC16", section: "HELP_SUPPORT", sortOrder: 1, showInNav: true },
+    { name: "Guides", slug: "guides", description: "Step-by-step guides", icon: "BookOpen", color: "#14B8A7", section: "HELP_SUPPORT", sortOrder: 2, showInNav: true },
+    { name: "Toolkits", slug: "toolkits", description: "Practical toolkits and templates", icon: "Wrench", color: "#F97316", section: "HELP_SUPPORT", sortOrder: 3, showInNav: true },
   ];
 
   for (const category of resourceCategories) {

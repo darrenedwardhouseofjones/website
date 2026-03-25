@@ -2,97 +2,132 @@ import { Suspense } from "react";
 import { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
+import { ResourceSection } from "@/generated/prisma/enums";
 import ResourceCard from "@/components/resources/ResourceCard";
-import ResourceSidebar from "@/components/resources/ResourceSidebar";
+import { FileText, Play, Mail, HelpCircle } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Resources | New World Alliances",
   description: "Access documents, videos, and resources for sovereignty, diplomacy, and global cooperation.",
 };
 
-// Force dynamic rendering
 export const dynamic = "force-dynamic";
 
-async function getResources() {
-  const [resources, categories] = await Promise.all([
+const SECTION_CARDS = [
+  {
+    slug: "documents",
+    label: "Documents",
+    icon: FileText,
+    color: "#3B82F6",
+    description: "PDFs, legal documents, ordinances, and official files",
+  },
+  {
+    slug: "media",
+    label: "Media",
+    icon: Play,
+    color: "#DC2626",
+    description: "Videos, audio, podcasts, and images",
+  },
+  {
+    slug: "newsletters",
+    label: "Newsletters",
+    icon: Mail,
+    color: "#F59E0B",
+    description: "Periodic updates and insights",
+  },
+  {
+    slug: "help-support",
+    label: "Help & Support",
+    icon: HelpCircle,
+    color: "#84CC16",
+    description: "Guides, toolkits, and FAQs",
+  },
+];
+
+async function getResourcesOverview() {
+  const [featuredResources, categories] = await Promise.all([
     prisma.resource.findMany({
-      where: { isActive: true, accessLevel: "PUBLIC" },
+      where: { isActive: true, accessLevel: "PUBLIC", featured: true },
       include: { category: true, tags: { include: { tag: true } } },
-      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-      take: 24,
+      orderBy: { createdAt: "desc" },
+      take: 6,
     }),
     prisma.resourceCategory.findMany({
-      where: { isActive: true, showInNav: true },
-      include: { _count: { select: { resources: { where: { isActive: true, accessLevel: "PUBLIC" } } } } },
-      orderBy: { sortOrder: "asc" },
+      where: { isActive: true },
+      include: {
+        _count: {
+          select: {
+            resources: {
+              where: { isActive: true, accessLevel: "PUBLIC" },
+            },
+          },
+        },
+      },
     }),
   ]);
 
-  return { resources, categories };
+  // Group counts by section
+  const sectionCounts: Record<string, number> = {};
+  for (const cat of categories) {
+    if (cat.section) {
+      const section = cat.section.toLowerCase().replace("_", "-");
+      sectionCounts[section] = (sectionCounts[section] || 0) + cat._count.resources;
+    }
+  }
+
+  return { featuredResources, sectionCounts };
 }
 
 export default async function ResourcesPage() {
-  const { resources, categories } = await getResources();
+  const { featuredResources, sectionCounts } = await getResourcesOverview();
 
   return (
-    <main className="min-h-screen bg-gray-50">
-      {/* Hero */}
-      <section className="bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-12">
-        <div className="container mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">Resources</h1>
-          <p className="text-lg text-white/90 max-w-2xl">
-            Access foundational documents, educational videos, and resources for sovereignty,
-            diplomacy, and global cooperation.
-          </p>
+    <div>
+      {/* Section Cards */}
+      <section className="mb-8">
+        <h2 className="text-xl font-bold text-gray-900 mb-4">Browse by Section</h2>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {SECTION_CARDS.map((section) => {
+            const Icon = section.icon;
+            const count = sectionCounts[section.slug] || 0;
+
+            return (
+              <Link
+                key={section.slug}
+                href={`/resources/${section.slug}`}
+                className="bg-white rounded-xl shadow-sm p-5 hover:shadow-md transition-shadow border border-transparent hover:border-[#14B8A7]"
+              >
+                <div
+                  className="w-12 h-12 rounded-lg flex items-center justify-center mb-3"
+                  style={{ backgroundColor: `${section.color}15` }}
+                >
+                  <Icon className="w-6 h-6" style={{ color: section.color }} />
+                </div>
+                <h3 className="font-semibold text-gray-900 mb-1">{section.label}</h3>
+                <p className="text-sm text-gray-500 mb-2">{section.description}</p>
+                <span className="text-sm text-[#14B8A7]">{count} resources</span>
+              </Link>
+            );
+          })}
         </div>
       </section>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex flex-col lg:flex-row gap-8">
-          {/* Sidebar */}
-          <div className="lg:w-64 shrink-0">
-            <ResourceSidebar categories={categories} />
+      {/* Featured Resources */}
+      {featuredResources.length > 0 && (
+        <section>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-xl font-bold text-gray-900">Featured Resources</h2>
+            <Link href="/resources/documents" className="text-[#14B8A7] hover:underline text-sm">
+              View all
+            </Link>
           </div>
-
-          {/* Main Content */}
-          <div className="flex-1">
-            {/* Featured Resources */}
-            {resources.filter((r) => r.featured).length > 0 && (
-              <section className="mb-8">
-                <h2 className="text-xl font-bold text-gray-900 mb-4">Featured</h2>
-                <div className="grid md:grid-cols-2 gap-4">
-                  {resources
-                    .filter((r) => r.featured)
-                    .slice(0, 2)
-                    .map((resource) => (
-                      <ResourceCard key={resource.id} resource={resource} featured />
-                    ))}
-                </div>
-              </section>
-            )}
-
-            {/* All Resources */}
-            <section>
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-xl font-bold text-gray-900">All Resources</h2>
-                <span className="text-sm text-gray-500">{resources.length} items</span>
-              </div>
-
-              {resources.length > 0 ? (
-                <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {resources.map((resource) => (
-                    <ResourceCard key={resource.id} resource={resource} />
-                  ))}
-                </div>
-              ) : (
-                <div className="text-center py-12 bg-white rounded-xl">
-                  <p className="text-gray-500">No resources available yet.</p>
-                </div>
-              )}
-            </section>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {featuredResources.map((resource) => (
+              <ResourceCard key={resource.id} resource={resource} featured />
+            ))}
           </div>
-        </div>
-      </div>
-    </main>
+        </section>
+      )}
+    </div>
   );
 }
