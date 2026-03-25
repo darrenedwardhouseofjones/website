@@ -11,7 +11,26 @@ import {
   ChevronRightIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
-import { Tag, Search } from "lucide-react";
+import {
+  Tag,
+  Search,
+  Newspaper,
+  RefreshCw,
+  BookOpen,
+  Users,
+  Shield,
+  Globe
+} from "lucide-react";
+
+// Category icon mapping
+const categoryIcons: Record<string, React.ComponentType<{ className?: string }>> = {
+  news: Newspaper,
+  updates: RefreshCw,
+  resources: BookOpen,
+  community: Users,
+  sovereignty: Shield,
+  diplomacy: Globe,
+};
 
 interface BlogPost {
   id: string;
@@ -152,9 +171,16 @@ export default function BlogPage() {
                   <div className="px-2">
                     {featuredPost.category && (
                       <span
-                        className="inline-block px-3 py-1 rounded-full text-xs font-semibold text-white mb-3"
-                        style={{ backgroundColor: featuredPost.category.color }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold mb-3"
+                        style={{
+                          backgroundColor: `${featuredPost.category.color}15`,
+                          color: featuredPost.category.color
+                        }}
                       >
+                        {(() => {
+                          const IconComponent = categoryIcons[featuredPost.category.slug] || Tag;
+                          return <IconComponent className="w-3.5 h-3.5" />;
+                        })()}
                         {featuredPost.category.name}
                       </span>
                     )}
@@ -228,9 +254,16 @@ export default function BlogPage() {
                       <div className="p-5">
                         {post.category && (
                           <span
-                            className="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold text-white mb-2"
-                            style={{ backgroundColor: post.category.color }}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold mb-2"
+                            style={{
+                              backgroundColor: `${post.category.color}15`,
+                              color: post.category.color
+                            }}
                           >
+                            {(() => {
+                              const IconComponent = categoryIcons[post.category.slug] || Tag;
+                              return <IconComponent className="w-3 h-3" />;
+                            })()}
                             {post.category.name}
                           </span>
                         )}
@@ -284,29 +317,32 @@ export default function BlogPage() {
                 >
                   All Posts
                 </button>
-                {categories.map((cat) => (
-                  <button
-                    key={cat.id}
-                    onClick={() => {
-                      setSelectedCategory(cat.slug);
-                      setSearchQuery("");
-                    }}
-                    className={`w-full text-left px-6 py-2 flex items-center justify-between transition-colors ${
-                      selectedCategory === cat.slug
-                        ? "bg-[#14B8A7]/10 text-[#14B8A7] font-medium"
-                        : "text-gray-600 hover:bg-gray-50"
-                    }`}
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: cat.color }}
-                      />
-                      <span>{cat.name}</span>
-                    </span>
-                    <span className="text-xs text-gray-400">({cat.postCount})</span>
-                  </button>
-                ))}
+                {categories.map((cat) => {
+                  const IconComponent = categoryIcons[cat.slug] || Tag;
+                  return (
+                    <button
+                      key={cat.id}
+                      onClick={() => {
+                        setSelectedCategory(cat.slug);
+                        setSearchQuery("");
+                      }}
+                      className={`w-full text-left px-6 py-2 flex items-center justify-between transition-colors ${
+                        selectedCategory === cat.slug
+                          ? "bg-[#14B8A7]/10 text-[#14B8A7] font-medium"
+                          : "text-gray-600 hover:bg-gray-50"
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <IconComponent
+                          className="w-4 h-4"
+                          style={{ color: cat.color }}
+                        />
+                        <span>{cat.name}</span>
+                      </span>
+                      <span className="text-xs text-gray-400">({cat.postCount})</span>
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
