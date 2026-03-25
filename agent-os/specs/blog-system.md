@@ -514,21 +514,21 @@ The blog content editor supports:
 
 ### Phase 2: Admin Interface
 - [x] Create blog management page
-- [ ] Create post editor with rich text
-- [ ] Create category management
+- [x] Create post editor with rich text
+- [ ] Create category management page
 - [ ] Implement image upload
 
 ### Phase 3: Frontend
 - [x] Create blog listing page
-- [ ] Create blog post page (`/blog/[slug]`)
+- [x] Create blog post page (`/blog/[slug]`)
 - [x] Create blog sidebar component
-- [ ] Create category/tag pages
+- [ ] Create category/tag filter pages
 - [ ] Implement pagination
 
 ### Phase 4: Integration
 - [x] Add blog to navigation
-- [ ] Implement SEO meta tags
-- [ ] Add social sharing
+- [x] Implement SEO meta tags (metaTitle, metaDescription)
+- [x] Add social sharing
 - [ ] Connect to newsletter system
 
 ### RBAC Permissions (Implemented)
@@ -540,6 +540,16 @@ The blog content editor supports:
 - `blog.delete` - Delete blog posts
 - `blog.categories` - Manage categories
 - `blog.tags` - Manage tags
+
+### API Endpoints (Completed)
+- `GET /api/blog` - List published posts with pagination
+- `GET /api/blog/[slug]` - Get single post with view tracking
+- `GET /api/blog/categories` - List categories with post counts
+- `GET /api/blog/tags` - List tags with post counts
+- `GET /api/admin/blog` - List all posts (admin)
+- `POST /api/admin/blog` - Create new post
+- `PUT /api/admin/blog/[id]` - Update post
+- `DELETE /api/admin/blog/[id]` - Delete post
 
 ---
 
