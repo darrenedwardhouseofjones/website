@@ -5,13 +5,13 @@ import { motion } from "framer-motion";
 import { useState, useEffect } from "react";
 import { Heart, Menu, X } from "lucide-react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
+import ResourcesDropdown from "@/components/navigation/ResourcesDropdown";
 
 import Image from "next/image";
 
 const navLinks = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About" },
-  { href: "/resources", label: "Resources" },
   { href: "/projects", label: "Projects" },
   { href: "/blog", label: "Blog" },
   { href: "/contact", label: "Contact" },
@@ -86,6 +86,9 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
               </Link>
             ))}
 
+            {/* Resources Dropdown */}
+            <ResourcesDropdown isScrolled={isScrolled} />
+
             {/* Login Button */}
             <Link
               href="/login"
@@ -143,6 +146,14 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
                   {link.label}
                 </Link>
               ))}
+              {/* Mobile Resources Link */}
+              <Link
+                href="/resources"
+                onClick={() => setIsMobileMenuOpen(false)}
+                className="px-4 py-2 text-gray-700 hover:text-[#14B8A7] hover:bg-gray-50 transition-colors"
+              >
+                Resources
+              </Link>
               <Link
                 href="/login"
                 onClick={() => setIsMobileMenuOpen(false)}
