@@ -164,23 +164,24 @@ Resources ▼
 ## Tasks
 
 ### Phase 1: Database & Data
-- [ ] Add `ResourceSection` enum to schema
-- [ ] Add `section` field to ResourceCategory model
-- [ ] Run migration
-- [ ] Update seed data with section assignments
+- [x] Add `ResourceSection` enum to schema
+- [x] Add `section` field to ResourceCategory model
+- [x] Run migration
+- [x] Update seed data with section assignments
 
 ### Phase 2: Routes & Pages
-- [ ] Create `/resources/documents` page with section layout
-- [ ] Create `/resources/media` page with section layout
-- [ ] Create `/resources/newsletters` page with section layout
-- [ ] Create `/resources/help-support` page with section layout
-- [ ] Create `/resources/[section]/[category]` dynamic route
-- [ ] Update existing `/resources` page as landing page
+- [x] Create `/resources/documents` page with section layout
+- [x] Create `/resources/media` page with section layout
+- [x] Create `/resources/newsletters` page with section layout
+- [x] Create `/resources/help-support` page with section layout
+- [x] Create `/resources/[section]/[category]` dynamic route
+- [x] Update existing `/resources` page as landing page
+- [x] Move resource detail page to `/resources/resource/[slug]`
 
 ### Phase 3: Navigation
-- [ ] Update header Resources dropdown (4 items only)
-- [ ] Create section-aware sidebar component
-- [ ] Add tab navigation within section pages
+- [x] Update header Resources dropdown (4 items only)
+- [x] Create section-aware sidebar component
+- [x] Add tab navigation within section pages
 
 ### Phase 4: Homepage Integration
 - [ ] Create FeaturedDocuments section component
@@ -317,8 +318,8 @@ When clicking "Email" or other options:
 ## Tasks (Updated)
 
 ### Phase 6: Sharing System
-- [ ] Create ResourceShare model in schema
-- [ ] Run migration
+- [x] Create ResourceShare model in schema
+- [x] Run migration
 - [ ] Create `/resources/share/[shareId]` route
 - [ ] Create ShareButton component with dropdown
 - [ ] Create ShareModal component
