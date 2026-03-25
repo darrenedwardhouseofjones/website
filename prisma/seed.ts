@@ -2358,6 +2358,7 @@ Global cooperation should enhance, not diminish, the diversity of nations and pe
       categoryId: resourceCategoryMap.get("Ordinances"),
       type: "ARTICLE" as const,
       featured: true,
+      isActive: true,
     },
     {
       title: "Community Engagement Toolkit",
@@ -2381,6 +2382,7 @@ A comprehensive guide for building strong, engaged communities around shared val
       categoryId: resourceCategoryMap.get("Help & Support"),
       type: "ARTICLE" as const,
       featured: false,
+      isActive: true,
     },
     {
       title: "Diplomatic Framework Guide",
@@ -2402,6 +2404,7 @@ Translating abstract patterns of global governance into grounded, actionable mod
       categoryId: resourceCategoryMap.get("UN Relationship"),
       type: "ARTICLE" as const,
       featured: false,
+      isActive: true,
     },
   ];
 
