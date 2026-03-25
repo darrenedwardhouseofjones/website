@@ -1595,76 +1595,786 @@ Building alliances across nations while protecting inherent sovereignty.
     console.log(`Created resource: ${resource.title}`);
   }
 
-  // Seed Projects
+  // Seed Humanitarian Projects
   const projects = [
+    // AFRICA
     {
-      title: "Global Sovereignty Initiative",
-      slug: "global-sovereignty-initiative",
-      description: `A comprehensive initiative to educate communities about their inherent sovereignty rights and provide tools for reclaiming lawful governance.
+      title: "Solar Power for Congo Villages",
+      slug: "solar-power-congo-villages",
+      summary: "Bringing off-grid solar energy to remote villages in the Democratic Republic of Congo for self-reliance and sustainable development.",
+      description: `This initiative brings clean, renewable solar energy to remote villages in the Democratic Republic of Congo that have never had access to electricity.
 
-This project works with communities worldwide to:
-- Understand existing constitutional frameworks
-- Navigate international law provisions
-- Build local accountability structures
-- Connect with aligned global networks
+Our mission is to:
+- Install solar panels in 50 village communities
+- Provide solar-powered water pumps for clean drinking water
+- Set up solar-powered community centers for education and healthcare
+- Train local technicians for maintenance and repairs
+- Enable small businesses to operate with reliable power
 
-Our goal is to ensure that every community has the knowledge and resources to participate meaningfully in governance decisions that affect their lives.`,
-      category: "Education",
-      progress: 65,
-      goalAmount: 50000,
-      raisedAmount: 32500,
-      donorCount: 145,
-      beneficiaryCount: 2500,
-      volunteerCount: 85,
-      partnerCount: 12,
-      startDate: new Date("2024-01-01"),
-      featured: false,
+Each installation transforms lives by enabling children to study after dark, clinics to refrigerate medicines, and families to charge phones for communication.`,
+      category: "SOLAR_ENERGY",
+      status: "ACTIVE",
+      tags: ["solar", "renewable-energy", "africa", "off-grid"],
+      country: "Democratic Republic of Congo",
+      countryCode: "CD",
+      region: "Katanga Province",
+      city: "Lubumbashi",
+      latitude: -11.6608,
+      longitude: 27.4794,
+      organization: "African Solar Initiative",
+      organizationType: "NGO",
+      websiteUrl: "https://example.org/solar-congo",
+      donateUrl: "https://example.org/donate/solar-congo",
+      progress: 35,
+      goalAmount: 15000000, // $150,000 in cents
+      raisedAmount: 5250000,
+      currency: "USD",
+      donorCount: 312,
+      beneficiaryCount: 15000,
+      volunteerCount: 45,
+      volunteerNeeded: 30,
+      staffCount: 12,
+      startDate: new Date("2024-01-15"),
+      featured: true,
+      isActive: true,
     },
     {
-      title: "Community Empowerment Network",
-      slug: "community-empowerment-network",
-      description: `Building a global network of empowered communities working together for meaningful change.
+      title: "Clean Water Wells - Kenya",
+      slug: "clean-water-wells-kenya",
+      summary: "Drilling boreholes and building water infrastructure to provide clean drinking water to communities in rural Kenya.",
+      description: `Access to clean water is a fundamental human right. This project drills deep boreholes and builds sustainable water infrastructure in rural Kenyan communities.
 
-This initiative focuses on:
-- Creating local community hubs
-- Facilitating knowledge exchange
-- Building solidarity networks
-- Amplifying community voices
+Our approach includes:
+- Geological surveying to locate sustainable water sources
+- Drilling boreholes with hand pumps and solar-powered pumps
+- Building water storage tanks and distribution systems
+- Training community water committees for maintenance
+- Hygiene and sanitation education programs
 
-Through this network, communities can share resources, strategies, and support to achieve common goals while maintaining their unique identities and sovereignty.`,
-      category: "Community",
+Each well serves an average of 500 people and reduces waterborne diseases by up to 80% in the community.`,
+      category: "CLEAN_WATER",
+      status: "ACTIVE",
+      tags: ["water", "wells", "kenya", "infrastructure"],
+      country: "Kenya",
+      countryCode: "KE",
+      region: "Turkana County",
+      city: "Lodwar",
+      latitude: 3.1122,
+      longitude: 35.5978,
+      organization: "Water for Africa Foundation",
+      organizationType: "NON_PROFIT",
+      websiteUrl: "https://example.org/water-kenya",
+      progress: 60,
+      goalAmount: 8000000,
+      raisedAmount: 4800000,
+      currency: "USD",
+      donorCount: 445,
+      beneficiaryCount: 8500,
+      volunteerCount: 28,
+      volunteerNeeded: 15,
+      staffCount: 8,
+      startDate: new Date("2023-06-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Village Rebuilding - Mozambique",
+      slug: "village-rebuilding-mozambique",
+      summary: "Rebuilding homes and infrastructure in villages devastated by Cyclone Freddy in Mozambique.",
+      description: `After Cyclone Freddy devastated communities in Mozambique, leaving thousands homeless, this project focuses on rebuilding resilient homes and infrastructure.
+
+Our rebuilding efforts include:
+- Constructing cyclone-resistant homes using local materials
+- Rebuilding schools and health clinics
+- Restoring agricultural land and providing seeds
+- Creating sustainable drainage systems
+- Training locals in disaster-resistant construction techniques
+
+We work with local communities to build back better, ensuring structures can withstand future storms.`,
+      category: "DISASTER_RELIEF",
+      status: "ACTIVE",
+      tags: ["disaster-relief", "housing", "mozambique", "cyclone"],
+      country: "Mozambique",
+      countryCode: "MZ",
+      region: "Sofala Province",
+      city: "Beira",
+      latitude: -19.8436,
+      longitude: 34.8389,
+      organization: "ShelterBox International",
+      organizationType: "NGO",
       progress: 45,
-      goalAmount: 75000,
-      raisedAmount: 33750,
-      donorCount: 210,
-      beneficiaryCount: 5000,
+      goalAmount: 25000000,
+      raisedAmount: 11250000,
+      currency: "USD",
+      donorCount: 892,
+      beneficiaryCount: 4500,
       volunteerCount: 120,
-      partnerCount: 25,
+      volunteerNeeded: 50,
+      staffCount: 25,
       startDate: new Date("2024-02-01"),
       featured: false,
+      isActive: true,
     },
     {
-      title: "Diplomatic Training Program",
-      slug: "diplomatic-training-program",
-      description: `An educational program designed to train community leaders in diplomatic engagement and governance participation.
+      title: "Medical Clinic - Rural Nigeria",
+      slug: "medical-clinic-rural-nigeria",
+      summary: "Establishing a fully-equipped medical clinic to serve underserved communities in rural Nigeria.",
+      description: `This project establishes a comprehensive medical clinic serving communities that previously had to travel over 50km for basic healthcare.
 
-This program provides:
-- Understanding of international frameworks
-- Skills for effective advocacy
-- Tools for transparent governance
-- Networks for collaborative action
+The clinic provides:
+- Primary healthcare services
+- Maternal and child health services
+- Vaccination programs
+- Minor surgical procedures
+- Pharmacy services
+- Health education programs
 
-Graduates of this program are equipped to represent their communities in meaningful diplomatic engagements at local, national, and international levels.`,
-      category: "Training",
-      progress: 30,
-      goalAmount: 35000,
-      raisedAmount: 10500,
-      donorCount: 78,
-      beneficiaryCount: 150,
-      volunteerCount: 25,
-      partnerCount: 8,
-      startDate: new Date("2024-03-01"),
+We train local health workers and ensure the clinic can operate sustainably through community support and partnerships.`,
+      category: "MEDICAL",
+      status: "ACTIVE",
+      tags: ["healthcare", "clinic", "nigeria", "medical"],
+      country: "Nigeria",
+      countryCode: "NG",
+      region: "Kaduna State",
+      city: "Zaria",
+      latitude: 11.0855,
+      longitude: 7.7199,
+      organization: "Doctors for Development",
+      organizationType: "NGO",
+      progress: 70,
+      goalAmount: 12000000,
+      raisedAmount: 8400000,
+      currency: "USD",
+      donorCount: 567,
+      beneficiaryCount: 25000,
+      volunteerCount: 15,
+      volunteerNeeded: 10,
+      staffCount: 18,
+      startDate: new Date("2023-09-01"),
       featured: false,
+      isActive: true,
+    },
+    {
+      title: "School Construction - Tanzania",
+      slug: "school-construction-tanzania",
+      summary: "Building primary schools in rural Tanzania to provide education access to children who currently walk hours to attend school.",
+      description: `Education is the foundation for breaking the cycle of poverty. This project builds primary schools in remote Tanzanian villages where children currently walk hours each way to attend school.
+
+Each school includes:
+- Six classrooms with proper ventilation and lighting
+- Administrative block and staff room
+- Library and computer room (solar-powered)
+- Kitchen and dining hall
+- Separate latrines for boys and girls
+- Rainwater harvesting system
+- Sports field
+
+We also provide teacher training and educational materials to ensure quality education.`,
+      category: "EDUCATION",
+      status: "ACTIVE",
+      tags: ["education", "school", "tanzania", "children"],
+      country: "Tanzania",
+      countryCode: "TZ",
+      region: "Dodoma Region",
+      city: "Dodoma",
+      latitude: -6.1630,
+      longitude: 35.7516,
+      organization: "Education Without Borders",
+      organizationType: "NON_PROFIT",
+      progress: 55,
+      goalAmount: 18000000,
+      raisedAmount: 9900000,
+      currency: "USD",
+      donorCount: 423,
+      beneficiaryCount: 800,
+      volunteerCount: 35,
+      volunteerNeeded: 20,
+      staffCount: 10,
+      startDate: new Date("2024-01-01"),
+      featured: false,
+      isActive: true,
+    },
+    // ASIA
+    {
+      title: "Refugee Food Program - Bangladesh",
+      slug: "refugee-food-bangladesh",
+      summary: "Providing nutritious meals to Rohingya refugee families in the world's largest refugee camp.",
+      description: `The Rohingya refugee crisis has created the world's largest refugee camp in Cox's Bazar, Bangladesh. This program provides essential food assistance to families who have fled persecution.
+
+Our program includes:
+- Daily meal distribution to 5,000 families
+- Nutritional supplements for children and pregnant women
+- Community kitchen facilities
+- Sustainable vegetable gardens within the camp
+- Vocational training in food production
+
+We work closely with local partners to ensure culturally appropriate meals and sustainable operations.`,
+      category: "FOOD_AID",
+      status: "ACTIVE",
+      tags: ["food", "refugees", "bangladesh", "rohingya"],
+      country: "Bangladesh",
+      countryCode: "BD",
+      region: "Cox's Bazar District",
+      city: "Cox's Bazar",
+      latitude: 21.4272,
+      longitude: 92.0059,
+      organization: "World Food Aid",
+      organizationType: "NGO",
+      progress: 80,
+      goalAmount: 5000000,
+      raisedAmount: 4000000,
+      currency: "USD",
+      donorCount: 2341,
+      beneficiaryCount: 25000,
+      volunteerCount: 200,
+      volunteerNeeded: 100,
+      staffCount: 45,
+      startDate: new Date("2022-01-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Earthquake Recovery - Nepal",
+      slug: "earthquake-recovery-nepal",
+      summary: "Rebuilding homes and schools destroyed by earthquakes in remote Nepalese mountain villages.",
+      description: `Following devastating earthquakes, many remote villages in Nepal lost their homes and schools. This project focuses on rebuilding using earthquake-resistant techniques.
+
+Our recovery efforts include:
+- Building earthquake-resistant homes for 200 families
+- Reconstructing 3 village schools
+- Training local masons in seismic-resistant construction
+- Restoring agricultural terraces and irrigation
+- Establishing emergency supply caches
+
+The remote locations require innovative solutions including helicopter transport for materials.`,
+      category: "DISASTER_RELIEF",
+      status: "ACTIVE",
+      tags: ["earthquake", "recovery", "nepal", "housing"],
+      country: "Nepal",
+      countryCode: "NP",
+      region: "Gorkha District",
+      city: "Barpak",
+      latitude: 28.2000,
+      longitude: 84.6167,
+      organization: "Himalayan Relief Foundation",
+      organizationType: "NGO",
+      progress: 50,
+      goalAmount: 30000000,
+      raisedAmount: 15000000,
+      currency: "USD",
+      donorCount: 1567,
+      beneficiaryCount: 1200,
+      volunteerCount: 85,
+      volunteerNeeded: 40,
+      staffCount: 20,
+      startDate: new Date("2023-04-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Floating Schools - Cambodia",
+      slug: "floating-schools-cambodia",
+      summary: "Providing education to children in floating villages on Tonle Sap Lake through boat-based schools.",
+      description: `On Cambodia's Tonle Sap Lake, entire communities live in floating villages with no access to education. Our floating schools bring education directly to these children.
+
+The program features:
+- Solar-powered floating classroom boats
+- Mobile libraries visiting different villages
+- Trained teachers from local communities
+- Nutrition programs for students
+- Adult literacy classes in evenings
+
+Each boat serves 3-4 villages on a rotating schedule, reaching children who would otherwise have no access to education.`,
+      category: "EDUCATION",
+      status: "ACTIVE",
+      tags: ["education", "floating-schools", "cambodia", "tonle-sap"],
+      country: "Cambodia",
+      countryCode: "KH",
+      region: "Siem Reap Province",
+      city: "Tonle Sap",
+      latitude: 13.0000,
+      longitude: 104.0000,
+      organization: "Floating Education Initiative",
+      organizationType: "NGO",
+      progress: 65,
+      goalAmount: 6000000,
+      raisedAmount: 3900000,
+      currency: "USD",
+      donorCount: 312,
+      beneficiaryCount: 1500,
+      volunteerCount: 25,
+      volunteerNeeded: 15,
+      staffCount: 12,
+      startDate: new Date("2023-08-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Micro-Hydro Power - Sri Lanka",
+      slug: "micro-hydro-sri-lanka",
+      summary: "Installing micro-hydroelectric systems in remote Sri Lankan villages to provide clean, reliable electricity.",
+      description: `Using the natural power of mountain streams, we install micro-hydro systems that provide 24/7 electricity to remote villages not connected to the national grid.
+
+Each installation provides:
+- Clean electricity for 50-100 households
+- Power for small businesses and cottage industries
+- Evening lighting for schools and community centers
+- Reduced dependency on kerosene and diesel
+- Zero carbon emissions
+
+Local technicians are trained to maintain the systems, creating skilled jobs and ensuring long-term sustainability.`,
+      category: "SOLAR_ENERGY",
+      status: "ACTIVE",
+      tags: ["renewable-energy", "hydro", "sri-lanka", "electricity"],
+      country: "Sri Lanka",
+      countryCode: "LK",
+      region: "Central Province",
+      city: "Nuwara Eliya",
+      latitude: 6.9497,
+      longitude: 80.7891,
+      organization: "Renewable Energy for All",
+      organizationType: "NON_PROFIT",
+      progress: 40,
+      goalAmount: 10000000,
+      raisedAmount: 4000000,
+      currency: "USD",
+      donorCount: 278,
+      beneficiaryCount: 3000,
+      volunteerCount: 18,
+      volunteerNeeded: 12,
+      staffCount: 8,
+      startDate: new Date("2024-02-15"),
+      featured: false,
+      isActive: true,
+    },
+    // AMERICAS
+    {
+      title: "Rainwater Harvesting - Mexico",
+      slug: "rainwater-harvesting-mexico",
+      summary: "Building rainwater collection systems in drought-prone communities in central Mexico.",
+      description: `In regions facing severe drought, we help communities build rainwater harvesting systems that provide water throughout the dry season.
+
+Each system includes:
+- Roof collection systems on homes and community buildings
+- First-flush diverters for water quality
+- Ferrocement storage tanks (10,000-50,000 liters)
+- Filtration and purification systems
+- Gravity-fed distribution to households
+
+The systems are built by local community members, creating jobs and ensuring ownership.`,
+      category: "CLEAN_WATER",
+      status: "ACTIVE",
+      tags: ["water", "rainwater", "mexico", "drought"],
+      country: "Mexico",
+      countryCode: "MX",
+      region: "Guanajuato",
+      city: "San Miguel de Allende",
+      latitude: 20.9144,
+      longitude: -100.7442,
+      organization: "Water Harvesting International",
+      organizationType: "NGO",
+      progress: 55,
+      goalAmount: 7500000,
+      raisedAmount: 4125000,
+      currency: "USD",
+      donorCount: 389,
+      beneficiaryCount: 4500,
+      volunteerCount: 42,
+      volunteerNeeded: 20,
+      staffCount: 10,
+      startDate: new Date("2023-11-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Community Health Workers - Guatemala",
+      slug: "community-health-guatemala",
+      summary: "Training and equipping local health workers to provide basic healthcare in remote Mayan communities.",
+      description: `In remote highland communities where healthcare facilities are days away, we train and equip local health workers to provide essential care.
+
+The program provides:
+- 6-month training program for community health workers
+- Medical kits with essential supplies and medications
+- Mobile phones for telemedicine consultations
+- Regular supervision and continuing education
+- Emergency evacuation protocols
+
+Each trained health worker serves approximately 500 people, providing basic care, health education, and referrals.`,
+      category: "MEDICAL",
+      status: "ACTIVE",
+      tags: ["healthcare", "training", "guatemala", "mayan"],
+      country: "Guatemala",
+      countryCode: "GT",
+      region: "Quiché Department",
+      city: "Santa Cruz del Quiché",
+      latitude: 15.0289,
+      longitude: -91.1486,
+      organization: "Maya Health Alliance",
+      organizationType: "NGO",
+      progress: 75,
+      goalAmount: 5000000,
+      raisedAmount: 3750000,
+      currency: "USD",
+      donorCount: 445,
+      beneficiaryCount: 12000,
+      volunteerCount: 30,
+      volunteerNeeded: 15,
+      staffCount: 15,
+      startDate: new Date("2023-05-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Hurricane Recovery - Puerto Rico",
+      slug: "hurricane-recovery-puerto-rico",
+      summary: "Rebuilding resilient infrastructure in Puerto Rican communities affected by Hurricane Maria.",
+      description: `Years after Hurricane Maria, many Puerto Rican communities are still recovering. This project focuses on building back stronger and more resilient.
+
+Our efforts include:
+- Solar panel installations for community resilience
+- Rainwater collection and filtration systems
+- Strengthening community centers as emergency shelters
+- Micro-grid installations for critical facilities
+- Training community emergency response teams
+
+The goal is to ensure communities can weather future storms with minimal disruption.`,
+      category: "DISASTER_RELIEF",
+      status: "ACTIVE",
+      tags: ["hurricane", "recovery", "puerto-rico", "resilience"],
+      country: "Puerto Rico",
+      countryCode: "PR",
+      region: "Central Mountains",
+      city: "Aibonito",
+      latitude: 18.1408,
+      longitude: -66.2658,
+      organization: "Resilient Caribbean Initiative",
+      organizationType: "NON_PROFIT",
+      progress: 60,
+      goalAmount: 20000000,
+      raisedAmount: 12000000,
+      currency: "USD",
+      donorCount: 1234,
+      beneficiaryCount: 8000,
+      volunteerCount: 150,
+      volunteerNeeded: 50,
+      staffCount: 22,
+      startDate: new Date("2023-01-01"),
+      featured: false,
+      isActive: true,
+    },
+    // MIDDLE EAST
+    {
+      title: "Mobile Medical Clinic - Syria",
+      slug: "mobile-clinic-syria",
+      summary: "Operating mobile medical clinics to provide healthcare in conflict-affected areas of Syria.",
+      description: `In areas of Syria where healthcare infrastructure has been destroyed, our mobile clinics bring essential medical care directly to displaced populations.
+
+The mobile clinics provide:
+- Primary healthcare consultations
+- Chronic disease management
+- Maternal and child health services
+- Mental health support
+- Medication distribution
+- Emergency referrals
+
+Each clinic serves multiple locations on a rotating schedule, reaching populations with no other access to healthcare.`,
+      category: "MEDICAL",
+      status: "ACTIVE",
+      tags: ["healthcare", "conflict", "syria", "mobile-clinic"],
+      country: "Syria",
+      countryCode: "SY",
+      region: "Northwest Syria",
+      city: "Idlib",
+      latitude: 35.9310,
+      longitude: 36.6425,
+      organization: "Doctors Without Borders",
+      organizationType: "NGO",
+      progress: 85,
+      goalAmount: 35000000,
+      raisedAmount: 29750000,
+      currency: "USD",
+      donorCount: 4567,
+      beneficiaryCount: 75000,
+      volunteerCount: 80,
+      volunteerNeeded: 40,
+      staffCount: 65,
+      startDate: new Date("2022-01-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Water for Gaza",
+      slug: "water-gaza",
+      summary: "Providing emergency water access and sanitation facilities for families affected by the ongoing crisis.",
+      description: `The humanitarian crisis in Gaza has severely damaged water infrastructure. This project provides emergency water access and sanitation for affected families.
+
+Our response includes:
+- Water trucking to displaced families
+- Portable water filtration units
+- Emergency latrine construction
+- Water storage tank installation
+- Hygiene kit distribution
+
+Every day of operation provides clean water to thousands of people in desperate need.`,
+      category: "CLEAN_WATER",
+      status: "ACTIVE",
+      tags: ["water", "emergency", "gaza", "humanitarian"],
+      country: "Palestine",
+      countryCode: "PS",
+      region: "Gaza Strip",
+      city: "Gaza City",
+      latitude: 31.3891,
+      longitude: 34.3522,
+      organization: "UNICEF",
+      organizationType: "UN_AGENCY",
+      progress: 70,
+      goalAmount: 50000000,
+      raisedAmount: 35000000,
+      currency: "USD",
+      donorCount: 8901,
+      beneficiaryCount: 150000,
+      volunteerCount: 120,
+      volunteerNeeded: 80,
+      staffCount: 45,
+      startDate: new Date("2023-10-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Refugee Education - Lebanon",
+      slug: "refugee-education-lebanon",
+      summary: "Providing education for Syrian refugee children in informal settlements across Lebanon.",
+      description: `Syrian refugee children in Lebanon often have no access to formal education. Our program creates learning opportunities in informal settlements.
+
+The program includes:
+- Tent-based classrooms in settlements
+- Trained teachers from refugee communities
+- Accelerated learning programs
+- Psychosocial support services
+- Vocational training for adolescents
+- Integration support for Lebanese schools
+
+Education provides hope and normalcy for children who have experienced trauma and displacement.`,
+      category: "EDUCATION",
+      status: "ACTIVE",
+      tags: ["education", "refugees", "lebanon", "syria"],
+      country: "Lebanon",
+      countryCode: "LB",
+      region: "Beqaa Valley",
+      city: "Zahle",
+      latitude: 33.8462,
+      longitude: 35.9019,
+      organization: "Education Cannot Wait",
+      organizationType: "UN_AGENCY",
+      progress: 55,
+      goalAmount: 12000000,
+      raisedAmount: 6600000,
+      currency: "USD",
+      donorCount: 678,
+      beneficiaryCount: 5500,
+      volunteerCount: 65,
+      volunteerNeeded: 35,
+      staffCount: 28,
+      startDate: new Date("2023-03-01"),
+      featured: false,
+      isActive: true,
+    },
+    // EUROPE
+    {
+      title: "Ukraine Shelter Program",
+      slug: "ukraine-shelter-program",
+      summary: "Providing temporary housing and shelter repairs for families displaced by the conflict in Ukraine.",
+      description: `The ongoing conflict in Ukraine has displaced millions. This program provides shelter solutions for families who have lost their homes.
+
+Our shelter response includes:
+- Emergency shelter kits for home repairs
+- Temporary housing units for displaced families
+- Winterization of damaged homes
+- Collective center improvements
+- Rental assistance programs
+- Support for host families
+
+We work to ensure families have safe, dignified shelter through the seasons.`,
+      category: "SHELTER",
+      status: "ACTIVE",
+      tags: ["shelter", "ukraine", "conflict", "housing"],
+      country: "Ukraine",
+      countryCode: "UA",
+      region: "Eastern Ukraine",
+      city: "Kharkiv",
+      latitude: 49.9935,
+      longitude: 36.2304,
+      organization: "Habitat for Humanity",
+      organizationType: "NGO",
+      progress: 65,
+      goalAmount: 25000000,
+      raisedAmount: 16250000,
+      currency: "USD",
+      donorCount: 3456,
+      beneficiaryCount: 12000,
+      volunteerCount: 180,
+      volunteerNeeded: 60,
+      staffCount: 35,
+      startDate: new Date("2022-03-01"),
+      featured: false,
+      isActive: true,
+    },
+    // OCEANIA
+    {
+      title: "Cyclone Resilience - Vanuatu",
+      slug: "cyclone-resilience-vanuatu",
+      summary: "Building cyclone-resistant infrastructure and emergency preparedness in Vanuatu communities.",
+      description: `Vanuatu faces increasing cyclone intensity due to climate change. This project helps communities build resilience against future storms.
+
+Our resilience program includes:
+- Training in cyclone-resistant construction
+- Strengthening community buildings as shelters
+- Early warning system installation
+- Emergency supply pre-positioning
+- Mangrove restoration for coastal protection
+- Climate-adaptive agriculture training
+
+Communities are empowered to protect themselves against increasingly severe weather events.`,
+      category: "DISASTER_RELIEF",
+      status: "ACTIVE",
+      tags: ["cyclone", "resilience", "vanuatu", "climate"],
+      country: "Vanuatu",
+      countryCode: "VU",
+      region: "Tafea Province",
+      city: "Port Vila",
+      latitude: -17.7333,
+      longitude: 168.3273,
+      organization: "Pacific Resilience Network",
+      organizationType: "NGO",
+      progress: 45,
+      goalAmount: 8000000,
+      raisedAmount: 3600000,
+      currency: "USD",
+      donorCount: 234,
+      beneficiaryCount: 6000,
+      volunteerCount: 55,
+      volunteerNeeded: 25,
+      staffCount: 12,
+      startDate: new Date("2023-07-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Solar Freezers - Pacific Islands",
+      slug: "solar-freezers-pacific",
+      summary: "Installing solar-powered freezers in remote Pacific island communities for food preservation and income generation.",
+      description: `Remote Pacific island communities often lack reliable electricity for food preservation. Solar freezers transform food security and create economic opportunities.
+
+Each installation provides:
+- Solar-powered freezer units
+- Cold storage for fish and produce
+- Ice making capability for fish preservation
+- Small business opportunities for women
+- Reduced food waste
+- Income generation through ice sales
+
+The freezers are maintained by trained local technicians, ensuring long-term sustainability.`,
+      category: "SOLAR_ENERGY",
+      status: "ACTIVE",
+      tags: ["solar", "food-security", "pacific", "islands"],
+      country: "Fiji",
+      countryCode: "FJ",
+      region: "Northern Division",
+      city: "Labasa",
+      latitude: -16.4333,
+      longitude: 179.3667,
+      organization: "Pacific Solar Initiative",
+      organizationType: "NON_PROFIT",
+      progress: 50,
+      goalAmount: 4000000,
+      raisedAmount: 2000000,
+      currency: "USD",
+      donorCount: 189,
+      beneficiaryCount: 2500,
+      volunteerCount: 22,
+      volunteerNeeded: 15,
+      staffCount: 6,
+      startDate: new Date("2024-01-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Indigenous Language Schools - Australia",
+      slug: "indigenous-language-australia",
+      summary: "Supporting Aboriginal communities to establish language schools and cultural education programs.",
+      description: `This initiative supports Aboriginal communities in preserving and revitalizing their traditional languages through community-led education programs.
+
+The program supports:
+- Language documentation and recording
+- Community language schools
+- Elder-youth mentorship programs
+- Digital language resources
+- Teacher training for community members
+- Cultural immersion camps
+
+Language is central to cultural identity and community wellbeing. This program empowers communities to pass on their heritage.`,
+      category: "EDUCATION",
+      status: "ACTIVE",
+      tags: ["language", "indigenous", "australia", "culture"],
+      country: "Australia",
+      countryCode: "AU",
+      region: "Northern Territory",
+      city: "Alice Springs",
+      latitude: -23.6980,
+      longitude: 133.8807,
+      organization: "First Languages Australia",
+      organizationType: "COMMUNITY",
+      progress: 60,
+      goalAmount: 3500000,
+      raisedAmount: 2100000,
+      currency: "USD",
+      donorCount: 456,
+      beneficiaryCount: 2000,
+      volunteerCount: 35,
+      volunteerNeeded: 20,
+      staffCount: 8,
+      startDate: new Date("2023-06-01"),
+      featured: false,
+      isActive: true,
+    },
+    {
+      title: "Food Security - Papua New Guinea",
+      slug: "food-security-papua-new-guinea",
+      summary: "Establishing sustainable farming projects to address food insecurity in remote PNG highlands.",
+      description: `Food insecurity affects many communities in Papua New Guinea's remote highlands. This project establishes sustainable farming initiatives.
+
+Our approach includes:
+- Training in sustainable agriculture techniques
+- Distribution of climate-resilient seed varieties
+- Establishment of community seed banks
+- Small livestock programs (chickens, pigs)
+- Nutrition education programs
+- Market access support
+
+The goal is to ensure families have reliable, nutritious food sources year-round.`,
+      category: "FOOD_AID",
+      status: "ACTIVE",
+      tags: ["food-security", "farming", "papua-new-guinea", "agriculture"],
+      country: "Papua New Guinea",
+      countryCode: "PG",
+      region: "Eastern Highlands Province",
+      city: "Goroka",
+      latitude: -6.0833,
+      longitude: 145.3833,
+      organization: "PNG Agricultural Development",
+      organizationType: "NGO",
+      progress: 40,
+      goalAmount: 5500000,
+      raisedAmount: 2200000,
+      currency: "USD",
+      donorCount: 267,
+      beneficiaryCount: 4500,
+      volunteerCount: 38,
+      volunteerNeeded: 25,
+      staffCount: 10,
+      startDate: new Date("2024-02-01"),
+      featured: false,
+      isActive: true,
     },
   ];
 

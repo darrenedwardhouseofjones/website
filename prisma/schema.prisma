@@ -145,29 +145,96 @@ model Resource {
   @@index([featured])
 }
 
+// ============================================
+// PROJECT CATEGORY ENUM
+// ============================================
+enum ProjectCategory {
+  FOOD_AID        // Food distribution, farming support
+  MEDICAL         // Healthcare, medical aid
+  EDUCATION       // Schools, training programs
+  SHELTER         // Housing, refugee support
+  CLEAN_WATER     // Water access projects
+  SOLAR_ENERGY    // Solar power, off-grid solutions
+  HUMANITARIAN    // General humanitarian aid
+  DEVELOPMENT     // Community development
+  DISASTER_RELIEF // Emergency disaster response
+  INFRASTRUCTURE  // Roads, bridges, utilities
+}
+
+// ============================================
+// PROJECT STATUS ENUM
+// ============================================
+enum ProjectStatus {
+  PLANNING    // In planning phase
+  ACTIVE      // Currently operating
+  PAUSED      // Temporarily paused
+  COMPLETED   // Successfully completed
+  CANCELLED   // Cancelled
+}
+
+// ============================================
+// PROJECTS
+// ============================================
 model Project {
-  id               String    @id @default(cuid())
+  id               String          @id @default(cuid())
   title            String
-  slug             String    @unique
-  description      String    @db.Text
+  slug             String          @unique
+  summary          String          @db.Text
+  description      String          @db.Text
   coverImage       String?
-  category         String
-  progress         Int       @default(0)
-  goalAmount       Int       @default(0)
-  raisedAmount     Int       @default(0)
-  donorCount       Int       @default(0)
-  beneficiaryCount Int       @default(0)
-  volunteerCount   Int       @default(0)
-  partnerCount     Int       @default(0)
-  startDate        DateTime? @map("start_date")
-  endDate          DateTime? @map("end_date")
-  featured         Boolean   @default(false)
-  createdAt        DateTime  @default(now())
-  updatedAt        DateTime  @updatedAt
+
+  // Categorization
+  category         ProjectCategory @default(HUMANITARIAN)
+  status           ProjectStatus   @default(ACTIVE)
+  tags             String[]
+
+  // Location
+  country          String          // e.g., "Democratic Republic of Congo"
+  countryCode      String?         // e.g., "CD"
+  region           String?         // e.g., "Katanga Province"
+  city             String?         // e.g., "Lubumbashi"
+  latitude         Float?
+  longitude        Float?
+
+  // Organization
+  organization     String?         // Organization name
+  organizationType String?         // NGO, Non-profit, Government, etc.
+  websiteUrl       String?
+  donateUrl        String?
+
+  // Impact Metrics
+  progress         Int             @default(0)    // Percentage complete
+  goalAmount       Int             @default(0)    // Funding goal in cents
+  raisedAmount     Int             @default(0)    // Amount raised in cents
+  currency         String          @default("USD")
+  donorCount       Int             @default(0)
+  beneficiaryCount Int             @default(0)    // People helped
+  volunteerCount   Int             @default(0)
+  volunteerNeeded  Int             @default(0)
+  staffCount       Int             @default(0)
+
+  // Timeline
+  startDate        DateTime?       @map("start_date")
+  endDate          DateTime?       @map("end_date")
+
+  // Display
+  featured         Boolean         @default(false)
+  sortOrder        Int             @default(0)
+  isActive         Boolean         @default(true)
+
+  // Stats
+  viewCount        Int             @default(0)
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
 
   @@index([slug])
   @@index([category])
+  @@index([status])
   @@index([featured])
+  @@index([country])
+  @@index([isActive])
+  @@map("projects")
 }
 
 model SiteStats {

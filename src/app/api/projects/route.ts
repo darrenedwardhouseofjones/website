@@ -1,0 +1,59 @@
+import { prisma } from "@/lib/prisma";
+import { unstable_cache } from "next/cache";
+
+const PROJECTS_PER_PAGE = 12;
+
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const page = parseInt(searchParams.get("page") || "1");
+    const limit = parseInt(searchParams.get("limit") || String(PROJECTS_PER_PAGE));
+    const category = searchParams.get("category");
+    const country = searchParams.get("country");
+    const featured = searchParams.get("featured");
+
+    const skip = (page - 1) * limit;
+
+    const where = {
+      isActive: true,
+      status: "ACTIVE",
+      ...(category && { category: category as any }),
+      ...(country && { country: { contains: country, mode: "insensitive" as const } }),
+      ...(featured === "true" && { featured: true }),
+    };
+
+    const [projects, total] = await Promise.all([
+      prisma.project.findMany({
+        where,
+        orderBy: [
+          { featured: "desc" },
+          { sortOrder: "asc" },
+          { createdAt: "desc" },
+        ],
+        skip,
+        take: limit,
+      }),
+      prisma.project.count({ where }),
+    ]);
+
+    // Transform amounts from cents to dollars for display
+    const transformedProjects = projects.map((project) => ({
+      ...project,
+      goalAmountDisplay: (project.goalAmount / 100).toFixed(0),
+      raisedAmountDisplay: (project.raisedAmount / 100).toFixed(0),
+    }));
+
+    return Response.json({
+      projects: transformedProjects,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error("Failed to fetch projects:", error);
+    return Response.json({ error: "Failed to fetch projects" }, { status: 500 });
+  }
+}
