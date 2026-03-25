@@ -1475,125 +1475,7 @@ This guide includes templates for transparency advocacy campaigns.`,
     console.log(`Created blog post: ${post.title}`);
   }
 
-  // Seed Resources
-  const resources = [
-    {
-      title: "Foundational Ordinances Document",
-      slug: "foundational-ordinances-document",
-      description: "The core document establishing the legal framework and principles of New World Alliances.",
-      content: `# Foundational Ordinances
-
-This document outlines the foundational principles and legal framework that guides New World Alliances in its mission to ensure emerging global structures remain accountable to the people they serve.
-
-## Core Principles
-
-### Principle 1: Sovereignty of Nations
-Every nation maintains its inherent right to self-governance and territorial integrity.
-
-### Principle 2: Accountability
-All global governance structures must remain accountable to the people they claim to serve.
-
-### Principle 3: Transparency
-Decisions affecting humanity must be made through transparent processes.
-
-### Principle 4: Unity Without Uniformity
-Global cooperation should enhance, not diminish, the diversity of nations and peoples.
-
-## Implementation Framework
-
-This ordinance provides the foundation for:
-- Community empowerment initiatives
-- Diplomatic engagement protocols
-- Resource distribution guidelines
-- Accountability mechanisms`,
-      category: "Ordinances",
-      tags: ["foundational", "ordinances", "legal", "principles"],
-      featured: false,
-      downloadCount: 450,
-    },
-    {
-      title: "Community Engagement Toolkit",
-      slug: "community-engagement-toolkit",
-      description: "Practical resources for building and engaging community networks.",
-      content: `# Community Engagement Toolkit
-
-A comprehensive guide for building strong, engaged communities around shared values and goals.
-
-## Getting Started
-
-### 1. Identify Your Community
-- Define shared values and interests
-- Map existing networks and relationships
-- Identify potential allies and partners
-
-### 2. Build Your Foundation
-- Establish clear communication channels
-- Create shared spaces for dialogue
-- Develop governance structures
-
-### 3. Grow Your Network
-- Host community events
-- Create educational content
-- Facilitate meaningful connections
-
-## Tools and Templates
-
-This toolkit includes templates for:
-- Community meeting agendas
-- Outreach communications
-- Survey and feedback forms
-- Partnership proposals`,
-      category: "Toolkits",
-      tags: ["community", "toolkit", "engagement", "resources"],
-      featured: false,
-      downloadCount: 280,
-    },
-    {
-      title: "Diplomatic Framework Guide",
-      slug: "diplomatic-framework-guide",
-      description: "Understanding the diplomatic architecture proposed by New World Alliances.",
-      content: `# Diplomatic Framework Guide
-
-An in-depth guide to understanding and implementing the diplomatic architecture proposed by New World Alliances.
-
-## Framework Overview
-
-Our diplomatic framework is built on four pillars:
-
-### Pillar 1: Sovereignty & Lawful Governance
-Clarifying and reclaiming lawful jurisdiction through existing constitutions and international law.
-
-### Pillar 2: Diplomatic Architecture
-Translating abstract patterns of global governance into grounded, actionable models.
-
-### Pillar 3: Community Empowerment
-Ensuring unity does not mean uniformity, and diplomacy serves liberation not control.
-
-### Pillar 4: Global Cooperation
-Building alliances across nations while protecting inherent sovereignty.
-
-## Implementation Steps
-
-1. Study existing frameworks
-2. Identify alignment opportunities
-3. Build local coalitions
-4. Connect to global networks
-5. Advocate for change`,
-      category: "Guides",
-      tags: ["diplomacy", "framework", "guide", "architecture"],
-      featured: false,
-      downloadCount: 195,
-    },
-  ];
-
-  for (const resource of resources) {
-    await prisma.resource.upsert({
-      where: { slug: resource.slug },
-      update: resource,
-      create: resource,
-    });
-    console.log(`Created resource: ${resource.title}`);
-  }
+  // Note: Resources will be seeded after categories are created
 
   // Seed Humanitarian Projects
   const projects = [
@@ -2391,7 +2273,6 @@ The goal is to ensure families have reliable, nutritious food sources year-round
   console.log(`- Site Stats: 1 record`);
   console.log(`- Site Settings: 1 record`);
   console.log(`- Blog Posts: ${blogPostsData.length} records`);
-  console.log(`- Resources: ${resources.length} records`);
   console.log(`- Projects: ${projects.length} records`);
 
   // Seed Resource Categories
@@ -2444,7 +2325,99 @@ The goal is to ensure families have reliable, nutritious food sources year-round
   console.log(`- Resource Categories: ${resourceCategories.length} records`);
   console.log(`- Resource Tags: ${resourceTags.length} records`);
 
-  // Seed Roles
+  // Seed Resources
+  console.log("\nSeeding resources...");
+  const resourceCategoryMap = new Map<string, string>();
+  for (const cat of resourceCategories) {
+    const found = await prisma.resourceCategory.findUnique({ where: { slug: cat.slug } });
+    if (found) resourceCategoryMap.set(cat.name, found.id);
+  }
+
+  const resources = [
+    {
+      title: "Foundational Ordinances Document",
+      slug: "foundational-ordinances-document",
+      description: "The core document establishing the legal framework and principles of New World Alliances.",
+      content: `# Foundational Ordinances
+
+This document outlines the foundational principles and legal framework that guides New World Alliances in its mission to ensure emerging global structures remain accountable to the people they serve.
+
+## Core Principles
+
+### Principle 1: Sovereignty of Nations
+Every nation maintains its inherent right to self-governance and territorial integrity.
+
+### Principle 2: Accountability
+All global governance structures must remain accountable to the people they claim to serve.
+
+### Principle 3: Transparency
+Decisions affecting humanity must be made through transparent processes.
+
+### Principle 4: Unity Without Uniformity
+Global cooperation should enhance, not diminish, the diversity of nations and peoples.`,
+      categoryId: resourceCategoryMap.get("Ordinances"),
+      type: "ARTICLE" as const,
+      featured: true,
+    },
+    {
+      title: "Community Engagement Toolkit",
+      slug: "community-engagement-toolkit",
+      description: "Practical resources for building and engaging community networks.",
+      content: `# Community Engagement Toolkit
+
+A comprehensive guide for building strong, engaged communities around shared values and goals.
+
+## Getting Started
+
+### 1. Identify Your Community
+- Define shared values and interests
+- Map existing networks and relationships
+- Identify potential allies and partners
+
+### 2. Build Your Foundation
+- Establish clear communication channels
+- Create shared spaces for dialogue
+- Develop governance structures`,
+      categoryId: resourceCategoryMap.get("Help & Support"),
+      type: "ARTICLE" as const,
+      featured: false,
+    },
+    {
+      title: "Diplomatic Framework Guide",
+      slug: "diplomatic-framework-guide",
+      description: "Understanding the diplomatic architecture proposed by New World Alliances.",
+      content: `# Diplomatic Framework Guide
+
+An in-depth guide to understanding and implementing the diplomatic architecture proposed by New World Alliances.
+
+## Framework Overview
+
+Our diplomatic framework is built on four pillars:
+
+### Pillar 1: Sovereignty & Lawful Governance
+Clarifying and reclaiming lawful jurisdiction through existing constitutions and international law.
+
+### Pillar 2: Diplomatic Architecture
+Translating abstract patterns of global governance into grounded, actionable models.`,
+      categoryId: resourceCategoryMap.get("UN Relationship"),
+      type: "ARTICLE" as const,
+      featured: false,
+    },
+  ];
+
+  for (const resource of resources) {
+    if (resource.categoryId) {
+      await prisma.resource.upsert({
+        where: { slug: resource.slug },
+        update: resource,
+        create: resource,
+      });
+      console.log(`Created resource: ${resource.title}`);
+    }
+  }
+
+  console.log(`- Resources: ${resources.length} records`);
+
   console.log("\nSeeding roles and permissions...");
   const roles = [
     { name: "Super Admin", slug: "super-admin", description: "Full system access", isSystem: true, priority: 100 },
