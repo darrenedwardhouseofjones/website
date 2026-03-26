@@ -9,6 +9,7 @@ import {
   BanknotesIcon,
   HeartIcon,
 } from "@heroicons/react/24/outline";
+import StripePaymentForm from "@/components/payments/StripePaymentForm";
 
 interface DonateModalProps {
   isOpen: boolean;
@@ -20,7 +21,9 @@ interface DonateModalProps {
 
 interface PaymentSettings {
   stripeEnabled: boolean;
+  stripePublishableKey: string | null;
   paypalEnabled: boolean;
+  paypalClientId: string | null;
   bankTransferEnabled: boolean;
   bankCountry: string;
   bankName: string | null;
@@ -496,20 +499,23 @@ export default function DonateModal({
               {step === 3 && (
                 <>
                   {paymentMethod === "STRIPE" && paymentData.clientSecret && (
-                    <div className="text-center">
-                      <p className="text-gray-600 mb-4">
-                        Redirecting to secure payment...
-                      </p>
-                      <p className="text-sm text-gray-500">
-                        Reference: {donationRef}
-                      </p>
-                      {/* Stripe Elements would be rendered here */}
-                      <div className="mt-4 p-4 bg-gray-50 rounded-lg">
-                        <p className="text-sm text-gray-500">
-                          Payment integration requires Stripe Elements setup.
-                          Client Secret: {paymentData.clientSecret as string}
+                    <div>
+                      <div className="mb-4 p-3 bg-[#14B8A7]/5 rounded-lg">
+                        <p className="text-sm text-gray-600">
+                          Donation Reference: <span className="font-semibold">{donationRef}</span>
                         </p>
                       </div>
+                      <StripePaymentForm
+                        clientSecret={paymentData.clientSecret as string}
+                        publishableKey={settings.stripePublishableKey || ""}
+                        amount={amount}
+                        currency={settings?.defaultCurrency || "USD"}
+                        onSuccess={() => {
+                          resetModal();
+                          onClose();
+                        }}
+                        onCancel={() => setStep(2)}
+                      />
                     </div>
                   )}
 

@@ -1242,3 +1242,212 @@ model HardshipApplication {
   @@index([createdAt])
   @@map("hardship_applications")
 }
+
+// ============================================
+// GLOBE MARKER TYPE ENUM
+// ============================================
+enum MarkerType {
+  CRISIS    // Problems/issues needing attention
+  PROJECT   // Organizations/initiatives helping
+}
+
+// ============================================
+// GLOBE MARKER CATEGORY ENUM
+// ============================================
+enum MarkerCategory {
+  // Crisis Categories
+  CONFLICT        // War, armed conflict
+  FAMINE          // Food insecurity, hunger
+  DISASTER        // Natural disasters
+  DISPLACEMENT    // Refugees, IDPs
+  HEALTH          // Disease outbreaks, healthcare
+  CLIMATE         // Climate-related crises
+  HUMAN_RIGHTS    // Human rights violations
+  POVERTY         // Extreme poverty
+
+  // Project Categories
+  FOOD_AID        // Food distribution, farming support
+  MEDICAL         // Healthcare, medical aid
+  EDUCATION       // Schools, training programs
+  SHELTER         // Housing, refugee support
+  CLEAN_WATER     // Water access projects
+  HUMANITARIAN    // General humanitarian aid
+  DEVELOPMENT     // Community development
+  ADVOCACY        // Human rights, policy work
+}
+
+// ============================================
+// GLOBE MARKER SEVERITY ENUM
+// ============================================
+enum MarkerSeverity {
+  CRITICAL  // Immediate life-threatening / Major impact
+  HIGH      // Severe impact
+  MEDIUM    // Moderate impact
+  LOW       // Ongoing concern
+}
+
+// ============================================
+// GLOBE MARKER STATUS ENUM
+// ============================================
+enum MarkerStatus {
+  ACTIVE      // Currently happening / Operating
+  ESCALATING  // Getting worse
+  IMPROVING   // Situation improving
+  COMPLETED   // Project completed
+  PAUSED      // Temporarily paused
+  RESOLVED    // No longer active
+  ARCHIVED    // Historical record
+}
+
+// ============================================
+// ORGANIZATION TYPE ENUM
+// ============================================
+enum OrganizationType {
+  NGO           // Non-governmental organization
+  NON_PROFIT    // Non-profit organization
+  GOVERNMENT    // Government agency
+  UN_AGENCY     // UN agency (UNICEF, WHO, etc.)
+  FAITH_BASED   // Religious/faith-based organization
+  COMMUNITY     // Community-based organization
+  CORPORATE     // Corporate CSR initiative
+  OTHER         // Other type
+}
+
+// ============================================
+// COVERAGE TYPE ENUM
+// ============================================
+enum CoverageType {
+  SINGLE    // Single country/location
+  REGIONAL  // Multiple countries in a region
+  GLOBAL    // Worldwide operation
+}
+
+// ============================================
+// GLOBE MARKERS (Unified model for crises and projects)
+// ============================================
+model GlobeMarker {
+  id          String   @id @default(cuid())
+
+  // Marker Type
+  markerType  MarkerType // CRISIS or PROJECT
+
+  // Basic Info
+  title       String
+  slug        String   @unique
+  summary     String   @db.Text
+  description String?  @db.Text
+
+  // Location
+  country     String   // e.g., "Ukraine", "Yemen"
+  region      String?  // e.g., "Eastern Europe", "Middle East"
+  latitude    Float    // Decimal coordinates
+  longitude   Float
+
+  // Categorization
+  category    MarkerCategory
+  severity    MarkerSeverity @default(HIGH)
+  status      MarkerStatus @default(ACTIVE)
+
+  // Media
+  imageUrl    String?  // Optional image
+  videoUrl    String?  // Optional video link
+  logoUrl     String?  // For projects - organization logo
+
+  // Links
+  websiteUrl  String?  // Project website or source
+  donateUrl   String?  // Donation link
+  contactUrl  String?  // Contact for projects
+
+  // ==========================================
+  // PROJECT-SPECIFIC FIELDS
+  // ==========================================
+
+  // Organization Info
+  organization      String?  // Organization name
+  organizationType  OrganizationType? // NGO, Non-profit, Government, etc.
+  organizationLogo  String?  // Organization logo URL
+
+  // Contact Info
+  contactName       String?  // Primary contact name
+  contactEmail      String?  // Contact email
+  contactPhone      String?  // Contact phone
+
+  // People
+  staffCount        Int?     // Number of paid staff
+  volunteerCount    Int?     // Number of volunteers
+  volunteersNeeded  Int?     // Volunteers they need
+
+  // Funding
+  budget            Int?     // Budget in cents
+  fundingNeeded     Int?     // Funding needed in cents
+  currency          String?  @default("USD")
+
+  // Timeline
+  startDate         DateTime? // When project started
+  endDate           DateTime? // Expected/actual end date
+
+  // Impact Metrics
+  peopleHelped      Int?     // Number of people helped
+  peopleTarget      Int?     // Target number to help
+  communitiesServed Int?     // Number of communities
+
+  // Coverage
+  coverageType      CoverageType? @default(SINGLE)
+  coverageCountries Json?    // Array of country codes for multi-country
+
+  // Resources Needed (JSON array)
+  resourcesNeeded   Json?    // [{ name, quantity, urgency }]
+  urgentNeeds       Json?    // Array of urgent need descriptions
+
+  // Admin
+  projectManager    String?  // User ID managing this project
+
+  // Display
+  featured    Boolean  @default(false)
+  sortOrder   Int      @default(0)
+  isActive    Boolean  @default(true)
+
+  // Dates
+  reportedAt  DateTime @default(now())
+  updatedAt_  DateTime?
+  expiresAt   DateTime? // Optional expiration
+
+  // Stats
+  viewCount   Int      @default(0)
+
+  // Relations
+  sponsors    ProjectSponsor[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([country])
+  @@index([category])
+  @@index([markerType])
+  @@index([status])
+  @@index([featured])
+  @@index([isActive])
+  @@map("globe_markers")
+}
+
+// ============================================
+// PROJECT SPONSORS
+// ============================================
+model ProjectSponsor {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     GlobeMarker @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  // Sponsor Info
+  name        String   // Sponsor name
+  logoUrl     String?  // Sponsor logo
+  websiteUrl  String?  // Sponsor website
+  amount      Int?     // Amount in cents
+  currency    String?  @default("USD")
+  isPublic    Boolean  @default(true) // Show publicly?
+
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+  @@map("project_sponsors")
+}
