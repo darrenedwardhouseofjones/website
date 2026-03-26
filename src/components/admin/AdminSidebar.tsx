@@ -78,14 +78,6 @@ const menuItems: MenuItem[] = [
     ],
   },
   {
-    name: "World Events",
-    icon: GlobeAltIcon,
-    children: [
-      { name: "Events Feed", href: "/admin/world-events" },
-      { name: "Settings", href: "/admin/world-events/settings" },
-    ],
-  },
-  {
     name: "Analytics",
     icon: ChartBarIcon,
     children: [
