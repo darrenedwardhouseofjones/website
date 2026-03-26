@@ -19,12 +19,23 @@ interface PoolStats {
   used: number;
   totalDonated: number;
   totalUsed: number;
+  byPackage: Record<string, {
+    name: string;
+    available: number;
+    reserved: number;
+    used: number;
+    total: number;
+  }>;
   recentCredits: Array<{
     id: string;
     amount: number;
     status: string;
     createdAt: string;
     usedAt: string | null;
+    package?: {
+      id: string;
+      name: string;
+    };
     registration: {
       orderNumber: string;
     } | null;
@@ -183,6 +194,49 @@ export default function PoolManagementPage() {
         )}
       </div>
 
+      {/* Package Breakdown */}
+      {stats?.byPackage && Object.keys(stats.byPackage).length > 0 && (
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+          <h2 className="text-lg font-semibold text-gray-900 mb-4">Credits by Package</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="text-left text-sm text-gray-500 border-b">
+                  <th className="pb-3 font-medium">Package</th>
+                  <th className="pb-3 font-medium text-center">Available</th>
+                  <th className="pb-3 font-medium text-center">Reserved</th>
+                  <th className="pb-3 font-medium text-center">Used</th>
+                  <th className="pb-3 font-medium text-center">Total</th>
+                </tr>
+              </thead>
+              <tbody className="text-sm">
+                {Object.entries(stats.byPackage).map(([packageId, data]) => (
+                  <tr key={packageId} className="border-b last:border-0">
+                    <td className="py-3 font-medium text-gray-900">{data.name}</td>
+                    <td className="py-3 text-center">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-pink-100 text-pink-700">
+                        {data.available}
+                      </span>
+                    </td>
+                    <td className="py-3 text-center">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-700">
+                        {data.reserved}
+                      </span>
+                    </td>
+                    <td className="py-3 text-center">
+                      <span className="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                        {data.used}
+                      </span>
+                    </td>
+                    <td className="py-3 text-center font-semibold">{data.total}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Recent Activity */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-100">
         <div className="p-6 border-b border-gray-100">
@@ -214,7 +268,8 @@ export default function PoolManagementPage() {
                   </div>
                   <div>
                     <p className="font-medium text-gray-900">
-                      ${(credit.amount / 100).toFixed(2)} Credit
+                      ${credit.amount / 100} Credit
+                      {credit.package && <span className="text-gray-500 font-normal ml-2">({credit.package.name})</span>}
                     </p>
                     <p className="text-sm text-gray-600">
                       {credit.registration ? (

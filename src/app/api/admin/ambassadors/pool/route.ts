@@ -50,6 +50,9 @@ export async function GET() {
         registration: {
           select: { orderNumber: true },
         },
+        package: {
+          select: { id: true, name: true },
+        },
         usedBy: {
           select: { firstName: true, lastName: true, email: true },
         },
@@ -63,8 +66,48 @@ export async function GET() {
       createdAt: credit.createdAt.toISOString(),
       usedAt: credit.usedAt?.toISOString() || null,
       registration: credit.registration,
+      package: credit.package,
       usedBy: credit.usedBy,
     }));
+
+    // Get breakdown by package
+    const creditsByPackage = await prisma.payItForwardCredit.groupBy({
+      by: ["packageId", "status"],
+      _count: { id: true },
+      _sum: { amount: true },
+    });
+
+    // Get package details
+    const packages = await prisma.ambassadorPackage.findMany({
+      where: { isActive: true },
+      select: { id: true, name: true, price: true },
+    });
+
+    const packageMap = packages.reduce((acc, pkg) => {
+      acc[pkg.id] = pkg;
+      return acc;
+    }, {} as Record<string, { id: string; name: string; price: number }>);
+
+    // Format package breakdown
+    const byPackage: Record<string, { name: string; available: number; reserved: number; used: number; total: number }> = {};
+
+    for (const item of creditsByPackage) {
+      const pkg = packageMap[item.packageId];
+      if (!pkg) continue;
+
+      if (!byPackage[item.packageId]) {
+        byPackage[item.packageId] = {
+          name: pkg.name,
+          available: 0,
+          reserved: 0,
+          used: 0,
+          total: 0,
+        };
+      }
+
+      byPackage[item.packageId][item.status.toLowerCase() as "available" | "reserved" | "used"] = item._count.id;
+      byPackage[item.packageId].total += item._count.id;
+    }
 
     return NextResponse.json({
       available,
@@ -73,6 +116,7 @@ export async function GET() {
       totalDonated: Number(totalDonated._sum.amount || 0),
       totalUsed: Number(totalUsed._sum.amount || 0),
       recentCredits: formattedCredits,
+      byPackage,
     });
   } catch (error) {
     console.error("Failed to fetch pool stats:", error);

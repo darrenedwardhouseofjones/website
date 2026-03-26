@@ -32,9 +32,10 @@ export async function POST(
     const body = await request.json();
     const { reviewNotes } = body;
 
-    // Get the application
+    // Get the application with requested package
     const application = await prisma.hardshipApplication.findUnique({
       where: { id },
+      include: { requestedPackage: true },
     });
 
     if (!application) {
@@ -48,10 +49,25 @@ export async function POST(
       );
     }
 
-    // Find an available credit
-    const availableCredit = await prisma.payItForwardCredit.findFirst({
-      where: { status: "AVAILABLE" },
-    });
+    // Try to find a credit matching the requested package first
+    let availableCredit = null;
+    if (application.requestedPackageId) {
+      availableCredit = await prisma.payItForwardCredit.findFirst({
+        where: {
+          status: "AVAILABLE",
+          packageId: application.requestedPackageId,
+        },
+        include: { package: true },
+      });
+    }
+
+    // If no matching credit, try any available credit
+    if (!availableCredit) {
+      availableCredit = await prisma.payItForwardCredit.findFirst({
+        where: { status: "AVAILABLE" },
+        include: { package: true },
+      });
+    }
 
     if (!availableCredit) {
       return NextResponse.json(
@@ -59,6 +75,8 @@ export async function POST(
         { status: 400 }
       );
     }
+
+    const creditPackage = availableCredit.package;
 
     // Use transaction to ensure data consistency
     const result = await prisma.$transaction(async (tx) => {
@@ -125,6 +143,11 @@ export async function POST(
         id: result.profile.id,
         email: result.profile.email,
       },
+      assignedPackage: {
+        id: creditPackage.id,
+        name: creditPackage.name,
+      },
+      packageMatch: application.requestedPackageId === creditPackage.id,
     });
   } catch (error) {
     console.error("Failed to approve application:", error);

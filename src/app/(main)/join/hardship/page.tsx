@@ -10,23 +10,61 @@ export const metadata: Metadata = {
 
 export const dynamic = "force-dynamic";
 
+interface AmbassadorPackage {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  currency: string;
+  adults: number;
+  children: number;
+  maxChildren: number | null;
+  minAge: number | null;
+  maxAge: number | null;
+  color: string | null;
+  sortOrder: number;
+}
+
 async function getPayItForwardPool() {
-  const available = await prisma.payItForwardCredit.count({
+  // Get available credits grouped by package
+  const creditsByPackage = await prisma.payItForwardCredit.groupBy({
+    by: ["packageId"],
+    where: { status: "AVAILABLE" },
+    _count: { id: true },
+  });
+
+  const totalAvailable = await prisma.payItForwardCredit.count({
     where: { status: "AVAILABLE" },
   });
 
-  const reserved = await prisma.payItForwardCredit.count({
+  const totalReserved = await prisma.payItForwardCredit.count({
     where: { status: "RESERVED" },
   });
 
   return {
-    available,
-    reserved,
-    total: available + reserved,
+    available: totalAvailable,
+    reserved: totalReserved,
+    total: totalAvailable + totalReserved,
+    byPackage: creditsByPackage.reduce((acc, item) => {
+      acc[item.packageId] = item._count.id;
+      return acc;
+    }, {} as Record<string, number>),
   };
 }
 
+async function getPackages() {
+  const packages = await prisma.ambassadorPackage.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  return packages;
+}
+
 export default async function HardshipPage() {
-  const pool = await getPayItForwardPool();
-  return <HardshipPageClient pool={pool} />;
+  const [pool, packages] = await Promise.all([
+    getPayItForwardPool(),
+    getPackages(),
+  ]);
+  return <HardshipPageClient pool={pool} packages={packages} />;
 }

@@ -12,14 +12,27 @@ export async function POST(request: NextRequest) {
       email,
       dateOfBirth,
       country,
+      requestedPackageId,
       reason,
       photoPath,
     } = body;
 
     // Validate required fields
-    if (!firstName || !lastName || !email || !dateOfBirth || !country || !reason) {
+    if (!firstName || !lastName || !email || !dateOfBirth || !country || !requestedPackageId || !reason) {
       return NextResponse.json(
         { error: "All fields are required" },
+        { status: 400 }
+      );
+    }
+
+    // Validate package exists
+    const pkg = await prisma.ambassadorPackage.findUnique({
+      where: { id: requestedPackageId, isActive: true },
+    });
+
+    if (!pkg) {
+      return NextResponse.json(
+        { error: "Invalid package selection" },
         { status: 400 }
       );
     }
@@ -72,6 +85,7 @@ export async function POST(request: NextRequest) {
         email: email.toLowerCase(),
         dateOfBirth: new Date(dateOfBirth),
         country,
+        requestedPackageId,
         reason,
         photoPath: photoPath || null,
         status: "PENDING",

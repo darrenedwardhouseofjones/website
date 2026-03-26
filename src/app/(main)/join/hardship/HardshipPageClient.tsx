@@ -10,13 +10,31 @@ interface Pool {
   available: number;
   reserved: number;
   total: number;
+  byPackage: Record<string, number>;
+}
+
+interface AmbassadorPackage {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  price: number;
+  currency: string;
+  adults: number;
+  children: number;
+  maxChildren: number | null;
+  minAge: number | null;
+  maxAge: number | null;
+  color: string | null;
+  sortOrder: number;
 }
 
 interface HardshipPageClientProps {
   pool: Pool;
+  packages: AmbassadorPackage[];
 }
 
-export default function HardshipPageClient({ pool }: HardshipPageClientProps) {
+export default function HardshipPageClient({ pool, packages }: HardshipPageClientProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -26,6 +44,7 @@ export default function HardshipPageClient({ pool }: HardshipPageClientProps) {
     email: "",
     dateOfBirth: "",
     country: "",
+    requestedPackageId: "",
     reason: "",
     photoPath: null as string | null,
     photoPreview: null as string | null,
@@ -98,7 +117,7 @@ export default function HardshipPageClient({ pool }: HardshipPageClientProps) {
     setError(null);
 
     // Validate required fields
-    if (!formData.firstName || !formData.lastName || !formData.email || !formData.dateOfBirth || !formData.country || !formData.reason) {
+    if (!formData.firstName || !formData.lastName || !formData.email || !formData.dateOfBirth || !formData.country || !formData.requestedPackageId || !formData.reason) {
       setError("Please fill in all required fields");
       return;
     }
@@ -133,6 +152,7 @@ export default function HardshipPageClient({ pool }: HardshipPageClientProps) {
           email: formData.email,
           dateOfBirth: formData.dateOfBirth,
           country: formData.country,
+          requestedPackageId: formData.requestedPackageId,
           reason: formData.reason,
           photoPath: formData.photoPath,
         }),
@@ -372,6 +392,56 @@ export default function HardshipPageClient({ pool }: HardshipPageClientProps) {
                   />
                 </div>
               </div>
+            </div>
+
+            {/* Requested Package */}
+            <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <h2 className="text-lg font-semibold text-gray-900 mb-6">
+                Requested Package
+              </h2>
+
+              <p className="text-sm text-gray-600 mb-4">
+                Select which membership package you need. We'll try to match you with a sponsored spot of the same type.
+              </p>
+
+              <div className="grid md:grid-cols-2 gap-3">
+                {packages.map((pkg) => {
+                  const available = pool.byPackage[pkg.id] || 0;
+                  const isSelected = formData.requestedPackageId === pkg.id;
+
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => handleChange("requestedPackageId", pkg.id)}
+                      className={`p-4 rounded-lg border-2 text-left transition-colors ${
+                        isSelected
+                          ? "border-pink-500 bg-pink-50"
+                          : "border-gray-200 hover:border-gray-300"
+                      }`}
+                    >
+                      <div className="flex justify-between items-start mb-2">
+                        <p className="font-semibold text-gray-900">{pkg.name}</p>
+                        {available > 0 && (
+                          <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">
+                            {available} available
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-gray-500">
+                        {pkg.adults} Adult{pkg.adults !== 1 ? "s" : ""}
+                        {pkg.children > 0 && `, ${pkg.children}+ Children`}
+                      </p>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {formData.requestedPackageId && (
+                <p className="text-xs text-gray-500 mt-3">
+                  Note: Package availability is based on sponsored spots in our Pay It Forward pool.
+                </p>
+              )}
             </div>
 
             {/* Hardship Explanation */}
