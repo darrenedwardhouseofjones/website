@@ -149,18 +149,10 @@ function Atmosphere() {
   );
 }
 
-// Rotating group that contains globe and markers
-function RotatingGlobeGroup({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
-  const groupRef = useRef<THREE.Group>(null);
-
-  useFrame(() => {
-    if (groupRef.current) {
-      groupRef.current.rotation.y += 0.001;
-    }
-  });
-
+// Globe group containing globe and markers (no auto-rotation - user controls via drag)
+function GlobeGroup({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
   return (
-    <group ref={groupRef}>
+    <group>
       <Suspense fallback={<GlobeFallback />}>
         <Globe />
         <Atmosphere />
@@ -186,7 +178,7 @@ function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
       <directionalLight position={[10, 10, 5]} intensity={1.2} />
       <pointLight position={[-10, -10, -5]} intensity={0.5} color="#14B8A7" />
 
-      <RotatingGlobeGroup
+      <GlobeGroup
         events={events}
         onMarkerClick={onMarkerClick}
         selectedEvent={selectedEvent}
