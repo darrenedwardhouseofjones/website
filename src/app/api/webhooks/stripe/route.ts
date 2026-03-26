@@ -153,7 +153,7 @@ async function handleAmbassadorPaymentSucceeded(
     // Generate ambassador IDs for members
     for (const member of reg.members) {
       const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      await tx.ambassadorProfile.update({
+      await tx.ambassador.update({
         where: { id: member.id },
         data: {
           ambassadorId,

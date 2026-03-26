@@ -36,10 +36,10 @@ export async function GET() {
       recentRegistrations,
     ] = await Promise.all([
       // Total ambassador profiles
-      prisma.ambassadorProfile.count(),
+      prisma.ambassador.count(),
 
       // Active ambassadors
-      prisma.ambassadorProfile.count({
+      prisma.ambassador.count({
         where: { status: "ACTIVE" },
       }),
 

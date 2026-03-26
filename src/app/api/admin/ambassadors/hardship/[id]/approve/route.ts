@@ -73,11 +73,11 @@ export async function POST(
 
       // Generate unique ambassador ID
       const year = new Date().getFullYear();
-      const count = await tx.ambassadorProfile.count();
+      const count = await tx.ambassador.count();
       const ambassadorId = `AMB-${year}-${String(count + 1).padStart(4, "0")}`;
 
       // Create ambassador profile
-      const profile = await tx.ambassadorProfile.create({
+      const profile = await tx.ambassador.create({
         data: {
           ambassadorId,
           firstName: application.firstName,

@@ -8,7 +8,7 @@ import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-
  * GET /api/ambassador/check-duplicate?email=xxx
  *
  * Checks both:
- * 1. Local database (AmbassadorProfile)
+ * 1. Local database (Ambassador)
  * 2. Portal (if configured)
  *
  * Response:
@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
     const normalizedEmail = email.toLowerCase().trim();
 
     // 1. Check local database
-    const localProfile = await prisma.ambassadorProfile.findFirst({
+    const localProfile = await prisma.ambassador.findFirst({
       where: {
         email: normalizedEmail,
       },

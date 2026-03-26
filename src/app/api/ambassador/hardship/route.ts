@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if email already exists as an ambassador
-    const existingProfile = await prisma.ambassadorProfile.findUnique({
+    const existingProfile = await prisma.ambassador.findUnique({
       where: { email: email.toLowerCase() },
     });
 

@@ -37,7 +37,7 @@ export class PortalSyncService {
    * 3. Update local record with PA number
    * 4. Encrypt email before storing
    *
-   * @param profileId - AmbassadorProfile ID
+   * @param profileId - Ambassador ID
    * @param photoBase64 - Base64 encoded photo (data URI)
    * @returns Sync result with PA number if successful
    */
@@ -53,7 +53,7 @@ export class PortalSyncService {
 
     try {
       // 1. Get the profile
-      const profile = await prisma.ambassadorProfile.findUnique({
+      const profile = await prisma.ambassador.findUnique({
         where: { id: profileId },
         include: {
           registration: {
@@ -79,7 +79,7 @@ export class PortalSyncService {
       }
 
       // 3. Update status to SYNCING
-      await prisma.ambassadorProfile.update({
+      await prisma.ambassador.update({
         where: { id: profileId },
         data: {
           portalSyncStatus: 'SYNCING',
@@ -113,7 +113,7 @@ export class PortalSyncService {
       const encryptedEmail = encryptEmail(profile.email);
 
       // 8. Update profile with portal data
-      await prisma.ambassadorProfile.update({
+      await prisma.ambassador.update({
         where: { id: profileId },
         data: {
           email: encryptedEmail.email,
@@ -179,12 +179,12 @@ export class PortalSyncService {
    */
   private async handleSyncFailure(profileId: string, error: string): Promise<PortalSyncResult> {
     try {
-      const profile = await prisma.ambassadorProfile.findUnique({
+      const profile = await prisma.ambassador.findUnique({
         where: { id: profileId },
         select: { portalSyncRetries: true },
       });
 
-      await prisma.ambassadorProfile.update({
+      await prisma.ambassador.update({
         where: { id: profileId },
         data: {
           portalSyncStatus: 'FAILED',
@@ -210,7 +210,7 @@ export class PortalSyncService {
     maxRetries: number = 5,
     photoBase64Map: Map<string, string> = new Map()
   ): Promise<{ processed: number; succeeded: number; failed: number }> {
-    const failedProfiles = await prisma.ambassadorProfile.findMany({
+    const failedProfiles = await prisma.ambassador.findMany({
       where: {
         portalSyncStatus: 'FAILED',
         portalSyncRetries: { lt: maxRetries },
@@ -252,7 +252,7 @@ export class PortalSyncService {
     email: string;
     createdAt: Date;
   }>> {
-    return prisma.ambassadorProfile.findMany({
+    return prisma.ambassador.findMany({
       where: {
         portalSyncStatus: 'PENDING',
         isVerified: true,
@@ -279,10 +279,10 @@ export class PortalSyncService {
     failed: number;
   }> {
     const [pending, syncing, synced, failed] = await Promise.all([
-      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'PENDING' } }),
-      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'SYNCING' } }),
-      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'SYNCED' } }),
-      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'FAILED' } }),
+      prisma.ambassador.count({ where: { portalSyncStatus: 'PENDING' } }),
+      prisma.ambassador.count({ where: { portalSyncStatus: 'SYNCING' } }),
+      prisma.ambassador.count({ where: { portalSyncStatus: 'SYNCED' } }),
+      prisma.ambassador.count({ where: { portalSyncStatus: 'FAILED' } }),
     ]);
 
     return { pending, syncing, synced, failed };

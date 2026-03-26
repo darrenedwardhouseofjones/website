@@ -560,8 +560,6 @@ model User {
   permissions       UserPermission[]
   roleAssignments   RoleAssignment[]
 
-  // Ambassador
-  ambassadorProfile AmbassadorProfile?
 
   // Audit
   auditLogs         AuditLog[]
@@ -1105,7 +1103,7 @@ model AmbassadorRegistration {
   updatedAt        DateTime @updatedAt
 
   // Relations
-  members          AmbassadorProfile[]
+  members          Ambassador[]
   payItForwardCredits PayItForwardCredit[]
 
   @@index([orderNumber])
@@ -1116,9 +1114,12 @@ model AmbassadorRegistration {
 }
 
 // ============================================
-// AMBASSADOR PROFILES
+// AMBASSADORS (Peace Ambassador List)
 // ============================================
-model AmbassadorProfile {
+// Note: Ambassadors are NOT website users. They are Peace Ambassadors
+// managed in the portal. This table is a local cache for display purposes.
+// Full details are in the portal, website only stores minimal info.
+model Ambassador {
   id               String   @id @default(cuid())
   ambassadorId     String   @unique // Unique Ambassador ID (e.g., "AMB-2024-0001")
 
@@ -1126,11 +1127,7 @@ model AmbassadorProfile {
   registrationId   String?
   registration     AmbassadorRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
 
-  // User account (optional link)
-  userId           String?  @unique
-  user             User?    @relation(fields: [userId], references: [id])
-
-  // Personal Details
+  // Personal Details (minimal - portal has full details)
   firstName        String
   lastName         String
   email            String   @unique
@@ -1176,7 +1173,7 @@ model AmbassadorProfile {
   @@index([country])
   @@index([status])
   @@index([portalSyncStatus])
-  @@map("ambassador_profiles")
+  @@map("ambassadors")
 }
 
 // ============================================
@@ -1197,8 +1194,8 @@ model PayItForwardCredit {
   status         CreditStatus @default(AVAILABLE)
 
   // Assignment (when used by hardship applicant)
-  usedById       String?   // AmbassadorProfile that used this credit
-  usedBy         AmbassadorProfile? @relation("CreditUsedBy", fields: [usedById], references: [id])
+  usedById       String?   // Ambassador that used this credit
+  usedBy         Ambassador? @relation("CreditUsedBy", fields: [usedById], references: [id])
   usedAt         DateTime?
 
   // Reservation (when held for approved applicant)
@@ -1248,7 +1245,7 @@ model HardshipApplication {
 
   // Profile (created after approval)
   profileId       String?  @unique
-  profile         AmbassadorProfile? @relation(fields: [profileId], references: [id])
+  profile         Ambassador? @relation(fields: [profileId], references: [id])
 
   // Timestamps
   createdAt   DateTime @default(now())

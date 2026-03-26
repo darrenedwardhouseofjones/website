@@ -48,7 +48,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if any emails are already registered locally
-    const existingProfiles = await prisma.ambassadorProfile.findMany({
+    const existingProfiles = await prisma.ambassador.findMany({
       where: {
         email: { in: emails },
       },

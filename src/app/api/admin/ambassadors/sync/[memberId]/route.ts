@@ -41,7 +41,7 @@ export async function POST(
     }
 
     // Get the member
-    const member = await prisma.ambassadorProfile.findUnique({
+    const member = await prisma.ambassador.findUnique({
       where: { id: memberId },
     });
 
