@@ -56,7 +56,15 @@ export async function GET(request: NextRequest) {
             select: { name: true, slug: true },
           },
           members: {
-            select: { id: true, firstName: true, lastName: true, email: true },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              email: true,
+              peaceAmbassadorNumber: true,
+              portalSyncStatus: true,
+              portalSyncError: true,
+            },
             take: 1,
           },
           _count: {

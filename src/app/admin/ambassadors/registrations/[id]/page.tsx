@@ -17,6 +17,9 @@ import {
   CheckCircle,
   Clock,
   XCircle,
+  RefreshCw,
+  CloudOff,
+  Cloud,
 } from "lucide-react";
 
 interface Member {
@@ -29,6 +32,10 @@ interface Member {
   photoUrl: string | null;
   status: string;
   isVerified: boolean;
+  peaceAmbassadorNumber: string | null;
+  portalSyncStatus: string | null;
+  portalSyncError: string | null;
+  portalSyncedAt: string | null;
 }
 
 interface Registration {
@@ -61,6 +68,7 @@ export default function RegistrationDetailPage() {
   const params = useParams();
   const [registration, setRegistration] = useState<Registration | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [retryingMemberId, setRetryingMemberId] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === "unauthenticated") {
@@ -102,6 +110,51 @@ export default function RegistrationDetailPage() {
         return "bg-red-100 text-red-700";
       default:
         return "bg-gray-100 text-gray-700";
+    }
+  };
+
+  const getPortalSyncIcon = (syncStatus: string | null) => {
+    switch (syncStatus) {
+      case "SYNCED":
+        return <Cloud className="w-4 h-4 text-green-500" />;
+      case "SYNCING":
+        return <RefreshCw className="w-4 h-4 text-blue-500 animate-spin" />;
+      case "FAILED":
+        return <CloudOff className="w-4 h-4 text-red-500" />;
+      case "PENDING":
+      default:
+        return <Clock className="w-4 h-4 text-gray-400" />;
+    }
+  };
+
+  const getPortalSyncColor = (syncStatus: string | null) => {
+    switch (syncStatus) {
+      case "SYNCED":
+        return "bg-green-100 text-green-700";
+      case "SYNCING":
+        return "bg-blue-100 text-blue-700";
+      case "FAILED":
+        return "bg-red-100 text-red-700";
+      case "PENDING":
+      default:
+        return "bg-gray-100 text-gray-500";
+    }
+  };
+
+  const handleRetrySync = async (memberId: string) => {
+    setRetryingMemberId(memberId);
+    try {
+      const response = await fetch(`/api/admin/ambassadors/sync/${memberId}`, {
+        method: "POST",
+      });
+      if (response.ok) {
+        // Refresh the registration data
+        await fetchRegistration();
+      }
+    } catch (error) {
+      console.error("Failed to retry sync:", error);
+    } finally {
+      setRetryingMemberId(null);
     }
   };
 
@@ -207,6 +260,11 @@ export default function RegistrationDetailPage() {
                         <CheckCircle className="w-4 h-4 text-green-500" />
                       )}
                     </div>
+                    {member.peaceAmbassadorNumber && (
+                      <p className="text-sm font-mono text-[#14B8A7] mt-1">
+                        PA# {member.peaceAmbassadorNumber}
+                      </p>
+                    )}
                     <div className="mt-1 space-y-1 text-sm text-gray-600">
                       <div className="flex items-center gap-2">
                         <Mail className="w-4 h-4" />
@@ -221,16 +279,51 @@ export default function RegistrationDetailPage() {
                         {member.country}
                       </div>
                     </div>
+                    {member.portalSyncError && (
+                      <p className="mt-2 text-xs text-red-600 bg-red-50 p-2 rounded">
+                        {member.portalSyncError}
+                      </p>
+                    )}
                   </div>
-                  <span
-                    className={`px-2 py-1 text-xs font-medium rounded-full ${
-                      member.status === "ACTIVE"
-                        ? "bg-green-100 text-green-700"
-                        : "bg-gray-100 text-gray-700"
-                    }`}
-                  >
-                    {member.status}
-                  </span>
+                  <div className="flex flex-col items-end gap-2">
+                    <span
+                      className={`px-2 py-1 text-xs font-medium rounded-full ${
+                        member.status === "ACTIVE"
+                          ? "bg-green-100 text-green-700"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {member.status}
+                    </span>
+                    <span
+                      className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full ${getPortalSyncColor(
+                        member.portalSyncStatus
+                      )}`}
+                      title={member.portalSyncError || undefined}
+                    >
+                      {getPortalSyncIcon(member.portalSyncStatus)}
+                      {member.portalSyncStatus || "PENDING"}
+                    </span>
+                    {member.portalSyncStatus === "FAILED" && (
+                      <button
+                        onClick={() => handleRetrySync(member.id)}
+                        disabled={retryingMemberId === member.id}
+                        className="mt-1 px-2 py-1 text-xs bg-[#14B8A7] text-white rounded hover:bg-[#0D9485] disabled:opacity-50 flex items-center gap-1"
+                      >
+                        {retryingMemberId === member.id ? (
+                          <>
+                            <RefreshCw className="w-3 h-3 animate-spin" />
+                            Syncing...
+                          </>
+                        ) : (
+                          <>
+                            <RefreshCw className="w-3 h-3" />
+                            Retry Sync
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>

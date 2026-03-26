@@ -356,9 +356,9 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 5.2 Send email only after portal sync successful
 
 ### Phase 6: Admin Dashboard
-- [ ] 6.1 Show portal sync status in registrations list
-- [ ] 6.2 Add manual retry button for failed syncs
-- [ ] 6.3 Display PA number column
+- [x] 6.1 Show portal sync status in registrations list
+- [x] 6.2 Add manual retry button for failed syncs
+- [x] 6.3 Display PA number column
 
 ### Phase 7: Testing
 - [ ] 7.1 Test registration → payment → portal flow

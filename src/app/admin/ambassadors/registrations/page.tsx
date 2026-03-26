@@ -14,6 +14,9 @@ import {
   CheckCircle,
   XCircle,
   Users,
+  RefreshCw,
+  CloudOff,
+  Cloud,
 } from "lucide-react";
 
 interface Registration {
@@ -35,6 +38,9 @@ interface Registration {
     firstName: string;
     lastName: string;
     email: string;
+    peaceAmbassadorNumber: string | null;
+    portalSyncStatus: string | null;
+    portalSyncError: string | null;
   }>;
   _count: {
     members: number;
@@ -122,6 +128,34 @@ export default function RegistrationsListPage() {
     }
   };
 
+  const getPortalSyncIcon = (status: string | null) => {
+    switch (status) {
+      case "SYNCED":
+        return <Cloud className="w-4 h-4 text-green-500" />;
+      case "SYNCING":
+        return <RefreshCw className="w-4 h-4 text-blue-500 animate-spin" />;
+      case "FAILED":
+        return <CloudOff className="w-4 h-4 text-red-500" />;
+      case "PENDING":
+      default:
+        return <Clock className="w-4 h-4 text-gray-400" />;
+    }
+  };
+
+  const getPortalSyncColor = (status: string | null) => {
+    switch (status) {
+      case "SYNCED":
+        return "bg-green-100 text-green-700";
+      case "SYNCING":
+        return "bg-blue-100 text-blue-700";
+      case "FAILED":
+        return "bg-red-100 text-red-700";
+      case "PENDING":
+      default:
+        return "bg-gray-100 text-gray-500";
+    }
+  };
+
   if (status === "loading" || isLoading) {
     return (
       <div className="p-8">
@@ -198,10 +232,16 @@ export default function RegistrationsListPage() {
                   Members
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  PA#
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Amount
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                  Status
+                  Payment
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                  Portal
                 </th>
                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                   Pay It Forward
@@ -217,7 +257,7 @@ export default function RegistrationsListPage() {
             <tbody className="divide-y divide-gray-100">
               {registrations.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-6 py-12 text-center text-gray-500">
+                  <td colSpan={10} className="px-6 py-12 text-center text-gray-500">
                     No registrations found
                   </td>
                 </tr>
@@ -241,6 +281,15 @@ export default function RegistrationsListPage() {
                         {reg._count.members}
                       </div>
                     </td>
+                    <td className="px-6 py-4">
+                      {reg.members[0]?.peaceAmbassadorNumber ? (
+                        <span className="font-mono text-sm text-[#14B8A7]">
+                          {reg.members[0].peaceAmbassadorNumber}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400 text-sm">—</span>
+                      )}
+                    </td>
                     <td className="px-6 py-4 font-medium text-gray-900">
                       ${(Number(reg.totalAmount) / 100).toFixed(2)}
                     </td>
@@ -252,6 +301,17 @@ export default function RegistrationsListPage() {
                       >
                         {getStatusIcon(reg.paymentStatus)}
                         {reg.paymentStatus}
+                      </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-full ${getPortalSyncColor(
+                          reg.members[0]?.portalSyncStatus
+                        )}`}
+                        title={reg.members[0]?.portalSyncError || undefined}
+                      >
+                        {getPortalSyncIcon(reg.members[0]?.portalSyncStatus)}
+                        {reg.members[0]?.portalSyncStatus || "PENDING"}
                       </span>
                     </td>
                     <td className="px-6 py-4">
