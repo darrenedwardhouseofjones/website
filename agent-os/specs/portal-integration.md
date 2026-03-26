@@ -51,6 +51,11 @@ Integration between the New World Alliances website and the NWAAlliance portal f
 
 ### Step 1: User Registers on Website
 - User fills out registration form
+- **NEW: Check for duplicates BEFORE payment**
+  - Check local database for existing email
+  - Check portal for existing email (via `/api/check-duplicate`)
+  - If duplicate found: Show "You're already registered! Your PA# is XXX"
+  - If no duplicate: Proceed to payment
 - Website saves to `AmbassadorProfile`:
   - `firstName`
   - `lastName`
@@ -367,10 +372,15 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
   - ✅ PA number generated: `PAMB-2026-855432`
   - ✅ Card queued for PDF generation
 - [x] 7.2 Add duplicate detection to auto-approve (returns existing user's PA number)
-- [ ] 7.3 Test portal unavailable scenario
-- [ ] 7.4 Test retry logic
-- [ ] 7.5 Test email encryption/decryption
-- [ ] 7.6 Test duplicate detection flow (same user twice)
+- [x] 7.3 Add pre-payment duplicate check on website
+  - ✅ Created `/api/check-duplicate` endpoint on portal
+  - ✅ Added `checkPortalDuplicate()` function to website client
+  - ✅ Updated registration API to check portal before payment
+- [ ] 7.4 Test portal unavailable scenario
+- [ ] 7.5 Test retry logic
+- [ ] 7.6 Test email encryption/decryption
+- [ ] 7.7 Test duplicate detection flow (same user twice)
+- [ ] 7.8 Add frontend real-time email validation
 
 ### Test Results (March 26, 2026)
 ```

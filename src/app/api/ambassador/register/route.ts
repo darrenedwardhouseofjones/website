@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
 import { StripeService } from "@/lib/services/stripe-service";
+import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-client-service";
 import { nanoid } from "nanoid";
 
 // POST /api/ambassador/register - Create ambassador registration
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Check for duplicate emails
+    // Check for duplicate emails within the registration
     const emails = members.map((m: { email: string }) => m.email.toLowerCase());
     const uniqueEmails = new Set(emails);
     if (emails.length !== uniqueEmails.size) {
@@ -46,7 +47,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if any emails are already registered
+    // Check if any emails are already registered locally
     const existingProfiles = await prisma.ambassadorProfile.findMany({
       where: {
         email: { in: emails },
@@ -59,6 +60,45 @@ export async function POST(request: NextRequest) {
         { error: `Email(s) already registered: ${existingEmails}` },
         { status: 400 }
       );
+    }
+
+    // Check if any emails exist in the portal (if configured)
+    if (isPortalConfigured()) {
+      const portalDuplicates: Array<{
+        email: string;
+        userName?: string;
+        peaceAmbassadorNumber?: string;
+      }> = [];
+
+      for (const email of emails) {
+        const portalCheck = await checkPortalDuplicate(email);
+        if (portalCheck?.exists) {
+          portalDuplicates.push({
+            email,
+            userName: portalCheck.userName,
+            peaceAmbassadorNumber: portalCheck.peaceAmbassadorNumber,
+          });
+        }
+      }
+
+      if (portalDuplicates.length > 0) {
+        // Return information about existing users
+        const duplicateInfo = portalDuplicates.map(d =>
+          `${d.email}${d.peaceAmbassadorNumber ? ` (PA# ${d.peaceAmbassadorNumber})` : ''}`
+        ).join(", ");
+
+        return NextResponse.json(
+          {
+            error: `The following email(s) are already registered as Peace Ambassadors: ${duplicateInfo}`,
+            portalDuplicates: portalDuplicates.map(d => ({
+              email: d.email,
+              userName: d.userName,
+              peaceAmbassadorNumber: d.peaceAmbassadorNumber,
+            })),
+          },
+          { status: 400 }
+        );
+      }
     }
 
     // Get package details

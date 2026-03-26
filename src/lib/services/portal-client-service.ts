@@ -41,6 +41,14 @@ export interface PortalRegistrationResponse {
   message?: string; // Additional message
 }
 
+export interface CheckDuplicateResponse {
+  exists: boolean;
+  userId?: string;
+  peaceAmbassadorNumber?: string;
+  userName?: string;
+  error?: string;
+}
+
 export interface PortalClientConfig {
   apiUrl: string;
   apiKey: string;
@@ -144,6 +152,49 @@ export class PortalClientService {
   }
 
   /**
+   * Check if a user already exists by email
+   * This should be called BEFORE payment to prevent duplicate registrations
+   *
+   * @param email - Email address to check
+   * @returns CheckDuplicateResponse indicating if user exists
+   */
+  async checkDuplicate(email: string): Promise<CheckDuplicateResponse> {
+    const timestamp = Math.floor(Date.now() / 1000);
+    // For GET requests, body is empty string for signature
+    const body = '';
+    const signature = generateSignature(this.config.secretKey, timestamp, body);
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+
+      const response = await fetch(
+        `${this.config.apiUrl}/api/check-duplicate?email=${encodeURIComponent(email.toLowerCase())}`,
+        {
+          method: 'GET',
+          headers: {
+            'Authorization': `Bearer ${this.config.apiKey}`,
+            'X-Signature': signature,
+            'X-Timestamp': timestamp.toString(),
+          },
+          signal: controller.signal,
+        }
+      );
+
+      clearTimeout(timeoutId);
+
+      const result = await response.json() as CheckDuplicateResponse;
+      return result;
+    } catch (error) {
+      console.error('Check duplicate error:', error);
+      return {
+        exists: false,
+        error: error instanceof Error ? error.message : 'Failed to check duplicate',
+      };
+    }
+  }
+
+  /**
    * Check if portal is available
    */
   async healthCheck(): Promise<boolean> {
@@ -211,4 +262,25 @@ export function isPortalConfigured(): boolean {
  */
 export function resetPortalClient(): void {
   portalClientInstance = null;
+}
+
+/**
+ * Check if a user already exists in the portal by email
+ * Convenience function that handles portal configuration check
+ *
+ * @param email - Email address to check
+ * @returns CheckDuplicateResponse or null if portal not configured
+ */
+export async function checkPortalDuplicate(email: string): Promise<CheckDuplicateResponse | null> {
+  if (!isPortalConfigured()) {
+    return null;
+  }
+
+  try {
+    const client = getPortalClient();
+    return await client.checkDuplicate(email);
+  } catch (error) {
+    console.error('Error checking portal duplicate:', error);
+    return null;
+  }
 }
