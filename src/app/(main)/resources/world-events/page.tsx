@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   Globe,
   Clock,
@@ -11,8 +11,25 @@ import {
   Users,
   RefreshCw,
   MapPin,
+  X,
+  Calendar,
+  Building,
 } from "lucide-react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
+
+// Dynamic import for 3D globe (no SSR)
+const EventGlobe = dynamic(() => import("@/components/globe/EventGlobe"), {
+  ssr: false,
+  loading: () => (
+    <div className="w-full h-full min-h-[500px] bg-gray-900 rounded-xl flex items-center justify-center">
+      <div className="text-center">
+        <RefreshCw className="w-8 h-8 text-[#14B8A7] animate-spin mx-auto mb-4" />
+        <p className="text-gray-400">Loading globe...</p>
+      </div>
+    </div>
+  ),
+});
 
 interface WorldEvent {
   id: string;
@@ -21,8 +38,9 @@ interface WorldEvent {
   description: string;
   pubDate: string;
   source: string;
-  category?: string;
-  country?: string;
+  countries: string[];
+  lat: number;
+  lng: number;
 }
 
 interface RSSSettings {
@@ -36,44 +54,13 @@ export default function WorldEventsPage() {
   const [events, setEvents] = useState<WorldEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [settings, setSettings] = useState<RSSSettings | null>(null);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
+  const [selectedEvent, setSelectedEvent] = useState<WorldEvent | null>(null);
+  const [viewMode, setViewMode] = useState<"globe" | "list">("globe");
 
   useEffect(() => {
-    fetchSettings();
+    fetchEvents();
   }, []);
-
-  useEffect(() => {
-    if (settings?.rssEnabled) {
-      fetchEvents();
-    }
-  }, [settings]);
-
-  const fetchSettings = async () => {
-    try {
-      const response = await fetch("/api/admin/settings/world-events");
-      if (response.ok) {
-        const data = await response.json();
-        setSettings(data);
-      } else {
-        // Use defaults if settings not found
-        setSettings({
-          rssFeedUrl: "https://reliefweb.int/updates/rss.xml",
-          rssEnabled: true,
-          rssRefreshInterval: 30,
-          rssMaxItems: 50,
-        });
-      }
-    } catch {
-      // Use defaults on error
-      setSettings({
-        rssFeedUrl: "https://reliefweb.int/updates/rss.xml",
-        rssEnabled: true,
-        rssRefreshInterval: 30,
-        rssMaxItems: 50,
-      });
-    }
-  };
 
   const fetchEvents = async () => {
     setIsLoading(true);
@@ -125,10 +112,14 @@ export default function WorldEventsPage() {
     return { icon: Globe, color: "text-teal-500", bg: "bg-teal-100" };
   };
 
+  const handleMarkerClick = (event: WorldEvent) => {
+    setSelectedEvent(event);
+  };
+
   return (
     <main className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-20">
+      <section className="relative bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-12">
         <div className="absolute inset-0 bg-black/10" />
         <div className="container mx-auto px-4 relative z-10">
           <motion.div
@@ -137,7 +128,7 @@ export default function WorldEventsPage() {
             transition={{ duration: 0.5 }}
             className="text-center"
           >
-            <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full mb-6">
+            <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full mb-4">
               <Globe className="w-5 h-5" />
               <span className="text-sm font-medium">Real-time Humanitarian Updates</span>
             </div>
@@ -145,25 +136,53 @@ export default function WorldEventsPage() {
               World Events
             </h1>
             <p className="text-xl text-white/90 max-w-2xl mx-auto">
-              Stay informed about humanitarian crises, disaster relief efforts, and global aid initiatives from around the world.
+              Explore humanitarian crises and relief efforts around the globe
             </p>
           </motion.div>
         </div>
       </section>
 
-      <div className="container mx-auto px-4 py-12">
-        {/* Header Bar */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-900">Latest Updates</h2>
+      <div className="container mx-auto px-4 py-8">
+        {/* Controls Bar */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4">
+            {/* View Toggle */}
+            <div className="flex bg-gray-100 rounded-lg p-1">
+              <button
+                onClick={() => setViewMode("globe")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === "globe"
+                    ? "bg-white text-[#14B8A7] shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                <Globe className="w-4 h-4 inline mr-2" />
+                Globe
+              </button>
+              <button
+                onClick={() => setViewMode("list")}
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors ${
+                  viewMode === "list"
+                    ? "bg-white text-[#14B8A7] shadow-sm"
+                    : "text-gray-600 hover:text-gray-900"
+                }`}
+              >
+                List
+              </button>
+            </div>
+
             {lastUpdated && (
-              <p className="text-sm text-gray-500 flex items-center gap-1 mt-1">
+              <p className="text-sm text-gray-500 flex items-center gap-1">
                 <Clock className="w-4 h-4" />
-                Last updated: {lastUpdated.toLocaleTimeString()}
+                Updated: {lastUpdated.toLocaleTimeString()}
               </p>
             )}
           </div>
+
           <div className="flex gap-3">
+            <span className="text-sm text-gray-500 flex items-center">
+              {events.length} events
+            </span>
             <button
               onClick={fetchEvents}
               disabled={isLoading}
@@ -175,98 +194,166 @@ export default function WorldEventsPage() {
           </div>
         </div>
 
-        {/* Events Grid */}
-        {isLoading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {[...Array(9)].map((_, i) => (
-              <div key={i} className="animate-pulse">
-                <div className="bg-gray-200 h-48 rounded-xl"></div>
-              </div>
-            ))}
-          </div>
-        ) : error ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl">
-            <AlertTriangle className="w-12 h-12 text-yellow-500 mx-auto mb-4" />
-            <p className="text-gray-600 text-lg mb-2">{error}</p>
-            <button
-              onClick={fetchEvents}
-              className="text-[#14B8A7] hover:underline"
-            >
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border border-red-200 rounded-xl p-4 mb-6 flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-red-500" />
+            <span className="text-red-700">{error}</span>
+            <button onClick={fetchEvents} className="ml-auto text-red-700 hover:underline">
               Try again
             </button>
           </div>
-        ) : events.length === 0 ? (
-          <div className="text-center py-16 bg-gray-50 rounded-xl">
-            <Globe className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-            <p className="text-gray-500 text-lg">No events available at the moment</p>
+        )}
+
+        {/* Main Content */}
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Globe / List View */}
+          <div className="lg:col-span-2">
+            {isLoading ? (
+              <div className="w-full h-[600px] bg-gray-900 rounded-xl flex items-center justify-center">
+                <div className="text-center">
+                  <RefreshCw className="w-8 h-8 text-[#14B8A7] animate-spin mx-auto mb-4" />
+                  <p className="text-gray-400">Loading events...</p>
+                </div>
+              </div>
+            ) : viewMode === "globe" ? (
+              <div className="h-[600px]">
+                <EventGlobe
+                  events={events}
+                  onMarkerClick={handleMarkerClick}
+                  selectedEvent={selectedEvent}
+                />
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden max-h-[600px] overflow-y-auto">
+                {events.map((event) => {
+                  const categoryStyle = getCategoryIcon(event.title);
+                  const IconComponent = categoryStyle.icon;
+                  return (
+                    <button
+                      key={event.id}
+                      onClick={() => setSelectedEvent(event)}
+                      className={`w-full p-4 flex items-start gap-3 text-left hover:bg-gray-50 border-b border-gray-100 last:border-b-0 transition-colors ${
+                        selectedEvent?.id === event.id ? "bg-teal-50" : ""
+                      }`}
+                    >
+                      <div className={`p-2 rounded-lg ${categoryStyle.bg} shrink-0`}>
+                        <IconComponent className={`w-4 h-4 ${categoryStyle.color}`} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-gray-900 line-clamp-2">{event.title}</p>
+                        <div className="flex items-center gap-2 mt-1 text-xs text-gray-500">
+                          <span className="flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            {event.countries[0]}
+                          </span>
+                          <span>•</span>
+                          <span>{formatDate(event.pubDate)}</span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        ) : (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {events.map((event, index) => {
-              const categoryStyle = getCategoryIcon(event.title);
-              const IconComponent = categoryStyle.icon;
-              return (
-                <motion.a
-                  key={event.id}
-                  href={event.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.3, delay: index * 0.05 }}
-                  className="group bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-all hover:-translate-y-1"
+
+          {/* Event Detail Panel */}
+          <div className="lg:col-span-1">
+            <AnimatePresence mode="wait">
+              {selectedEvent ? (
+                <motion.div
+                  key={selectedEvent.id}
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden sticky top-24"
                 >
                   {/* Header */}
-                  <div className="p-4 border-b border-gray-100">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className={`p-2 rounded-lg ${categoryStyle.bg}`}>
-                        <IconComponent className={`w-5 h-5 ${categoryStyle.color}`} />
+                  <div className="p-4 bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white">
+                    <div className="flex items-start justify-between">
+                      <div className="flex items-center gap-2">
+                        <AlertTriangle className="w-5 h-5" />
+                        <span className="text-sm font-medium">Event Details</span>
                       </div>
-                      <span className="text-xs text-gray-500 flex items-center gap-1 whitespace-nowrap">
-                        <Clock className="w-3 h-3" />
-                        {formatDate(event.pubDate)}
-                      </span>
+                      <button
+                        onClick={() => setSelectedEvent(null)}
+                        className="p-1 hover:bg-white/20 rounded transition-colors"
+                      >
+                        <X className="w-5 h-5" />
+                      </button>
                     </div>
                   </div>
 
                   {/* Content */}
                   <div className="p-4">
-                    <h3 className="font-semibold text-gray-900 mb-2 group-hover:text-[#14B8A7] transition-colors line-clamp-2">
-                      {event.title}
+                    <h3 className="font-bold text-lg text-gray-900 mb-3">
+                      {selectedEvent.title}
                     </h3>
-                    <p className="text-sm text-gray-600 line-clamp-3">
-                      {event.description}
+
+                    <div className="space-y-3 mb-4">
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <MapPin className="w-4 h-4 text-gray-400" />
+                        <span>{selectedEvent.countries.join(", ")}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <Calendar className="w-4 h-4 text-gray-400" />
+                        <span>{formatDate(selectedEvent.pubDate)}</span>
+                      </div>
+                      <div className="flex items-center gap-2 text-sm text-gray-600">
+                        <Building className="w-4 h-4 text-gray-400" />
+                        <span>{selectedEvent.source}</span>
+                      </div>
+                    </div>
+
+                    <p className="text-gray-600 text-sm mb-4">
+                      {selectedEvent.description}
                     </p>
+
+                    <a
+                      href={selectedEvent.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 w-full justify-center px-4 py-3 bg-[#14B8A7] text-white rounded-lg hover:bg-[#0D9485] transition-colors font-medium"
+                    >
+                      Read Full Article
+                      <ExternalLink className="w-4 h-4" />
+                    </a>
                   </div>
 
-                  {/* Footer */}
-                  <div className="px-4 py-3 bg-gray-50 flex items-center justify-between">
-                    <span className="text-xs text-gray-500 flex items-center gap-1">
-                      <MapPin className="w-3 h-3" />
-                      {event.source || "ReliefWeb"}
-                    </span>
-                    <span className="text-xs text-[#14B8A7] flex items-center gap-1 group-hover:underline">
-                      Read more
-                      <ExternalLink className="w-3 h-3" />
-                    </span>
+                  {/* Coordinates */}
+                  <div className="px-4 py-3 bg-gray-50 border-t border-gray-200 text-xs text-gray-500">
+                    Location: {selectedEvent.lat.toFixed(2)}°, {selectedEvent.lng.toFixed(2)}°
                   </div>
-                </motion.a>
-              );
-            })}
+                </motion.div>
+              ) : (
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  className="bg-gray-50 rounded-xl border border-gray-200 p-8 text-center sticky top-24"
+                >
+                  <Globe className="w-12 h-12 text-gray-300 mx-auto mb-4" />
+                  <p className="text-gray-500 font-medium mb-2">Select an Event</p>
+                  <p className="text-sm text-gray-400">
+                    Click on a marker on the globe or an item in the list to view event details
+                  </p>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </div>
-        )}
+        </div>
 
         {/* Attribution */}
-        <div className="mt-12 p-6 bg-gray-50 rounded-xl border border-gray-200">
+        <div className="mt-8 p-4 bg-gray-50 rounded-xl border border-gray-200">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <div className="p-2 bg-white rounded-lg shadow-sm">
                 <Globe className="w-6 h-6 text-[#14B8A7]" />
               </div>
               <div>
-                <p className="font-semibold text-gray-900">Data Source</p>
+                <p className="font-semibold text-gray-900">Data Source: ReliefWeb</p>
                 <p className="text-sm text-gray-600">
-                  World events are sourced from ReliefWeb, the leading humanitarian information service.
+                  Humanitarian information service by UN OCHA
                 </p>
               </div>
             </div>
@@ -283,7 +370,7 @@ export default function WorldEventsPage() {
         </div>
 
         {/* Back to Resources */}
-        <div className="mt-8 text-center">
+        <div className="mt-6 text-center">
           <Link
             href="/resources"
             className="inline-flex items-center gap-2 text-gray-600 hover:text-[#14B8A7] transition-colors"
