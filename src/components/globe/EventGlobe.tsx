@@ -35,21 +35,13 @@ function latLngToVector3(lat: number, lng: number, radius: number): THREE.Vector
   return new THREE.Vector3(x, y, z);
 }
 
-// Globe component with real Earth texture
+// Globe component with real Earth texture (no rotation - handled by parent group)
 function Globe() {
-  const globeRef = useRef<THREE.Mesh>(null);
-
   // Load real Earth texture (NASA Blue Marble)
   const earthTexture = useTexture("/images/earth-texture.jpg");
 
-  useFrame(() => {
-    if (globeRef.current) {
-      globeRef.current.rotation.y += 0.001;
-    }
-  });
-
   return (
-    <Sphere ref={globeRef} args={[2, 64, 64]}>
+    <Sphere args={[2, 64, 64]}>
       <meshStandardMaterial
         map={earthTexture}
         roughness={0.7}
@@ -59,10 +51,8 @@ function Globe() {
   );
 }
 
-// Fallback globe with procedural texture while loading
+// Fallback globe with procedural texture while loading (no rotation - handled by parent group)
 function GlobeFallback() {
-  const globeRef = useRef<THREE.Mesh>(null);
-
   const texture = useMemo(() => {
     const canvas = document.createElement("canvas");
     canvas.width = 512;
@@ -82,14 +72,8 @@ function GlobeFallback() {
     return new THREE.CanvasTexture(canvas);
   }, []);
 
-  useFrame(() => {
-    if (globeRef.current) {
-      globeRef.current.rotation.y += 0.001;
-    }
-  });
-
   return (
-    <Sphere ref={globeRef} args={[2, 64, 64]}>
+    <Sphere args={[2, 64, 64]}>
       <meshStandardMaterial
         map={texture}
         roughness={0.8}
@@ -165,14 +149,18 @@ function Atmosphere() {
   );
 }
 
-// Scene component
-function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
-  return (
-    <>
-      <ambientLight intensity={0.4} />
-      <directionalLight position={[10, 10, 5]} intensity={1.2} />
-      <pointLight position={[-10, -10, -5]} intensity={0.5} color="#14B8A7" />
+// Rotating group that contains globe and markers
+function RotatingGlobeGroup({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
+  const groupRef = useRef<THREE.Group>(null);
 
+  useFrame(() => {
+    if (groupRef.current) {
+      groupRef.current.rotation.y += 0.001;
+    }
+  });
+
+  return (
+    <group ref={groupRef}>
       <Suspense fallback={<GlobeFallback />}>
         <Globe />
         <Atmosphere />
@@ -186,6 +174,23 @@ function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
           />
         ))}
       </Suspense>
+    </group>
+  );
+}
+
+// Scene component
+function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
+  return (
+    <>
+      <ambientLight intensity={0.4} />
+      <directionalLight position={[10, 10, 5]} intensity={1.2} />
+      <pointLight position={[-10, -10, -5]} intensity={0.5} color="#14B8A7" />
+
+      <RotatingGlobeGroup
+        events={events}
+        onMarkerClick={onMarkerClick}
+        selectedEvent={selectedEvent}
+      />
 
       <OrbitControls
         enablePan={false}
