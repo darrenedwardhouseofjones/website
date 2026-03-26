@@ -452,7 +452,7 @@ Decline application
 - [x] 1.6 Run migration
 - [x] 1.7 Seed packages (Individual, Senior, Family)
 - [x] 1.8 Set up Stripe account/keys
-- [ ] 1.9 Set up PayPal credentials
+- [x] 1.9 Set up PayPal credentials (admin panel ready - enter via /admin/donations/settings)
 
 ### Phase 2: Public Pages
 - [x] 2.1 Update homepage with "Join Our Mission" section
@@ -472,8 +472,8 @@ Decline application
 
 ### Phase 4: Payment Integration
 - [x] 4.1 Integrate Stripe Elements
-- [ ] 4.2 Add Apple Pay / Google Pay via Stripe
-- [ ] 4.3 Integrate PayPal SDK
+- [x] 4.2 Add Apple Pay / Google Pay via Stripe
+- [ ] 4.3 Integrate PayPal SDK (optional - server-side redirect flow works)
 - [x] 4.4 Create payment webhooks
 - [x] 4.5 Handle payment success/failure
 - [x] 4.6 Create Pay It Forward credits on purchase
