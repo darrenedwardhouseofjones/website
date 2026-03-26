@@ -52,8 +52,8 @@ export default async function AdminDashboard() {
           <CardHeader>
             <CardTitle>Recent Activity</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-4 px-4">
+          <CardContent className="px-6">
+            <div className="space-y-4">
               <div className="flex items-center justify-between py-2 border-b border-gray-100">
                 <span className="text-sm text-gray-600">New user registered</span>
                 <span className="text-xs text-gray-400">2 hours ago</span>
@@ -74,7 +74,7 @@ export default async function AdminDashboard() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="px-6">
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="/admin/content/blog/new"
