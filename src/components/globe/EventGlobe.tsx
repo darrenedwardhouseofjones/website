@@ -46,6 +46,9 @@ function Globe() {
         map={earthTexture}
         roughness={0.3}
         metalness={0.05}
+        emissive="#1a365d"
+        emissiveIntensity={0.3}
+        emissiveMap={earthTexture}
       />
     </Sphere>
   );
