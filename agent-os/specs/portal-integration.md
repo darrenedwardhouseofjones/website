@@ -361,10 +361,17 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 6.3 Display PA number column
 
 ### Phase 7: Testing
-- [ ] 7.1 Test registration → payment → portal flow
+- [ ] 7.1 Test registration → payment → portal flow (use /admin/ambassadors/test-sync)
 - [ ] 7.2 Test portal unavailable scenario
 - [ ] 7.3 Test retry logic
 - [ ] 7.4 Test email encryption/decryption
+
+### Test Setup Complete
+- Portal remote server created: `cm_website_remote_server_001`
+- API Key: `nwa_website_8148e6e467be7fb6b4d2b9018d1755f0`
+- Auto-approve enabled
+- IP whitelist: 127.0.0.1/32
+- Test page available at: `/admin/ambassadors/test-sync`
 
 ---
 
