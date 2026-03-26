@@ -43,15 +43,18 @@ const countryCoords: Record<string, { lat: number; lng: number }> = {
   "haiti": { lat: 18.9712, lng: -72.2852 },
   "iraq": { lat: 33.2232, lng: 43.6793 },
   "israel": { lat: 31.0461, lng: 34.8516 },
+  "jordan": { lat: 30.5852, lng: 36.2384 },
   "kenya": { lat: -0.0236, lng: 37.9062 },
   "lebanon": { lat: 33.8547, lng: 35.8623 },
   "libya": { lat: 26.3351, lng: 17.2283 },
   "mali": { lat: 17.5707, lng: -3.9962 },
+  "moldova": { lat: 47.4116, lng: 28.3699 },
   "mozambique": { lat: -18.6657, lng: 35.5296 },
   "myanmar": { lat: 21.9162, lng: 95.9560 },
   "niger": { lat: 17.6078, lng: 8.0817 },
   "nigeria": { lat: 9.0820, lng: 8.6753 },
   "palestine": { lat: 31.9522, lng: 35.2332 },
+  "papua new guinea": { lat: -6.3150, lng: 143.9555 },
   "somalia": { lat: 5.1521, lng: 46.1996 },
   "south sudan": { lat: 6.8770, lng: 31.3070 },
   "sri lanka": { lat: 7.8731, lng: 80.7718 },
@@ -88,11 +91,32 @@ function getCoords(countryName: string): { lat: number; lng: number } | null {
 function extractCountries(content: string): string[] {
   const countries: string[] = [];
 
-  // Look for "Countries: X, Y, Z" pattern
-  const countriesMatch = content.match(/Countries?:\s*([^<\n]+)/i);
-  if (countriesMatch) {
-    const countryList = countriesMatch[1].split(",").map((c) => c.trim());
-    countries.push(...countryList);
+  // Look for ReliefWeb HTML format with flexible class matching:
+  // <div class="tag country">Country: Jordan</div>
+  // <div class='tag country'>Countries: Jordan, Syria</div>
+  // Try multiple patterns to be more robust
+  const patterns = [
+    // Pattern 1: div with tag country class
+    /<div[^>]*class=['"][^'"]*tag\s+country[^'"]*['"][^>]*>\s*(?:Country|Countries):\s*([^<]+)<\/div>/i,
+    // Pattern 2: any div containing Country:/Countries:
+    /<div[^>]*>\s*(?:Country|Countries):\s*([^<]+)<\/div>/i,
+    // Pattern 3: plain text format
+    /(?:Country|Countries):\s*([^<\n]+)/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = content.match(pattern);
+    if (match) {
+      const countryList = match[1]
+        .split(",")
+        .map((c) => c.trim())
+        .map((c) => c.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/<[^>]*>/g, "").trim())
+        .filter((c) => c.length > 0);
+      if (countryList.length > 0) {
+        countries.push(...countryList);
+        break;
+      }
+    }
   }
 
   return countries.filter((c) => c.length > 0);
@@ -238,9 +262,9 @@ export async function GET() {
       // Create unique ID
       const id = `event-${events.length}-${Date.now()}`;
 
-      // Add small random offset to prevent overlapping markers
-      const latOffset = (Math.random() - 0.5) * 5;
-      const lngOffset = (Math.random() - 0.5) * 5;
+      // Add small random offset to prevent overlapping markers (max 1 degree)
+      const latOffset = (Math.random() - 0.5) * 2;
+      const lngOffset = (Math.random() - 0.5) * 2;
 
       events.push({
         id,
