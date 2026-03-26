@@ -1,0 +1,130 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getServerSession } from "next-auth";
+import { prisma } from "@/lib/prisma";
+import { authOptions } from "@/lib/auth";
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getServerSession(authOptions);
+
+    if (!session?.user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Check if user has admin role
+    const userRoles = await prisma.userRole.findMany({
+      where: { userId: session.user.id },
+      include: { role: true },
+    });
+
+    const isAdmin = userRoles.some(
+      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+    );
+
+    if (!isAdmin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+    }
+
+    const { id } = await params;
+    const body = await request.json();
+    const { reviewNotes } = body;
+
+    // Get the application
+    const application = await prisma.hardshipApplication.findUnique({
+      where: { id },
+    });
+
+    if (!application) {
+      return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    }
+
+    if (application.status !== "PENDING" && application.status !== "UNDER_REVIEW") {
+      return NextResponse.json(
+        { error: "Application is not in a reviewable state" },
+        { status: 400 }
+      );
+    }
+
+    // Find an available credit
+    const availableCredit = await prisma.payItForwardCredit.findFirst({
+      where: { status: "AVAILABLE" },
+    });
+
+    if (!availableCredit) {
+      return NextResponse.json(
+        { error: "No Pay It Forward credits available" },
+        { status: 400 }
+      );
+    }
+
+    // Use transaction to ensure data consistency
+    const result = await prisma.$transaction(async (tx) => {
+      // Update the credit to RESERVED
+      const credit = await tx.payItForwardCredit.update({
+        where: { id: availableCredit.id },
+        data: {
+          status: "USED",
+          usedAt: new Date(),
+        },
+      });
+
+      // Create ambassador profile
+      const profile = await tx.ambassadorProfile.create({
+        data: {
+          firstName: application.firstName,
+          lastName: application.lastName,
+          email: application.email,
+          dateOfBirth: application.dateOfBirth,
+          country: application.country,
+          photoPath: application.photoPath,
+          photoUrl: application.photoUrl,
+          isHardship: true,
+          hardshipApplicationId: application.id,
+          isVerified: true,
+          status: "ACTIVE",
+        },
+      });
+
+      // Link credit to profile
+      await tx.payItForwardCredit.update({
+        where: { id: credit.id },
+        data: { usedById: profile.id },
+      });
+
+      // Update the application
+      const updated = await tx.hardshipApplication.update({
+        where: { id },
+        data: {
+          status: "COMPLETED",
+          reviewedBy: session.user.id,
+          reviewedAt: new Date(),
+          reviewNotes,
+          assignedCreditId: credit.id,
+        },
+      });
+
+      return { application: updated, profile, credit };
+    });
+
+    return NextResponse.json({
+      success: true,
+      application: {
+        id: result.application.id,
+        status: result.application.status,
+      },
+      profile: {
+        id: result.profile.id,
+        email: result.profile.email,
+      },
+    });
+  } catch (error) {
+    console.error("Failed to approve application:", error);
+    return NextResponse.json(
+      { error: "Failed to approve application" },
+      { status: 500 }
+    );
+  }
+}

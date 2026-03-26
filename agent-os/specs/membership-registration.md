@@ -444,55 +444,55 @@ Decline application
 ## Tasks
 
 ### Phase 1: Database & Setup
-- [x] Create AmbassadorPackage model
-- [x] Create AmbassadorRegistration model
-- [x] Create AmbassadorProfile model
-- [x] Create PayItForwardCredit model
-- [x] Create HardshipApplication model
-- [x] Run migration
-- [x] Seed packages (Individual, Senior, Family)
-- [x] Set up Stripe account/keys
-- [ ] Set up PayPal credentials
+- [x] 1.1 Create AmbassadorPackage model
+- [x] 1.2 Create AmbassadorRegistration model
+- [x] 1.3 Create AmbassadorProfile model
+- [x] 1.4 Create PayItForwardCredit model
+- [x] 1.5 Create HardshipApplication model
+- [x] 1.6 Run migration
+- [x] 1.7 Seed packages (Individual, Senior, Family)
+- [x] 1.8 Set up Stripe account/keys
+- [ ] 1.9 Set up PayPal credentials
 
 ### Phase 2: Public Pages
-- [ ] Update homepage with "Join Our Mission" section
-- [x] Create `/join` page with package selection
-- [x] Create member form component (multi-person)
-- [x] Create photo upload component with preview
-- [x] Create `/join/payment` page
-- [x] Add Pay It Forward option on payment page
-- [x] Show public pool count
-- [x] Create `/join/confirmation` page
+- [x] 2.1 Update homepage with "Join Our Mission" section
+- [x] 2.2 Create `/join` page with package selection
+- [x] 2.3 Create member form component (multi-person)
+- [x] 2.4 Create photo upload component with preview
+- [x] 2.5 Create `/join/payment` page
+- [x] 2.6 Add Pay It Forward option on payment page
+- [x] 2.7 Show public pool count
+- [x] 2.8 Create `/join/confirmation` page
 
 ### Phase 3: Hardship Application
-- [x] Create `/join/hardship` page
-- [x] Create hardship application form
-- [x] Add link from main join page
-- [x] Create application confirmation page
+- [x] 3.1 Create `/join/hardship` page
+- [x] 3.2 Create hardship application form
+- [x] 3.3 Add link from main join page
+- [x] 3.4 Create application confirmation page
 
 ### Phase 4: Payment Integration
-- [x] Integrate Stripe Elements
-- [ ] Add Apple Pay / Google Pay via Stripe
-- [ ] Integrate PayPal SDK
-- [x] Create payment webhooks
-- [x] Handle payment success/failure
-- [x] Create Pay It Forward credits on purchase
+- [x] 4.1 Integrate Stripe Elements
+- [ ] 4.2 Add Apple Pay / Google Pay via Stripe
+- [ ] 4.3 Integrate PayPal SDK
+- [x] 4.4 Create payment webhooks
+- [x] 4.5 Handle payment success/failure
+- [x] 4.6 Create Pay It Forward credits on purchase
 
 ### Phase 5: Admin Management
-- [ ] Create Peace Ambassador dashboard
-- [ ] Create registrations list view
-- [ ] Create registration detail view
-- [ ] Create package management CRUD
-- [ ] Create hardship applications queue
-- [ ] Create hardship review/approval workflow
-- [ ] Create Pay It Forward pool management
+- [ ] 5.1 Create Peace Ambassador dashboard
+- [ ] 5.2 Create registrations list view
+- [ ] 5.3 Create registration detail view
+- [ ] 5.4 Create package management CRUD
+- [ ] 5.5 Create hardship applications queue
+- [ ] 5.6 Create hardship review/approval workflow
+- [ ] 5.7 Create Pay It Forward pool management
 
 ### Phase 6: Email & Notifications
-- [ ] Send welcome email on registration
-- [ ] Send payment confirmation
-- [ ] Admin notification for new registrations
-- [ ] Admin notification for hardship applications
-- [ ] Applicant notification on approval/decline
+- [ ] 6.1 Send welcome email on registration
+- [ ] 6.2 Send payment confirmation
+- [ ] 6.3 Admin notification for new registrations
+- [ ] 6.4 Admin notification for hardship applications
+- [ ] 6.5 Applicant notification on approval/decline
 
 ---
 
