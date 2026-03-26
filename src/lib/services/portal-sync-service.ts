@@ -8,6 +8,7 @@
 import { prisma } from '@/lib/prisma';
 import { getPortalClient, isPortalConfigured, PortalRegistrationResponse } from './portal-client-service';
 import { encryptEmail } from './email-encryption-service';
+import { sendEmail, generateWelcomeEmail } from '@/lib/email';
 
 export type PortalSyncStatus = 'PENDING' | 'SYNCING' | 'SYNCED' | 'FAILED';
 
@@ -126,6 +127,34 @@ export class PortalSyncService {
       });
 
       console.log(`Profile ${profileId} synced successfully. PA#: ${response.peaceAmbassadorNumber}`);
+
+      // 9. Send welcome email with PA number
+      try {
+        // Decrypt email for sending
+        const { decryptEmail } = await import('./email-encryption-service');
+        const decryptedEmail = decryptEmail(encryptedEmail.email, encryptedEmail.iv, encryptedEmail.authTag);
+
+        if (decryptedEmail && response.peaceAmbassadorNumber) {
+          const { subject, html } = generateWelcomeEmail({
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+            ambassadorId: profile.ambassadorId,
+            package: profile.registration?.package?.name || 'Peace Ambassador',
+            peaceAmbassadorNumber: response.peaceAmbassadorNumber,
+          });
+
+          await sendEmail({
+            to: decryptedEmail,
+            subject,
+            html,
+          });
+
+          console.log(`Welcome email sent to ${decryptedEmail} with PA# ${response.peaceAmbassadorNumber}`);
+        }
+      } catch (emailError) {
+        // Don't fail sync if email fails
+        console.error(`Failed to send welcome email for ${profileId}:`, emailError);
+      }
 
       return {
         success: true,

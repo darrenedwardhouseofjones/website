@@ -352,8 +352,8 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 4.4 Encrypt email before saving (handled in PortalSyncService)
 
 ### Phase 5: Email & Notifications
-- [ ] 5.1 Update confirmation email template with PA number
-- [ ] 5.2 Send email only after portal sync successful
+- [x] 5.1 Update confirmation email template with PA number
+- [x] 5.2 Send email only after portal sync successful
 
 ### Phase 6: Admin Dashboard
 - [ ] 6.1 Show portal sync status in registrations list

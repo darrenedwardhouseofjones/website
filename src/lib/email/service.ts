@@ -53,8 +53,13 @@ export function generateWelcomeEmail(params: {
   lastName: string;
   ambassadorId: string;
   package: string;
+  peaceAmbassadorNumber?: string;
 }) {
-  const { firstName, lastName, ambassadorId, package: pkg } = params;
+  const { firstName, lastName, ambassadorId, package: pkg, peaceAmbassadorNumber } = params;
+
+  // Use PA number if available, otherwise fall back to ambassador ID
+  const displayId = peaceAmbassadorNumber || ambassadorId;
+  const idLabel = peaceAmbassadorNumber ? "Your Peace Ambassador Number:" : "Your Ambassador ID:";
 
   return {
     subject: "Welcome to New World Alliances - Peace Ambassador",
@@ -77,9 +82,10 @@ export function generateWelcomeEmail(params: {
             <p>Welcome to <strong>New World Alliances</strong>! Your Peace Ambassador registration has been confirmed.</p>
 
             <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #14B8A7;">
-              <p style="margin: 0;"><strong>Your Ambassador ID:</strong></p>
-              <p style="font-size: 24px; color: #14B8A7; margin: 10px 0;">${ambassadorId}</p>
-              <p style="margin: 0; color: #666;">Package: ${pkg}</p>
+              <p style="margin: 0;"><strong>${idLabel}</strong></p>
+              <p style="font-size: 24px; color: #14B8A7; margin: 10px 0;">${displayId}</p>
+              ${peaceAmbassadorNumber ? `<p style="margin: 0; color: #666; font-size: 12px;">Reference ID: ${ambassadorId}</p>` : ''}
+              <p style="margin: 10px 0 0 0; color: #666;">Package: ${pkg}</p>
             </div>
 
             <h3 style="color: #14B8A7;">What's Next?</h3>
@@ -87,6 +93,7 @@ export function generateWelcomeEmail(params: {
               <li>Access our <a href="https://newworldalliances.org/resources" style="color: #14B8A7;">Resources</a> section</li>
               <li>Connect with our global community</li>
               <li>Explore humanitarian <a href="https://newworldalliances.org/projects" style="color: #14B8A7;">Projects</a></li>
+              ${peaceAmbassadorNumber ? `<li>Access the <a href="https://portal.nwaalliance.org" style="color: #14B8A7;">Ambassador Portal</a> with your PA number</li>` : ''}
             </ul>
 
             <p>Thank you for joining our mission to promote peace, sovereignty, and global cooperation.</p>
