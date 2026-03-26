@@ -20,24 +20,39 @@ A one-time registration system allowing individuals and families to become Peace
 ## Pay It Forward Scheme
 
 ### Overview
-When purchasing Peace Ambassador status, users can optionally sponsor someone less fortunate.
+When purchasing Peace Ambassador status, users can optionally sponsor someone less fortunate by purchasing **packages** (not just individual spots).
+
+### Package-Based Pay It Forward
+Purchasers can select which **package** to pay forward:
+- Individual ($99) - Single adult membership
+- Senior ($49.99) - Senior (65+) membership
+- Family Basic (TBD) - 2 adults + 2 children
+- Family Extended (TBD) - 2 adults + 3 children
+
+When a hardship applicant is approved, they receive the **same package** that was sponsored.
 
 ### On Payment Screen
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  PAY IT FORWARD                                              │
-│  ☐ Assist those less fortunate to become a Peace Ambassador │
+│  Help someone less fortunate become a Peace Ambassador      │
 │                                                              │
-│  Your purchase helps, but consider paying it forward:       │
+│  Sponsor a membership package for someone in need:          │
 │                                                              │
-│  [No thanks]  [+1 Sponsor ($99)]  [+2 Sponsors ($198)]      │
+│  [No thanks]                                                 │
+│  [+ Individual ($99)]  [+ Senior ($49.99)]                  │
+│  [+ Family Basic ($XXX)]  [+ Family Extended ($XXX)]        │
 │                                                              │
-│  💝 Current Pool: 12 Pay It Forward spots available         │
+│  💝 Current Pool:                                           │
+│     • 8 Individual spots available                          │
+│     • 2 Senior spots available                              │
+│     • 1 Family Basic available                              │
 └─────────────────────────────────────────────────────────────┘
 ```
 
 ### Public Pool Display
 - Show on `/join` page: "💝 XX Pay It Forward spots available for hardship applicants"
+- Break down by package type
 - Updated in real-time as credits are added/used
 
 ---
@@ -47,28 +62,36 @@ When purchasing Peace Ambassador status, users can optionally sponsor someone le
 ### User Applies
 1. On `/join` page, user sees "Can't afford it? Apply under hardship"
 2. Clicks link to `/join/hardship`
-3. Fills in application form:
+3. Selects which **package** they need (Individual, Senior, Family, etc.)
+4. Fills in application form:
    - Personal details (name, email, DOB, country, photo)
+   - For family packages: details for all family members
    - Hardship reason (textarea)
    - Supporting documentation (optional)
-4. Submits application
+5. Submits application
 
 ### Admin Reviews
 1. Notification of new hardship application
 2. Admin reviews in dashboard:
    - View applicant details
+   - See which package was requested
+   - Check pool availability for that package type
    - Review hardship reason
    - Check documentation
 3. Decision: Approve / Decline / Request More Info
 
 ### On Approval
-1. System checks Pay It Forward pool
-2. If credits available:
+1. System checks Pay It Forward pool for **matching package**
+2. If matching credit available:
    - Assigns credit to applicant
-   - Creates Peace Ambassador profile
+   - Creates Peace Ambassador profile(s) matching the package
+   - For family packages: creates profiles for all family members
    - Sends welcome email (no payment required)
-3. If no credits:
-   - Waitlisted until credits available
+3. If no matching credit:
+   - Admin can choose to:
+     - Waitlist until matching credit available
+     - Offer a different available package
+     - Manually approve without credit (admin override)
 
 ---
 
@@ -285,6 +308,10 @@ model PayItForwardCredit {
   registrationId String   // Who purchased this credit
   registration   AmbassadorRegistration @relation(fields: [registrationId], references: [id])
 
+  // Package being sponsored
+  packageId      String   // Which package was paid forward
+  package        AmbassadorPackage @relation(fields: [packageId], references: [id])
+
   amount         Decimal  @db.Decimal(10, 2)  // Original purchase amount
   currency       String   @default("USD")
 
@@ -322,6 +349,10 @@ model HardshipApplication {
   country     String
   photoPath   String?
   photoUrl    String?
+
+  // Requested Package (what they need)
+  requestedPackageId String?  // Which package they're applying for
+  requestedPackage   AmbassadorPackage? @relation(fields: [requestedPackageId], references: [id])
 
   // Application
   reason      String   @db.Text  // Why they need hardship assistance
@@ -493,6 +524,20 @@ Decline application
 - [x] 6.3 Admin notification for new registrations
 - [x] 6.4 Admin notification for hardship applications
 - [x] 6.5 Applicant notification on approval/decline
+
+### Phase 7: Package-Based Pay It Forward
+- [ ] 7.1 Update PayItForwardCredit model to include `packageId`
+- [ ] 7.2 Update HardshipApplication model to include `requestedPackageId`
+- [ ] 7.3 Update AmbassadorPackage model to add relation for credits
+- [ ] 7.4 Run database migration
+- [ ] 7.5 Update payment page to show package-based Pay It Forward options
+- [ ] 7.6 Update /api/ambassador/register to accept `payItForwardPackageId` instead of `payItForwardQty`
+- [ ] 7.7 Update Stripe webhook to create credits with `packageId`
+- [ ] 7.8 Update hardship application form to allow package selection
+- [ ] 7.9 Update hardship approval to match credits by package type
+- [ ] 7.10 Update pool management page to show breakdown by package
+- [ ] 7.11 Update pool API to return package-specific availability
+- [ ] 7.12 Handle family package hardship (create multiple ambassador profiles)
 
 ---
 
