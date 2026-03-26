@@ -346,10 +346,10 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 3.3 Create `PortalSyncService` with retry logic
 
 ### Phase 4: Webhook Integration
-- [ ] 4.1 Modify Stripe webhook to call portal after payment
-- [ ] 4.2 Modify PayPal webhook to call portal after payment
-- [ ] 4.3 Update `AmbassadorProfile` with portal response
-- [ ] 4.4 Encrypt email before saving
+- [x] 4.1 Modify Stripe webhook to call portal after payment
+- [x] 4.2 ~~Modify PayPal webhook to call portal after payment~~ (N/A - ambassador registration uses Stripe only)
+- [x] 4.3 Update `AmbassadorProfile` with portal response (handled in PortalSyncService)
+- [x] 4.4 Encrypt email before saving (handled in PortalSyncService)
 
 ### Phase 5: Email & Notifications
 - [ ] 5.1 Update confirmation email template with PA number
