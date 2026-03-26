@@ -17,6 +17,8 @@ export interface PortalSyncResult {
   peaceAmbassadorNumber?: string;
   portalUserId?: string;
   error?: string;
+  duplicate?: boolean; // True if this was an existing user
+  duplicateField?: string; // Field that matched (email, phone, etc.)
 }
 
 /**
@@ -126,7 +128,7 @@ export class PortalSyncService {
         },
       });
 
-      console.log(`Profile ${profileId} synced successfully. PA#: ${response.peaceAmbassadorNumber}`);
+      console.log(`Profile ${profileId} synced successfully. PA#: ${response.peaceAmbassadorNumber}${response.duplicate ? ' (existing user)' : ''}`);
 
       // 9. Send welcome email with PA number
       try {
@@ -160,6 +162,8 @@ export class PortalSyncService {
         success: true,
         peaceAmbassadorNumber: response.peaceAmbassadorNumber,
         portalUserId: response.userId,
+        duplicate: response.duplicate,
+        duplicateField: response.duplicateField,
       };
     } catch (error) {
       console.error(`Portal sync error for ${profileId}:`, error);

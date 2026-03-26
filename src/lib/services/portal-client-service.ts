@@ -35,6 +35,10 @@ export interface PortalRegistrationResponse {
   cardMessage?: string;
   error?: string;
   errors?: Record<string, string>;
+  duplicate?: boolean; // True if existing user was found
+  duplicateField?: string; // Field that matched (email, phone, etc.)
+  duplicateMatchType?: string; // Type of match (exact, normalized, fuzzy)
+  message?: string; // Additional message
 }
 
 export interface PortalClientConfig {

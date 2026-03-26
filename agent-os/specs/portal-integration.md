@@ -333,7 +333,8 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 1.2 Modify `/api/register` to support auto-approve for trusted servers
 - [x] 1.3 Integrate `CardNumberGenerator` to generate PA number
 - [x] 1.4 Return `peaceAmbassadorNumber` in response
-- [ ] 1.5 Test portal API directly
+- [x] 1.5 Add duplicate detection to auto-approve flow (returns existing user's PA number)
+- [ ] 1.6 Test portal API directly
 
 ### Phase 2: Website Database
 - [x] 2.1 Add portal fields to `AmbassadorProfile` model
@@ -365,10 +366,11 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
   - ✅ User created with auto-approve
   - ✅ PA number generated: `PAMB-2026-855432`
   - ✅ Card queued for PDF generation
-- [ ] 7.2 Test portal unavailable scenario
-- [ ] 7.3 Test retry logic
-- [ ] 7.4 Test email encryption/decryption
-- [ ] 7.5 Investigate duplicate detection 500 error (portal issue)
+- [x] 7.2 Add duplicate detection to auto-approve (returns existing user's PA number)
+- [ ] 7.3 Test portal unavailable scenario
+- [ ] 7.4 Test retry logic
+- [ ] 7.5 Test email encryption/decryption
+- [ ] 7.6 Test duplicate detection flow (same user twice)
 
 ### Test Results (March 26, 2026)
 ```
@@ -393,3 +395,53 @@ Card Generated: true
 - Only PA cards for now, but system supports other card types (GAMB, PLEN, etc.)
 - Email encryption uses AES-256-GCM for GDPR compliance
 - Portal returns PA number immediately (no approval queue for trusted servers)
+
+---
+
+## Duplicate Detection Workflow
+
+### How It Works
+
+When a registration request comes from a trusted server (auto-approve enabled):
+
+1. **Check for duplicates first** - Portal runs `DuplicateDetectionService.detectDuplicates()`
+2. **100% confidence match found** - Returns existing user's PA number instead of creating duplicate
+   - Exact email match
+   - Exact personal email match
+   - Normalized phone match
+   - Normalized mobile match
+3. **No exact match** - Proceeds to create new user with new PA number
+
+### Response Examples
+
+**New User Created (201):**
+```json
+{
+  "success": true,
+  "userId": "clm1234567890",
+  "peaceAmbassadorNumber": "PAMB-2026-032932",
+  "status": "approved",
+  "duplicate": false
+}
+```
+
+**Existing User Found (200):**
+```json
+{
+  "success": true,
+  "userId": "clm_existing123",
+  "peaceAmbassadorNumber": "PAMB-2026-000001",
+  "status": "approved",
+  "duplicate": true,
+  "duplicateField": "email",
+  "duplicateMatchType": "exact",
+  "message": "Existing user found - returning existing Peace Ambassador number"
+}
+```
+
+### Why This Doesn't Hold Things Up
+
+- **No admin review needed** - If 100% match, return existing PA number immediately
+- **No investigation queue** - The system knows it's the same person
+- **User gets their number right away** - Even if they accidentally register twice
+- **Audit trail** - Application record is still created with duplicate flag for reporting
