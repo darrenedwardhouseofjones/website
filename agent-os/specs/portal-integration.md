@@ -329,20 +329,21 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 ## Tasks
 
 ### Phase 1: Portal Changes
-- [ ] 1.1 Modify `/api/register` to support auto-approve for trusted servers
-- [ ] 1.2 Integrate `CardNumberGenerator` to generate PA number
-- [ ] 1.3 Return `peaceAmbassadorNumber` in response
-- [ ] 1.4 Test portal API directly
+- [x] 1.1 Add `autoApproveUsers` field to `RemoteServer` model
+- [x] 1.2 Modify `/api/register` to support auto-approve for trusted servers
+- [x] 1.3 Integrate `CardNumberGenerator` to generate PA number
+- [x] 1.4 Return `peaceAmbassadorNumber` in response
+- [ ] 1.5 Test portal API directly
 
 ### Phase 2: Website Database
-- [ ] 2.1 Add portal fields to `AmbassadorProfile` model
-- [ ] 2.2 Run migration
-- [ ] 2.3 Add environment variables
+- [x] 2.1 Add portal fields to `AmbassadorProfile` model
+- [x] 2.2 Run migration
+- [ ] 2.3 Add environment variables to `.env`
 
 ### Phase 3: Website Services
-- [ ] 3.1 Create `PortalClientService` with HMAC signing
-- [ ] 3.2 Create `EmailEncryptionService`
-- [ ] 3.3 Create `PortalSyncService` with retry logic
+- [x] 3.1 Create `PortalClientService` with HMAC signing
+- [x] 3.2 Create `EmailEncryptionService`
+- [x] 3.3 Create `PortalSyncService` with retry logic
 
 ### Phase 4: Webhook Integration
 - [ ] 4.1 Modify Stripe webhook to call portal after payment
