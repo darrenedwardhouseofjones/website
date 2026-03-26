@@ -37,18 +37,15 @@ function latLngToVector3(lat: number, lng: number, radius: number): THREE.Vector
 
 // Globe component with real Earth texture (no rotation - handled by parent group)
 function Globe() {
-  // Load real Earth texture (NASA Blue Marble)
+  // Load original Earth texture (brightened via lighting)
   const earthTexture = useTexture("/images/earth-texture.jpg");
 
   return (
     <Sphere args={[2, 64, 64]}>
       <meshStandardMaterial
         map={earthTexture}
-        roughness={0.3}
-        metalness={0.05}
-        emissive="#1a365d"
-        emissiveIntensity={0.3}
-        emissiveMap={earthTexture}
+        roughness={0.6}
+        metalness={0.0}
       />
     </Sphere>
   );
@@ -177,11 +174,11 @@ function GlobeGroup({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
 function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
   return (
     <>
-      <ambientLight intensity={1.2} />
-      <hemisphereLight args={["#ffffff", "#444444", 0.8]} />
-      <directionalLight position={[10, 10, 5]} intensity={2.5} />
-      <directionalLight position={[-10, 5, 10]} intensity={1.5} />
-      <directionalLight position={[0, -10, 5]} intensity={1.0} />
+      <ambientLight intensity={3.0} />
+      <hemisphereLight args={["#ffffff", "#444444", 2.0]} />
+      <directionalLight position={[10, 10, 5]} intensity={5.0} />
+      <directionalLight position={[-10, 5, 10]} intensity={3.0} />
+      <directionalLight position={[0, -10, 5]} intensity={2.5} />
 
       <GlobeGroup
         events={events}
