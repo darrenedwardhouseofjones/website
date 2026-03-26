@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { UsersIcon, DocumentTextIcon, ChartBarIcon, EnvelopeIcon } from "@heroicons/react/24/outline";
+import { UsersIcon, DocumentTextIcon, ChartBarIcon, EnvelopeIcon, DocumentPlusIcon, FolderPlusIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
 
 async function getStats() {
   const [userCount, blogCount, projectCount, messageCount] = await Promise.all([
@@ -78,26 +78,30 @@ export default async function AdminDashboard() {
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="/admin/content/blog/new"
-                className="flex items-center justify-center px-4 py-3 bg-[#14B8A7] text-white rounded-lg text-sm font-medium hover:bg-[#0D9485] transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#14B8A7] text-white rounded-lg text-sm font-medium hover:bg-[#0D9485] transition-colors"
               >
+                <DocumentPlusIcon className="w-4 h-4" />
                 New Blog Post
               </a>
               <a
                 href="/admin/content/resources/new"
-                className="flex items-center justify-center px-4 py-3 bg-[#F97316] text-white rounded-lg text-sm font-medium hover:bg-[#EA580C] transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-[#F97316] text-white rounded-lg text-sm font-medium hover:bg-[#EA580C] transition-colors"
               >
+                <FolderPlusIcon className="w-4 h-4" />
                 New Resource
               </a>
               <a
                 href="/admin/users"
-                className="flex items-center justify-center px-4 py-3 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-blue-500 text-white rounded-lg text-sm font-medium hover:bg-blue-600 transition-colors"
               >
+                <UsersIcon className="w-4 h-4" />
                 Manage Users
               </a>
               <a
                 href="/admin/settings"
-                className="flex items-center justify-center px-4 py-3 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="flex items-center justify-center gap-2 px-4 py-3 bg-violet-500 text-white rounded-lg text-sm font-medium hover:bg-violet-600 transition-colors"
               >
+                <Cog6ToothIcon className="w-4 h-4" />
                 Site Settings
               </a>
             </div>
