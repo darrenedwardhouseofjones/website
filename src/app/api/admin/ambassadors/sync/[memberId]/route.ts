@@ -40,12 +40,9 @@ export async function POST(
       );
     }
 
-    // Get the member with photo
+    // Get the member
     const member = await prisma.ambassadorProfile.findUnique({
       where: { id: memberId },
-      include: {
-        photo: true,
-      },
     });
 
     if (!member) {
@@ -54,15 +51,12 @@ export async function POST(
 
     // Get photo base64 if available
     let photoBase64: string | undefined;
-    if (member.photo?.base64Data) {
-      photoBase64 = member.photo.base64Data;
-    } else if (member.photo?.url) {
+    if (member.photoUrl) {
       try {
-        const photoResponse = await fetch(member.photo.url);
+        const photoResponse = await fetch(member.photoUrl);
         const photoBuffer = await photoResponse.arrayBuffer();
         const base64 = Buffer.from(photoBuffer).toString('base64');
-        const mimeType = member.photo.mimeType || 'image/jpeg';
-        photoBase64 = `data:${mimeType};base64,${base64}`;
+        photoBase64 = `data:image/jpeg;base64,${base64}`;
       } catch (photoError) {
         console.error(`Failed to fetch photo for member ${member.id}:`, photoError);
       }

@@ -145,11 +145,7 @@ async function handleAmbassadorPaymentSucceeded(
         paidAt: new Date(),
       },
       include: {
-        members: {
-          include: {
-            photo: true,
-          },
-        },
+        members: true,
         package: true,
       },
     });
@@ -199,16 +195,12 @@ async function handleAmbassadorPaymentSucceeded(
       try {
         // Get photo base64 if available
         let photoBase64: string | undefined;
-        if (member.photo?.base64Data) {
-          photoBase64 = member.photo.base64Data;
-        } else if (member.photo?.url) {
-          // Fetch photo from URL and convert to base64
+        if (member.photoUrl) {
           try {
-            const photoResponse = await fetch(member.photo.url);
+            const photoResponse = await fetch(member.photoUrl);
             const photoBuffer = await photoResponse.arrayBuffer();
             const base64 = Buffer.from(photoBuffer).toString('base64');
-            const mimeType = member.photo.mimeType || 'image/jpeg';
-            photoBase64 = `data:${mimeType};base64,${base64}`;
+            photoBase64 = `data:image/jpeg;base64,${base64}`;
           } catch (photoError) {
             console.error(`Failed to fetch photo for member ${member.id}:`, photoError);
           }
