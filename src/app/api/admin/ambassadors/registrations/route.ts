@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -34,16 +35,10 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: {
-      paymentStatus?: string;
-      OR?: Array<{
-        orderNumber?: { contains: string; mode: "insensitive" };
-        members?: { some: { email: { contains: string; mode: "insensitive" } } };
-      }>;
-    } = {};
+    const where: Prisma.AmbassadorRegistrationWhereInput = {};
 
     if (status && status !== "all") {
-      where.paymentStatus = status;
+      where.paymentStatus = status as Prisma.EnumAmbassadorPaymentStatusFilter;
     }
 
     if (search) {

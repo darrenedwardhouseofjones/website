@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import type { Prisma } from "@/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
   try {
@@ -29,17 +30,10 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get("status");
     const search = searchParams.get("search");
 
-    const where: {
-      status?: string;
-      OR?: Array<{
-        firstName?: { contains: string; mode: "insensitive" };
-        lastName?: { contains: string; mode: "insensitive" };
-        email?: { contains: string; mode: "insensitive" };
-      }>;
-    } = {};
+    const where: Prisma.HardshipApplicationWhereInput = {};
 
     if (status && status !== "all") {
-      where.status = status;
+      where.status = status as Prisma.EnumHardshipStatusFilter;
     }
 
     if (search) {
