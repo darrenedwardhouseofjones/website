@@ -75,8 +75,10 @@ export default function ResourcesDropdown({ isScrolled, onNavigate }: ResourcesD
       <button
         onClick={() => setIsOpen(!isOpen)}
         onMouseEnter={() => setIsOpen(true)}
-        className={`flex items-center gap-1 font-medium transition-colors hover:text-[#14B8A7] ${
-          isScrolled ? "text-gray-700" : "text-white"
+        className={`flex items-center gap-1 font-medium transition-colors ${
+          isScrolled
+            ? "text-gray-700 hover:text-[#14B8A7]"
+            : "text-white hover:text-white/70"
         }`}
       >
         Resources

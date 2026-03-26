@@ -78,8 +78,10 @@ export default function Header({ siteName, siteLogo }: HeaderProps) {
               <Link
                 key={link.href}
                 href={link.href}
-                className={`font-medium transition-colors hover:text-[#14B8A7] ${
-                  isScrolled ? "text-gray-700" : "text-white"
+                className={`font-medium transition-colors ${
+                  isScrolled
+                    ? "text-gray-700 hover:text-[#14B8A7]"
+                    : "text-white hover:text-white/70"
                 }`}
               >
                 {link.label}
