@@ -44,8 +44,8 @@ function Globe() {
     <Sphere args={[2, 64, 64]}>
       <meshStandardMaterial
         map={earthTexture}
-        roughness={0.5}
-        metalness={0.1}
+        roughness={0.3}
+        metalness={0.05}
       />
     </Sphere>
   );
@@ -174,10 +174,11 @@ function GlobeGroup({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
 function Scene({ events, onMarkerClick, selectedEvent }: EventGlobeProps) {
   return (
     <>
-      <ambientLight intensity={0.8} />
-      <directionalLight position={[10, 10, 5]} intensity={1.8} />
-      <directionalLight position={[-10, -10, -5]} intensity={0.8} />
-      <pointLight position={[0, 0, 10]} intensity={0.5} color="#ffffff" />
+      <ambientLight intensity={1.2} />
+      <hemisphereLight args={["#ffffff", "#444444", 0.8]} />
+      <directionalLight position={[10, 10, 5]} intensity={2.5} />
+      <directionalLight position={[-10, 5, 10]} intensity={1.5} />
+      <directionalLight position={[0, -10, 5]} intensity={1.0} />
 
       <GlobeGroup
         events={events}
