@@ -125,8 +125,8 @@ function EventMarkerMesh({
         emissiveIntensity={0.5}
       />
       {(hovered || isSelected) && (
-        <Html distanceFactor={40} position={[0, 0.05, 0]} center>
-          <div className="bg-white px-1 py-0.5 rounded shadow text-[8px] max-w-[120px] whitespace-nowrap overflow-hidden text-ellipsis">
+        <Html distanceFactor={4} position={[0, 0.05, 0]} center>
+          <div className="bg-white px-1 py-0.5 rounded shadow text-[6px] max-w-[100px] whitespace-nowrap overflow-hidden text-ellipsis">
             {event.title}
           </div>
         </Html>
