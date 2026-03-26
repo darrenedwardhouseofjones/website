@@ -361,17 +361,29 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 - [x] 6.3 Display PA number column
 
 ### Phase 7: Testing
-- [ ] 7.1 Test registration → payment → portal flow (use /admin/ambassadors/test-sync)
+- [x] 7.1 Test registration → payment → portal flow (use /admin/ambassadors/test-sync)
+  - ✅ User created with auto-approve
+  - ✅ PA number generated: `PAMB-2026-855432`
+  - ✅ Card queued for PDF generation
 - [ ] 7.2 Test portal unavailable scenario
 - [ ] 7.3 Test retry logic
 - [ ] 7.4 Test email encryption/decryption
+- [ ] 7.5 Investigate duplicate detection 500 error (portal issue)
 
-### Test Setup Complete
-- Portal remote server created: `cm_website_remote_server_001`
-- API Key: `nwa_website_8148e6e467be7fb6b4d2b9018d1755f0`
-- Auto-approve enabled
-- IP whitelist: 127.0.0.1/32
-- Test page available at: `/admin/ambassadors/test-sync`
+### Test Results (March 26, 2026)
+```
+Peace Ambassador Number: PAMB-2026-855432
+Portal User ID: cmn6x36yv000tapppiovgjnhe
+Status: approved
+Card Generated: true
+```
+
+### Portal Configuration Required
+- Remote server with auto-approve enabled
+- Peace Ambassador position created
+- Card type with DIPLOMATIC category linked to position
+- Active template for card type
+- IP whitelist configured
 
 ---
 
