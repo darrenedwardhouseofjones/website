@@ -35,7 +35,6 @@ const menuItems: MenuItem[] = [
     name: "Content",
     icon: DocumentTextIcon,
     children: [
-      { name: "All Pages", href: "/admin/content" },
       { name: "Blog Posts", href: "/admin/content/blog" },
       { name: "Resources", href: "/admin/content/resources" },
       { name: "Projects", href: "/admin/content/projects" },
