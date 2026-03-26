@@ -10,7 +10,7 @@ import {
   NewspaperIcon,
   QuestionMarkCircleIcon,
 } from "@heroicons/react/24/outline";
-import { FileText, Play, Mail, HelpCircle } from "lucide-react";
+import { FileText, Play, Mail, HelpCircle, Globe } from "lucide-react";
 
 // Section configuration
 const SECTIONS = [
@@ -34,6 +34,13 @@ const SECTIONS = [
     description: "Periodic updates and insights",
     icon: Mail,
     color: "#F59E0B",
+  },
+  {
+    slug: "world-events",
+    label: "World Events",
+    description: "Global humanitarian updates",
+    icon: Globe,
+    color: "#14B8A7",
   },
   {
     slug: "help-support",

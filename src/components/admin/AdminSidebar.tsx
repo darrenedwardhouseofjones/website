@@ -70,6 +70,22 @@ const menuItems: MenuItem[] = [
     ],
   },
   {
+    name: "World Events",
+    icon: GlobeAltIcon,
+    children: [
+      { name: "Events Feed", href: "/admin/world-events" },
+      { name: "RSS Settings", href: "/admin/world-events/settings" },
+    ],
+  },
+  {
+    name: "World Events",
+    icon: GlobeAltIcon,
+    children: [
+      { name: "Events Feed", href: "/admin/world-events" },
+      { name: "Settings", href: "/admin/world-events/settings" },
+    ],
+  },
+  {
     name: "Analytics",
     icon: ChartBarIcon,
     children: [
@@ -98,7 +114,7 @@ const menuItems: MenuItem[] = [
 
 export default function AdminSidebar() {
   const pathname = usePathname();
-  const [expandedItems, setExpandedItems] = useState<string[]>(["Content", "Users", "Donations", "Ambassadors"]);
+  const [expandedItems, setExpandedItems] = useState<string[]>(["Content", "Users", "Donations", "Ambassadors", "World Events"]);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const toggleExpanded = (name: string) => {
