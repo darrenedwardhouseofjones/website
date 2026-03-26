@@ -5,7 +5,7 @@
  * Implements HMAC-SHA256 signing for secure server-to-server communication.
  */
 
-import crypto from 'crypto';
+import { createHmac } from 'node:crypto';
 
 export interface PortalRegistrationData {
   firstName: string;
@@ -63,7 +63,7 @@ export interface PortalClientConfig {
  */
 function generateSignature(secretKey: string, timestamp: number, body: string): string {
   const signingString = `${timestamp}.${body}`;
-  const hmac = crypto.createHmac('sha256', secretKey);
+  const hmac = createHmac('sha256', secretKey);
   hmac.update(signingString);
   return hmac.digest('hex');
 }
