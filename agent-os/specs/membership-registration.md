@@ -479,20 +479,20 @@ Decline application
 - [x] 4.6 Create Pay It Forward credits on purchase
 
 ### Phase 5: Admin Management
-- [x] 5.1 Create Peace Ambassador dashboard
-- [x] 5.2 Create registrations list view
-- [x] 5.3 Create registration detail view
-- [x] 5.4 Create package management CRUD
-- [x] 5.5 Create hardship applications queue
-- [x] 5.6 Create hardship review/approval workflow
-- [x] 5.7 Create Pay It Forward pool management
+- [x] 5.1 Create Peace Ambassador dashboard (/admin/ambassadors)
+- [x] 5.2 Create registrations list view (/admin/ambassadors/registrations)
+- [x] 5.3 Create registration detail view (/admin/ambassadors/registrations/[id])
+- [x] 5.4 Create package management page (/admin/ambassadors/packages)
+- [x] 5.5 Create hardship applications queue (/admin/ambassadors/hardship)
+- [x] 5.6 Create hardship review/approval workflow (/admin/ambassadors/hardship/[id])
+- [x] 5.7 Create Pay It Forward pool management (/admin/ambassadors/pool)
 
 ### Phase 6: Email & Notifications
-- [ ] 6.1 Send welcome email on registration
-- [ ] 6.2 Send payment confirmation
-- [ ] 6.3 Admin notification for new registrations
-- [ ] 6.4 Admin notification for hardship applications
-- [ ] 6.5 Applicant notification on approval/decline
+- [x] 6.1 Send welcome email on registration (via Resend)
+- [x] 6.2 Send payment confirmation email
+- [x] 6.3 Admin notification for new registrations
+- [x] 6.4 Admin notification for hardship applications
+- [x] 6.5 Applicant notification on approval/decline
 
 ---
 
