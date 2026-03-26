@@ -1,0 +1,270 @@
+/**
+ * Portal Sync Service
+ *
+ * Handles syncing ambassador data to the portal after payment confirmation.
+ * Manages the complete flow from payment → portal sync → update local record.
+ */
+
+import { prisma } from '@/lib/prisma';
+import { getPortalClient, isPortalConfigured, PortalRegistrationResponse } from './portal-client-service';
+import { encryptEmail } from './email-encryption-service';
+
+export type PortalSyncStatus = 'PENDING' | 'SYNCING' | 'SYNCED' | 'FAILED';
+
+export interface PortalSyncResult {
+  success: boolean;
+  peaceAmbassadorNumber?: string;
+  portalUserId?: string;
+  error?: string;
+}
+
+/**
+ * Portal Sync Service
+ *
+ * Handles the sync of ambassador data to the portal.
+ */
+export class PortalSyncService {
+  /**
+   * Sync an ambassador profile to the portal
+   *
+   * This should be called AFTER payment is confirmed.
+   * It will:
+   * 1. Update status to SYNCING
+   * 2. Call portal API with user data
+   * 3. Update local record with PA number
+   * 4. Encrypt email before storing
+   *
+   * @param profileId - AmbassadorProfile ID
+   * @param photoBase64 - Base64 encoded photo (data URI)
+   * @returns Sync result with PA number if successful
+   */
+  async syncToPortal(profileId: string, photoBase64?: string): Promise<PortalSyncResult> {
+    // Check if portal is configured
+    if (!isPortalConfigured()) {
+      console.warn(`Portal sync skipped for ${profileId}: Portal not configured`);
+      return {
+        success: false,
+        error: 'Portal integration not configured',
+      };
+    }
+
+    try {
+      // 1. Get the profile
+      const profile = await prisma.ambassadorProfile.findUnique({
+        where: { id: profileId },
+        include: {
+          registration: {
+            include: {
+              package: true,
+            },
+          },
+        },
+      });
+
+      if (!profile) {
+        return { success: false, error: 'Profile not found' };
+      }
+
+      // 2. Check if already synced
+      if (profile.portalSyncStatus === 'SYNCED' && profile.peaceAmbassadorNumber) {
+        console.log(`Profile ${profileId} already synced with PA# ${profile.peaceAmbassadorNumber}`);
+        return {
+          success: true,
+          peaceAmbassadorNumber: profile.peaceAmbassadorNumber,
+          portalUserId: profile.portalUserId || undefined,
+        };
+      }
+
+      // 3. Update status to SYNCING
+      await prisma.ambassadorProfile.update({
+        where: { id: profileId },
+        data: {
+          portalSyncStatus: 'SYNCING',
+          updatedAt: new Date(),
+        },
+      });
+
+      // 4. Prepare portal registration data
+      const portalData = {
+        firstName: profile.firstName,
+        lastName: profile.lastName,
+        dateOfBirth: profile.dateOfBirth.toISOString().split('T')[0], // YYYY-MM-DD
+        country: {
+          id: profile.country.toLowerCase(), // Portal expects lowercase country code
+        },
+        photoBase64: photoBase64 || '',
+        email: profile.email,
+      };
+
+      // 5. Call portal API
+      console.log(`Syncing profile ${profileId} to portal...`);
+      const portalClient = getPortalClient();
+      const response = await portalClient.registerUser(portalData);
+
+      // 6. Handle response
+      if (!response.success) {
+        return await this.handleSyncFailure(profileId, response.error || 'Portal registration failed');
+      }
+
+      // 7. Encrypt email for storage
+      const encryptedEmail = encryptEmail(profile.email);
+
+      // 8. Update profile with portal data
+      await prisma.ambassadorProfile.update({
+        where: { id: profileId },
+        data: {
+          email: encryptedEmail.email,
+          emailIv: encryptedEmail.iv,
+          emailAuthTag: encryptedEmail.authTag,
+          peaceAmbassadorNumber: response.peaceAmbassadorNumber,
+          portalUserId: response.userId,
+          portalSyncedAt: new Date(),
+          portalSyncStatus: 'SYNCED',
+          portalSyncError: null,
+          updatedAt: new Date(),
+        },
+      });
+
+      console.log(`Profile ${profileId} synced successfully. PA#: ${response.peaceAmbassadorNumber}`);
+
+      return {
+        success: true,
+        peaceAmbassadorNumber: response.peaceAmbassadorNumber,
+        portalUserId: response.userId,
+      };
+    } catch (error) {
+      console.error(`Portal sync error for ${profileId}:`, error);
+      return await this.handleSyncFailure(
+        profileId,
+        error instanceof Error ? error.message : 'Unknown error'
+      );
+    }
+  }
+
+  /**
+   * Handle sync failure - update status and increment retry count
+   */
+  private async handleSyncFailure(profileId: string, error: string): Promise<PortalSyncResult> {
+    try {
+      const profile = await prisma.ambassadorProfile.findUnique({
+        where: { id: profileId },
+        select: { portalSyncRetries: true },
+      });
+
+      await prisma.ambassadorProfile.update({
+        where: { id: profileId },
+        data: {
+          portalSyncStatus: 'FAILED',
+          portalSyncError: error,
+          portalSyncRetries: (profile?.portalSyncRetries || 0) + 1,
+          updatedAt: new Date(),
+        },
+      });
+    } catch (updateError) {
+      console.error(`Failed to update sync status for ${profileId}:`, updateError);
+    }
+
+    return { success: false, error };
+  }
+
+  /**
+   * Retry failed syncs
+   *
+   * @param maxRetries - Maximum number of retries to attempt
+   * @param photoBase64Map - Map of profileId to photoBase64
+   */
+  async retryFailedSyncs(
+    maxRetries: number = 5,
+    photoBase64Map: Map<string, string> = new Map()
+  ): Promise<{ processed: number; succeeded: number; failed: number }> {
+    const failedProfiles = await prisma.ambassadorProfile.findMany({
+      where: {
+        portalSyncStatus: 'FAILED',
+        portalSyncRetries: { lt: maxRetries },
+      },
+      select: {
+        id: true,
+        portalSyncRetries: true,
+      },
+    });
+
+    let processed = 0;
+    let succeeded = 0;
+    let failed = 0;
+
+    for (const profile of failedProfiles) {
+      processed++;
+      const photoBase64 = photoBase64Map.get(profile.id);
+      const result = await this.syncToPortal(profile.id, photoBase64);
+
+      if (result.success) {
+        succeeded++;
+      } else {
+        failed++;
+      }
+    }
+
+    console.log(`Retry batch complete: ${succeeded} succeeded, ${failed} failed of ${processed} processed`);
+
+    return { processed, succeeded, failed };
+  }
+
+  /**
+   * Get profiles pending sync
+   */
+  async getPendingSyncs(limit: number = 50): Promise<Array<{
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    createdAt: Date;
+  }>> {
+    return prisma.ambassadorProfile.findMany({
+      where: {
+        portalSyncStatus: 'PENDING',
+        isVerified: true,
+      },
+      orderBy: { createdAt: 'asc' },
+      take: limit,
+      select: {
+        id: true,
+        firstName: true,
+        lastName: true,
+        email: true,
+        createdAt: true,
+      },
+    });
+  }
+
+  /**
+   * Get sync statistics
+   */
+  async getSyncStats(): Promise<{
+    pending: number;
+    syncing: number;
+    synced: number;
+    failed: number;
+  }> {
+    const [pending, syncing, synced, failed] = await Promise.all([
+      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'PENDING' } }),
+      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'SYNCING' } }),
+      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'SYNCED' } }),
+      prisma.ambassadorProfile.count({ where: { portalSyncStatus: 'FAILED' } }),
+    ]);
+
+    return { pending, syncing, synced, failed };
+  }
+}
+
+// Singleton instance
+let portalSyncServiceInstance: PortalSyncService | null = null;
+
+/**
+ * Get the portal sync service instance
+ */
+export function getPortalSyncService(): PortalSyncService {
+  if (!portalSyncServiceInstance) {
+    portalSyncServiceInstance = new PortalSyncService();
+  }
+  return portalSyncServiceInstance;
+}

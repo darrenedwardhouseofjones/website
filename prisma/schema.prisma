@@ -999,6 +999,13 @@ enum AmbassadorStatus {
   CANCELLED
 }
 
+enum PortalSyncStatus {
+  PENDING    // Waiting to be synced
+  SYNCING    // Currently syncing
+  SYNCED     // Successfully synced
+  FAILED     // Sync failed
+}
+
 // ============================================
 // PAY IT FORWARD CREDIT STATUS
 // ============================================
@@ -1127,6 +1134,8 @@ model AmbassadorProfile {
   firstName        String
   lastName         String
   email            String   @unique
+  emailIv          String?  // Encryption IV for email
+  emailAuthTag     String?  // Encryption auth tag for email
   dateOfBirth      DateTime
   country          String
 
@@ -1141,6 +1150,14 @@ model AmbassadorProfile {
   // Hardship tracking
   isHardship       Boolean  @default(false)
   hardshipApplicationId String? @unique
+
+  // Portal Integration (populated AFTER portal sync)
+  peaceAmbassadorNumber String? @unique // PA number from portal (e.g., "PAMB-2026-XXXXXX")
+  portalUserId           String? @unique // User ID from portal
+  portalSyncedAt         DateTime?       // When portal sync completed
+  portalSyncStatus       PortalSyncStatus @default(PENDING)
+  portalSyncError        String? @db.Text
+  portalSyncRetries      Int     @default(0)
 
   // Ambassador Card
   cardIssued       Boolean  @default(false)
@@ -1158,6 +1175,7 @@ model AmbassadorProfile {
   @@index([ambassadorId])
   @@index([country])
   @@index([status])
+  @@index([portalSyncStatus])
   @@map("ambassador_profiles")
 }
 

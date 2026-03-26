@@ -1,0 +1,210 @@
+/**
+ * Portal Client Service
+ *
+ * Handles communication with the NWAAlliance portal for user registration.
+ * Implements HMAC-SHA256 signing for secure server-to-server communication.
+ */
+
+import crypto from 'crypto';
+
+export interface PortalRegistrationData {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string; // ISO 8601 format
+  country: {
+    id: string;
+    regionId?: string;
+    regionText?: string;
+    cityId?: string;
+  };
+  photoBase64: string;
+  email?: string;
+  personalEmail?: string;
+  phone?: string;
+  mobile?: string;
+  bio?: string;
+}
+
+export interface PortalRegistrationResponse {
+  success: boolean;
+  userId?: string;
+  peaceAmbassadorNumber?: string;
+  applicationId?: string;
+  status?: 'pending' | 'approved';
+  cardGenerated?: boolean;
+  cardMessage?: string;
+  error?: string;
+  errors?: Record<string, string>;
+}
+
+export interface PortalClientConfig {
+  apiUrl: string;
+  apiKey: string;
+  secretKey: string;
+  timeout?: number;
+  maxRetries?: number;
+  retryDelay?: number;
+}
+
+/**
+ * Generate HMAC-SHA256 signature for portal API requests
+ */
+function generateSignature(secretKey: string, timestamp: number, body: string): string {
+  const signingString = `${timestamp}.${body}`;
+  const hmac = crypto.createHmac('sha256', secretKey);
+  hmac.update(signingString);
+  return hmac.digest('hex');
+}
+
+/**
+ * Portal Client Service
+ *
+ * Handles secure communication with the NWAAlliance portal.
+ */
+export class PortalClientService {
+  private config: Required<PortalClientConfig>;
+
+  constructor(config: PortalClientConfig) {
+    this.config = {
+      timeout: 30000,
+      maxRetries: 3,
+      retryDelay: 1000,
+      ...config,
+    };
+  }
+
+  /**
+   * Register a user with the portal
+   *
+   * @param data - User registration data
+   * @returns Portal response with PA number
+   */
+  async registerUser(data: PortalRegistrationData): Promise<PortalRegistrationResponse> {
+    const body = JSON.stringify(data);
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = generateSignature(this.config.secretKey, timestamp, body);
+
+    let lastError: Error | null = null;
+
+    for (let attempt = 0; attempt <= this.config.maxRetries; attempt++) {
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), this.config.timeout);
+
+        const response = await fetch(`${this.config.apiUrl}/api/register`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${this.config.apiKey}`,
+            'X-Signature': signature,
+            'X-Timestamp': timestamp.toString(),
+          },
+          body,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        const result = await response.json() as PortalRegistrationResponse;
+
+        if (!response.ok) {
+          // Don't retry on validation errors or auth errors
+          if (response.status === 400 || response.status === 401 || response.status === 403) {
+            return result;
+          }
+
+          throw new Error(result.error || `Portal error: ${response.status}`);
+        }
+
+        return result;
+      } catch (error) {
+        lastError = error instanceof Error ? error : new Error('Unknown error');
+
+        // Don't retry on abort (timeout)
+        if ((error as Error).name === 'AbortError') {
+          lastError = new Error('Portal request timed out');
+        }
+
+        // Wait before retrying (exponential backoff)
+        if (attempt < this.config.maxRetries) {
+          const delay = this.config.retryDelay * Math.pow(2, attempt);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      }
+    }
+
+    return {
+      success: false,
+      error: lastError?.message || 'Failed to connect to portal after retries',
+    };
+  }
+
+  /**
+   * Check if portal is available
+   */
+  async healthCheck(): Promise<boolean> {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+      const response = await fetch(`${this.config.apiUrl}/api/info`, {
+        method: 'GET',
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+      return response.ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
+// Singleton instance - configured via environment variables
+let portalClientInstance: PortalClientService | null = null;
+
+/**
+ * Get the portal client instance
+ *
+ * Throws if portal is not configured (missing env vars)
+ */
+export function getPortalClient(): PortalClientService {
+  if (!portalClientInstance) {
+    const apiUrl = process.env.PORTAL_API_URL;
+    const apiKey = process.env.PORTAL_API_KEY;
+    const secretKey = process.env.PORTAL_SECRET_KEY;
+
+    if (!apiUrl || !apiKey || !secretKey) {
+      throw new Error('Portal client not configured. Set PORTAL_API_URL, PORTAL_API_KEY, and PORTAL_SECRET_KEY');
+    }
+
+    portalClientInstance = new PortalClientService({
+      apiUrl,
+      apiKey,
+      secretKey,
+      timeout: parseInt(process.env.PORTAL_TIMEOUT || '30000', 10),
+      maxRetries: parseInt(process.env.PORTAL_MAX_RETRIES || '3', 10),
+      retryDelay: parseInt(process.env.PORTAL_RETRY_DELAY || '1000', 10),
+    });
+  }
+
+  return portalClientInstance;
+}
+
+/**
+ * Check if portal integration is configured
+ */
+export function isPortalConfigured(): boolean {
+  return !!(
+    process.env.PORTAL_API_URL &&
+    process.env.PORTAL_API_KEY &&
+    process.env.PORTAL_SECRET_KEY
+  );
+}
+
+/**
+ * Reset the portal client instance (useful for testing)
+ */
+export function resetPortalClient(): void {
+  portalClientInstance = null;
+}
