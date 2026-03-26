@@ -74,7 +74,7 @@ export default async function AdminDashboard() {
           <CardHeader>
             <CardTitle>Quick Actions</CardTitle>
           </CardHeader>
-          <CardContent className="px-6 py-4">
+          <CardContent className="px-6 py-4 pt-4">
             <div className="grid grid-cols-2 gap-3">
               <a
                 href="/admin/content/blog/new"
