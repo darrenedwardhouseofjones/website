@@ -132,7 +132,16 @@ async function handleAmbassadorPaymentSucceeded(
   paymentIntent: Stripe.PaymentIntent,
   registrationId: string
 ) {
-  const { payItForwardQty } = paymentIntent.metadata;
+  const { payItForwardSelections } = paymentIntent.metadata;
+
+  // Parse package selections from metadata
+  type PifSelection = { packageId: string; quantity: number; price: number; name: string };
+  let selections: PifSelection[] = [];
+  try {
+    selections = payItForwardSelections ? JSON.parse(payItForwardSelections) : [];
+  } catch {
+    selections = [];
+  }
 
   // Update registration status and create Pay It Forward credits
   const registration = await prisma.$transaction(async (tx) => {
@@ -162,22 +171,23 @@ async function handleAmbassadorPaymentSucceeded(
       });
     }
 
-    // Create Pay It Forward credits if purchased
-    const creditsQty = parseInt(payItForwardQty || "0", 10);
-    if (creditsQty > 0) {
-      const creditAmount = 9900; // $99 per credit
+    // Create Pay It Forward credits with package information
+    if (selections.length > 0) {
       const creditPromises = [];
-      for (let i = 0; i < creditsQty; i++) {
-        creditPromises.push(
-          tx.payItForwardCredit.create({
-            data: {
-              registrationId: reg.id,
-              amount: creditAmount,
-              currency: reg.currency,
-              status: "AVAILABLE",
-            },
-          })
-        );
+      for (const selection of selections) {
+        for (let i = 0; i < selection.quantity; i++) {
+          creditPromises.push(
+            tx.payItForwardCredit.create({
+              data: {
+                registrationId: reg.id,
+                packageId: selection.packageId,
+                amount: selection.price,
+                currency: reg.currency,
+                status: "AVAILABLE",
+              },
+            })
+          );
+        }
       }
       await Promise.all(creditPromises);
     }

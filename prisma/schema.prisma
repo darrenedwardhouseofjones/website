@@ -1058,6 +1058,8 @@ model AmbassadorPackage {
   updatedAt   DateTime @updatedAt
 
   registrations AmbassadorRegistration[]
+  payItForwardCredits PayItForwardCredit[]
+  hardshipApplications HardshipApplication[]
 
   @@index([slug])
   @@index([isActive])
@@ -1186,6 +1188,10 @@ model PayItForwardCredit {
   registrationId String
   registration   AmbassadorRegistration @relation(fields: [registrationId], references: [id])
 
+  // Package being sponsored
+  packageId      String
+  package        AmbassadorPackage @relation(fields: [packageId], references: [id])
+
   // Value
   amount         Int      // Amount in cents
   currency       String   @default("USD")
@@ -1210,6 +1216,7 @@ model PayItForwardCredit {
 
   @@index([status])
   @@index([registrationId])
+  @@index([packageId])
   @@map("pay_it_forward_credits")
 }
 
@@ -1228,6 +1235,10 @@ model HardshipApplication {
   country     String
   photoPath   String?
   photoUrl    String?
+
+  // Requested Package (what they need)
+  requestedPackageId String?
+  requestedPackage   AmbassadorPackage? @relation(fields: [requestedPackageId], references: [id])
 
   // Application
   reason      String   @db.Text  // Why they need hardship assistance

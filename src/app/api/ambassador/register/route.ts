@@ -9,7 +9,21 @@ import { nanoid } from "nanoid";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { packageId, members, payItForwardQty = 0 } = body;
+    const { packageId, members, payItForwardSelections = [] } = body as {
+      packageId: string;
+      members: Array<{
+        firstName: string;
+        lastName: string;
+        email: string;
+        dateOfBirth: string;
+        country: string;
+        photoPath?: string;
+      }>;
+      payItForwardSelections?: Array<{
+        packageId: string;
+        quantity: number;
+      }>;
+    };
 
     // Validate required fields
     if (!packageId) {
@@ -122,9 +136,34 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Calculate amounts
-    const INDIVIDUAL_PRICE = 9900; // $99 in cents
-    const payItForwardAmount = payItForwardQty * INDIVIDUAL_PRICE;
+    // Validate and calculate Pay It Forward amounts
+    let payItForwardAmount = 0;
+    let payItForwardQty = 0;
+    const validatedSelections: Array<{ packageId: string; quantity: number; price: number; name: string }> = [];
+
+    for (const selection of payItForwardSelections || []) {
+      const pifPackage = await prisma.ambassadorPackage.findUnique({
+        where: { id: selection.packageId, isActive: true },
+      });
+
+      if (!pifPackage) {
+        return NextResponse.json(
+          { error: `Pay It Forward package not found: ${selection.packageId}` },
+          { status: 400 }
+        );
+      }
+
+      const selectionTotal = pifPackage.price * selection.quantity;
+      payItForwardAmount += selectionTotal;
+      payItForwardQty += selection.quantity;
+      validatedSelections.push({
+        packageId: selection.packageId,
+        quantity: selection.quantity,
+        price: pifPackage.price,
+        name: pifPackage.name,
+      });
+    }
+
     const totalAmount = pkg.price + payItForwardAmount;
 
     // Get payment settings
@@ -204,6 +243,7 @@ export async function POST(request: NextRequest) {
         packageName: pkg.name,
         memberCount: members.length.toString(),
         payItForwardQty: payItForwardQty.toString(),
+        payItForwardSelections: JSON.stringify(validatedSelections),
       },
     });
 

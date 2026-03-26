@@ -18,19 +18,38 @@ async function getPackage(slug: string) {
   return pkg;
 }
 
+async function getAllPackages() {
+  const packages = await prisma.ambassadorPackage.findMany({
+    where: { isActive: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  return packages;
+}
+
 async function getPayItForwardPool() {
-  const available = await prisma.payItForwardCredit.count({
+  // Get available credits grouped by package
+  const creditsByPackage = await prisma.payItForwardCredit.groupBy({
+    by: ["packageId"],
+    where: { status: "AVAILABLE" },
+    _count: { id: true },
+  });
+
+  const totalAvailable = await prisma.payItForwardCredit.count({
     where: { status: "AVAILABLE" },
   });
 
-  const reserved = await prisma.payItForwardCredit.count({
+  const totalReserved = await prisma.payItForwardCredit.count({
     where: { status: "RESERVED" },
   });
 
   return {
-    available,
-    reserved,
-    total: available + reserved,
+    available: totalAvailable,
+    reserved: totalReserved,
+    total: totalAvailable + totalReserved,
+    byPackage: creditsByPackage.reduce((acc, item) => {
+      acc[item.packageId] = item._count.id;
+      return acc;
+    }, {} as Record<string, number>),
   };
 }
 
@@ -46,8 +65,9 @@ export default async function PaymentPage({
     redirect("/join");
   }
 
-  const [pkg, pool, settings] = await Promise.all([
+  const [pkg, allPackages, pool, settings] = await Promise.all([
     getPackage(packageSlug),
+    getAllPackages(),
     getPayItForwardPool(),
     PaymentSettingsService.getSettings(),
   ]);
@@ -59,6 +79,7 @@ export default async function PaymentPage({
   return (
     <PaymentPageClient
       pkg={pkg}
+      allPackages={allPackages}
       pool={pool}
       stripePublicKey={settings.stripeEnabled ? settings.stripePublishableKey : null}
     />

@@ -37,10 +37,12 @@ interface Pool {
   available: number;
   reserved: number;
   total: number;
+  byPackage: Record<string, number>;
 }
 
 interface PaymentPageClientProps {
   pkg: AmbassadorPackage;
+  allPackages: AmbassadorPackage[];
   pool: Pool;
   stripePublicKey: string | null;
 }
@@ -54,13 +56,13 @@ function formatPrice(cents: number, currency: string = "USD"): string {
   }).format(cents / 100);
 }
 
-const PAY_IT_FORWARD_OPTIONS = [
-  { qty: 0, label: "No thanks" },
-  { qty: 1, label: "+1 Spot ($99)" },
-  { qty: 2, label: "+2 Spots ($198)" },
-];
-
-const INDIVIDUAL_PRICE = 9900; // $99 in cents
+// Pay It Forward selection type
+interface PayItForwardSelection {
+  packageId: string;
+  packageName: string;
+  price: number;
+  quantity: number;
+}
 
 function PaymentForm({
   clientSecret,
@@ -141,6 +143,7 @@ function PaymentForm({
 
 export default function PaymentPageClient({
   pkg,
+  allPackages,
   pool,
   stripePublicKey,
 }: PaymentPageClientProps) {
@@ -148,7 +151,7 @@ export default function PaymentPageClient({
   const searchParams = useSearchParams();
 
   const [members, setMembers] = useState<MemberFormData[]>([]);
-  const [payItForwardQty, setPayItForwardQty] = useState(0);
+  const [payItForwardSelections, setPayItForwardSelections] = useState<PayItForwardSelection[]>([]);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -212,8 +215,55 @@ export default function PaymentPageClient({
     setMembers(members.filter((_, i) => i !== index));
   };
 
-  const payItForwardAmount = payItForwardQty * INDIVIDUAL_PRICE;
+  // Calculate Pay It Forward total
+  const payItForwardAmount = payItForwardSelections.reduce(
+    (sum, sel) => sum + sel.price * sel.quantity,
+    0
+  );
   const totalAmount = pkg.price + payItForwardAmount;
+
+  // Add/remove Pay It Forward package
+  const handleAddPayItForward = (selectedPkg: AmbassadorPackage) => {
+    const existing = payItForwardSelections.find((s) => s.packageId === selectedPkg.id);
+    if (existing) {
+      // Increment quantity
+      setPayItForwardSelections(
+        payItForwardSelections.map((s) =>
+          s.packageId === selectedPkg.id ? { ...s, quantity: s.quantity + 1 } : s
+        )
+      );
+    } else {
+      // Add new selection
+      setPayItForwardSelections([
+        ...payItForwardSelections,
+        {
+          packageId: selectedPkg.id,
+          packageName: selectedPkg.name,
+          price: selectedPkg.price,
+          quantity: 1,
+        },
+      ]);
+    }
+  };
+
+  const handleRemovePayItForward = (packageId: string) => {
+    const existing = payItForwardSelections.find((s) => s.packageId === packageId);
+    if (existing && existing.quantity > 1) {
+      // Decrement quantity
+      setPayItForwardSelections(
+        payItForwardSelections.map((s) =>
+          s.packageId === packageId ? { ...s, quantity: s.quantity - 1 } : s
+        )
+      );
+    } else {
+      // Remove entirely
+      setPayItForwardSelections(payItForwardSelections.filter((s) => s.packageId !== packageId));
+    }
+  };
+
+  const clearPayItForward = () => {
+    setPayItForwardSelections([]);
+  };
 
   const validateMembers = (): boolean => {
     for (let i = 0; i < members.length; i++) {
@@ -285,7 +335,10 @@ export default function PaymentPageClient({
             country: m.country,
             photoPath: m.photoPath,
           })),
-          payItForwardQty,
+          payItForwardSelections: payItForwardSelections.map((s) => ({
+            packageId: s.packageId,
+            quantity: s.quantity,
+          })),
         }),
       });
 
@@ -443,29 +496,88 @@ export default function PaymentPageClient({
                         Pay It Forward
                       </h3>
                       <p className="text-sm text-gray-600 mb-4">
-                        Help someone less fortunate become a Peace Ambassador by sponsoring their membership.
+                        Sponsor a membership package for someone in need.
                       </p>
 
-                      <div className="flex flex-wrap gap-2">
-                        {PAY_IT_FORWARD_OPTIONS.map((option) => (
-                          <button
-                            key={option.qty}
-                            type="button"
-                            onClick={() => setPayItForwardQty(option.qty)}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                              payItForwardQty === option.qty
-                                ? "bg-pink-500 text-white"
-                                : "bg-white text-gray-700 border border-gray-200 hover:border-pink-300"
-                            }`}
-                          >
-                            {option.label}
-                          </button>
-                        ))}
+                      {/* Package Selection */}
+                      <div className="grid grid-cols-2 gap-2 mb-4">
+                        {allPackages.map((pifPackage) => {
+                          const available = pool.byPackage[pifPackage.id] || 0;
+                          const selection = payItForwardSelections.find((s) => s.packageId === pifPackage.id);
+                          const qty = selection?.quantity || 0;
+
+                          return (
+                            <div
+                              key={pifPackage.id}
+                              className={`bg-white rounded-lg border p-3 transition-colors ${
+                                qty > 0 ? "border-pink-400 ring-1 ring-pink-400" : "border-gray-200"
+                              }`}
+                            >
+                              <div className="flex justify-between items-start mb-2">
+                                <div>
+                                  <p className="font-medium text-gray-900 text-sm">{pifPackage.name}</p>
+                                  <p className="text-xs text-gray-500">{formatPrice(pifPackage.price, pifPackage.currency)}</p>
+                                </div>
+                                {available > 0 && (
+                                  <span className="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full">
+                                    {available} in pool
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleRemovePayItForward(pifPackage.id)}
+                                  disabled={qty === 0}
+                                  className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                                >
+                                  −
+                                </button>
+                                <span className="w-8 text-center font-medium">{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleAddPayItForward(pifPackage)}
+                                  className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 flex items-center justify-center"
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          );
+                        })}
                       </div>
 
+                      {/* Selected Summary */}
+                      {payItForwardSelections.length > 0 && (
+                        <div className="bg-white rounded-lg p-3 mb-3">
+                          <div className="flex justify-between items-center mb-2">
+                            <span className="text-sm font-medium text-gray-700">Your sponsorship:</span>
+                            <button
+                              type="button"
+                              onClick={clearPayItForward}
+                              className="text-xs text-gray-500 hover:text-red-500"
+                            >
+                              Clear all
+                            </button>
+                          </div>
+                          {payItForwardSelections.map((sel) => (
+                            <div key={sel.packageId} className="flex justify-between text-sm">
+                              <span className="text-gray-600">
+                                {sel.quantity}x {sel.packageName}
+                              </span>
+                              <span className="font-medium">{formatPrice(sel.price * sel.quantity, pkg.currency)}</span>
+                            </div>
+                          ))}
+                          <div className="border-t mt-2 pt-2 flex justify-between text-sm font-semibold">
+                            <span>Total sponsorship</span>
+                            <span className="text-pink-600">{formatPrice(payItForwardAmount, pkg.currency)}</span>
+                          </div>
+                        </div>
+                      )}
+
                       {pool.available > 0 && (
-                        <p className="text-xs text-gray-500 mt-3">
-                          Current Pool: <span className="font-bold text-pink-600">{pool.available}</span> Pay It Forward spots available
+                        <p className="text-xs text-gray-500">
+                          💝 <span className="font-bold text-pink-600">{pool.available}</span> Pay It Forward spots currently available
                         </p>
                       )}
                     </div>
@@ -533,13 +645,17 @@ export default function PaymentPageClient({
               </div>
 
               {/* Pay It Forward */}
-              {payItForwardQty > 0 && (
-                <div className="flex justify-between items-start mb-4 pb-4 border-b">
-                  <div>
-                    <p className="font-medium text-gray-900">Pay It Forward</p>
-                    <p className="text-sm text-gray-500">{payItForwardQty} sponsored spot{payItForwardQty > 1 ? "s" : ""}</p>
-                  </div>
-                  <p className="font-semibold">{formatPrice(payItForwardAmount, pkg.currency)}</p>
+              {payItForwardSelections.length > 0 && (
+                <div className="mb-4 pb-4 border-b">
+                  <p className="font-medium text-gray-900 mb-2">Pay It Forward</p>
+                  {payItForwardSelections.map((sel) => (
+                    <div key={sel.packageId} className="flex justify-between text-sm mb-1">
+                      <span className="text-gray-600">
+                        {sel.quantity}x {sel.packageName}
+                      </span>
+                      <span className="font-medium">{formatPrice(sel.price * sel.quantity, pkg.currency)}</span>
+                    </div>
+                  ))}
                 </div>
               )}
 
