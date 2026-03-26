@@ -338,7 +338,7 @@ EMAIL_ENCRYPTION_KEY=<32-byte hex string>
 ### Phase 2: Website Database
 - [x] 2.1 Add portal fields to `AmbassadorProfile` model
 - [x] 2.2 Run migration
-- [ ] 2.3 Add environment variables to `.env`
+- [x] 2.3 Add environment variables to `.env`
 
 ### Phase 3: Website Services
 - [x] 3.1 Create `PortalClientService` with HMAC signing
