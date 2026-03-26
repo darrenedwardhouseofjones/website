@@ -149,12 +149,18 @@ function parseRSS(xml: string): RSSItem[] {
 
     // Clean description - remove HTML tags and decode entities
     const cleanDescription = description
-      .replace(/<[^>]*>/g, "")
+      // First decode HTML entities
       .replace(/&lt;/g, "<")
       .replace(/&gt;/g, ">")
       .replace(/&amp;/g, "&")
       .replace(/&quot;/g, '"')
       .replace(/&#39;/g, "'")
+      .replace(/&nbsp;/g, " ")
+      // Then remove all HTML tags (including any created by decoding)
+      .replace(/<[^>]*>/g, "")
+      // Clean up any remaining < or > characters
+      .replace(/[<>]/g, "")
+      // Normalize whitespace
       .replace(/\s+/g, " ")
       .trim()
       .substring(0, 300);
