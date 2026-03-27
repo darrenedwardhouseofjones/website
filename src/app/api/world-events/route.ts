@@ -64,6 +64,8 @@ const countryCoords: Record<string, { lat: number; lng: number }> = {
   "tchad": { lat: 15.4542, lng: 18.7322 },
   "ukraine": { lat: 48.3794, lng: 31.1656 },
   "uganda": { lat: 1.3733, lng: 32.2903 },
+  "cyprus": { lat: 35.1264, lng: 33.4299 },
+  "sierra leone": { lat: 8.4606, lng: -13.2699 },
   "venezuela": { lat: 6.4238, lng: -66.5897 },
   "yemen": { lat: 15.5527, lng: 48.5164 },
   "zimbabwe": { lat: -19.0154, lng: 29.1549 },
