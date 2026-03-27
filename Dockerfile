@@ -46,7 +46,7 @@ RUN apk add --no-cache \
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 # Copy config files first to ensure they're available
-COPY next.config.mjs ./
+COPY next.config.ts ./
 COPY tsconfig.json ./
 # Copy the rest of the source code
 COPY . .
