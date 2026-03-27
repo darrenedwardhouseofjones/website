@@ -1,3 +1,6 @@
+// Force dynamic rendering to avoid database access during build
+export const dynamic = 'force-dynamic';
+
 import { prisma } from "@/lib/prisma";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { UsersIcon, DocumentTextIcon, ChartBarIcon, EnvelopeIcon, DocumentPlusIcon, FolderPlusIcon, Cog6ToothIcon } from "@heroicons/react/24/outline";
