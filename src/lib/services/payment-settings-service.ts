@@ -31,7 +31,7 @@ export class PaymentSettingsService {
   /**
    * Get payment settings (creates default if not exists)
    */
-  static async getSettings(): Promise<PaymentSettings> {
+  static async getSettings(): Promise<payment_settings> {
     let settings = await prisma.payment_settings.findFirst();
 
     if (!settings) {
@@ -47,8 +47,8 @@ export class PaymentSettingsService {
    * Update payment settings
    */
   static async updateSettings(
-    data: Partial<Omit<PaymentSettings, "id" | "createdAt" | "updatedAt">>
-  ): Promise<PaymentSettings> {
+    data: Partial<Omit<payment_settings, "id" | "createdAt" | "updatedAt">>
+  ): Promise<payment_settings> {
     const existing = await this.getSettings();
 
     return prisma.payment_settings.update({
