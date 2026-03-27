@@ -4,7 +4,7 @@ import { unstable_cache } from "next/cache";
 const getSiteSettings = unstable_cache(
   async () => {
     try {
-      const settings = await prisma.siteSettings.findFirst();
+      const settings = await prisma.site_settings.findFirst();
       if (!settings) {
         return {
           siteName: "New World Alliances Foundation",

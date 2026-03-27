@@ -16,13 +16,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
 
     const { page, limit, status, paymentMethod, search, startDate, endDate } = queryValidation.data;
 
-    const where: Prisma.SiteDonationWhereInput = {};
+    const where: Prisma.site_donationsWhereInput = {};
 
     if (status) {
       where.status = status as Prisma.EnumDonationStatusFilter;
@@ -68,23 +68,23 @@ export async function GET(request: NextRequest) {
     }
 
     const [donations, total] = await Promise.all([
-      prisma.siteDonation.findMany({
+      prisma.site_donations.findMany({
         where,
         orderBy: { createdAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.siteDonation.count({ where }),
+      prisma.site_donations.count({ where }),
     ]);
 
     // Get stats
-    const stats = await prisma.siteDonation.aggregate({
+    const stats = await prisma.site_donations.aggregate({
       where: { status: "SUCCEEDED" },
       _sum: { amount: true },
       _count: true,
     });
 
-    const monthlyStats = await prisma.siteDonation.aggregate({
+    const monthlyStats = await prisma.site_donations.aggregate({
       where: {
         status: "SUCCEEDED",
         createdAt: {
@@ -95,7 +95,7 @@ export async function GET(request: NextRequest) {
       _count: true,
     });
 
-    const recurringCount = await prisma.siteDonation.count({
+    const recurringCount = await prisma.site_donations.count({
       where: {
         status: "SUCCEEDED",
         donationType: { in: ["MONTHLY", "YEARLY"] },

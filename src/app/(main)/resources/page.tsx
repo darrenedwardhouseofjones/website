@@ -46,13 +46,13 @@ const SECTION_CARDS = [
 
 async function getResourcesOverview() {
   const [featuredResources, categories] = await Promise.all([
-    prisma.resource.findMany({
+    prisma.resources.findMany({
       where: { isActive: true, accessLevel: "PUBLIC", featured: true },
-      include: { category: true, tags: { include: { tag: true } } },
+      include: { resource_categories: true, resource_tag_rels: { include: { resource_tags: true } } },
       orderBy: { createdAt: "desc" },
       take: 6,
     }),
-    prisma.resourceCategory.findMany({
+    prisma.resource_categories.findMany({
       where: { isActive: true },
       include: {
         _count: {

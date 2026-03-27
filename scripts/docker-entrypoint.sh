@@ -54,15 +54,33 @@ until nc -z "$REDIS_HOST" "$REDIS_PORT"; do
 done
 echo "✅ Redis is ready!"
 
-# Run Prisma migrations (skip if database already has schema)
-echo "📦 Running database migrations..."
-if ! node node_modules/prisma/build/index.js migrate deploy 2>&1; then
-  echo "⚠️ Migration failed - checking if database schema exists..."
-  # If migrations fail but DB has schema, continue anyway
-  echo "✅ Skipping migrations (database may already be populated)"
+# Check if migrations directory exists and has migrations
+MIGRATIONS_DIR="/app/prisma/migrations"
+HAS_MIGRATIONS=false
+
+if [ -d "$MIGRATIONS_DIR" ]; then
+  # Count migration directories (each subdirectory is a migration)
+  MIGRATION_COUNT=$(find "$MIGRATIONS_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l)
+  if [ "$MIGRATION_COUNT" -gt 0 ]; then
+    HAS_MIGRATIONS=true
+  fi
 fi
 
-echo "✅ Migrations complete!"
+if [ "$HAS_MIGRATIONS" = true ]; then
+  echo "📦 Running database migrations..."
+  if ! node node_modules/prisma/build/index.js migrate deploy 2>&1; then
+    echo "⚠️ Migration failed - checking if database schema exists..."
+    echo "✅ Skipping migrations (database may already be populated)"
+  else
+    echo "✅ Migrations complete!"
+  fi
+else
+  echo "📦 No migrations found - using db push to sync schema..."
+  if ! node node_modules/prisma/build/index.js db push --skip-generate 2>&1; then
+    echo "⚠️ db push failed - database may already be in sync"
+  fi
+  echo "✅ Database schema synced!"
+fi
 
 # Start the application
 echo "🌟 Starting application..."

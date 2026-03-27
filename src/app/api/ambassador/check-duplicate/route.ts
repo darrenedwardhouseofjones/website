@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
     const normalizedEmail = validation.data.email;
 
     // 1. Check local database
-    const localProfile = await prisma.ambassador.findFirst({
+    const localProfile = await prisma.ambassadors.findFirst({
       where: {
         email: normalizedEmail,
       },

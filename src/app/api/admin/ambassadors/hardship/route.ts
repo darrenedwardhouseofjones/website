@@ -15,13 +15,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
 
     const { status, search } = queryValidation.data;
 
-    const where: Prisma.HardshipApplicationWhereInput = {};
+    const where: Prisma.hardship_applicationsWhereInput = {};
 
     if (status && status !== "all") {
       where.status = status as Prisma.EnumHardshipStatusFilter;
@@ -53,7 +53,7 @@ export async function GET(request: NextRequest) {
       ];
     }
 
-    const applications = await prisma.hardshipApplication.findMany({
+    const applications = await prisma.hardship_applications.findMany({
       where,
       orderBy: [
         { status: "asc" }, // PENDING first

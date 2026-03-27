@@ -16,11 +16,13 @@ export async function POST(request: Request) {
     // Save to database (data is already sanitized by Zod schema)
     const submission = await prisma.contactSubmission.create({
       data: {
+        id: crypto.randomUUID(),
         name,
         email,
         subject,
         message,
         status: "new",
+        updatedAt: new Date(),
       },
     });
 

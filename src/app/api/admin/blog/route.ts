@@ -12,9 +12,9 @@ export async function GET() {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const posts = await prisma.blogPost.findMany({
+    const posts = await prisma.blog_posts.findMany({
       include: {
-        category: {
+        blog_categories: {
           select: {
             id: true,
             name: true,
@@ -22,9 +22,9 @@ export async function GET() {
             color: true,
           },
         },
-        tags: {
+        blog_post_tags: {
           include: {
-            tag: {
+            blog_tags: {
               select: {
                 id: true,
                 name: true,
@@ -35,7 +35,7 @@ export async function GET() {
         },
       },
       orderBy: {
-        publishedAt: "desc",
+        published_at: "desc",
       },
     });
 
@@ -66,7 +66,7 @@ export async function POST(request: Request) {
     const slug = data.slug || generateSlug(data.title);
 
     // Check if slug is unique
-    const existingPost = await prisma.blogPost.findUnique({
+    const existingPost = await prisma.blog_posts.findUnique({
       where: { slug },
     });
 
@@ -78,24 +78,26 @@ export async function POST(request: Request) {
     }
 
     // Create the post (data is already sanitized by Zod)
-    const post = await prisma.blogPost.create({
+    const post = await prisma.blog_posts.create({
       data: {
+        id: crypto.randomUUID(),
         title: data.title,
         slug,
         excerpt: data.excerpt || null,
         content: data.content,
-        coverImage: data.coverImage || null,
+        cover_image: data.coverImage || null,
         imageAlt: null,
-        categoryId: data.categoryId || null,
+        category_id: data.categoryId || null,
         author: data.author || session.user.name || "Anonymous",
-        authorId: session.user.id,
+        author_id: session.user.id,
         status: data.status || "DRAFT",
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
+        published_at: data.publishedAt ? new Date(data.publishedAt) : null,
         featured: data.featured || false,
         allowComments: true,
-        metaTitle: data.title,
-        metaDescription: data.excerpt || null,
+        meta_title: data.title,
+        meta_description: data.excerpt || null,
         readTime: calculateReadTime(data.content),
+        updatedAt: new Date(),
       },
     });
 
@@ -106,9 +108,10 @@ export async function POST(request: Request) {
         const sanitizedTagName = tagName.toLowerCase().trim();
 
         // Find or create the tag
-        const tag = await prisma.blogTag.upsert({
+        const tag = await prisma.blog_tags.upsert({
           where: { name: sanitizedTagName },
           create: {
+            id: crypto.randomUUID(),
             name: sanitizedTagName,
             slug: generateSlug(sanitizedTagName),
           },
@@ -116,7 +119,7 @@ export async function POST(request: Request) {
         });
 
         // Create the post-tag connection
-        await prisma.blogPostTag.create({
+        await prisma.blog_post_tags.create({
           data: {
             postId: post.id,
             tagId: tag.id,

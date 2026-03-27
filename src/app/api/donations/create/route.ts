@@ -47,8 +47,9 @@ export async function POST(request: NextRequest) {
     const donationRef = `DON-${nanoid(8).toUpperCase()}`;
 
     // Create donation record
-    const donation = await prisma.siteDonation.create({
+    const donation = await prisma.site_donations.create({
       data: {
+        id: crypto.randomUUID(),
         amount,
         currency,
         donationType,
@@ -98,7 +99,7 @@ export async function POST(request: NextRequest) {
         };
 
         // Update donation with Stripe ID
-        await prisma.siteDonation.update({
+        await prisma.site_donations.update({
           where: { id: donation.id },
           data: {
             stripePaymentIntentId: stripeData.paymentIntentId,
@@ -123,7 +124,7 @@ export async function POST(request: NextRequest) {
         };
 
         // Update donation with subscription info
-        await prisma.siteDonation.update({
+        await prisma.site_donations.update({
           where: { id: donation.id },
           data: {
             stripeCustomerId: subscriptionData.customerId,
@@ -160,7 +161,7 @@ export async function POST(request: NextRequest) {
       };
 
       // Update donation with PayPal order ID
-      await prisma.siteDonation.update({
+      await prisma.site_donations.update({
         where: { id: donation.id },
         data: {
           paypalOrderId: paypalOrder.id,
@@ -189,7 +190,7 @@ export async function POST(request: NextRequest) {
       const bankRef = `NWA-${nanoid(8).toUpperCase()}`;
 
       // Update donation with bank reference
-      await prisma.siteDonation.update({
+      await prisma.site_donations.update({
         where: { id: donation.id },
         data: {
           bankReference: bankRef,

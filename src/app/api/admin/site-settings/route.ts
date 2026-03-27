@@ -23,12 +23,12 @@ export async function PUT(request: Request) {
     const data = validation.data;
 
     // Check if settings exist
-    const existingSettings = await prisma.siteSettings.findFirst();
+    const existingSettings = await prisma.site_settings.findFirst();
 
     let settings;
     if (existingSettings) {
       // Update existing settings (data is already sanitized by Zod)
-      settings = await prisma.siteSettings.update({
+      settings = await prisma.site_settings.update({
         where: { id: existingSettings.id },
         data: {
           siteName: data.siteName,
@@ -66,8 +66,9 @@ export async function PUT(request: Request) {
       });
     } else {
       // Create new settings
-      settings = await prisma.siteSettings.create({
+      settings = await prisma.site_settings.create({
         data: {
+          id: crypto.randomUUID(),
           siteName: data.siteName || "New World Alliances Foundation",
           siteTagline: data.siteTagline || null,
           siteLogo: data.siteLogo || null,
@@ -99,6 +100,7 @@ export async function PUT(request: Request) {
           socialYouTube: data.socialYouTube || null,
           primaryColor: data.primaryColor,
           accentColor: data.accentColor,
+          updatedAt: new Date(),
         },
       });
     }

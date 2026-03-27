@@ -16,7 +16,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 interface UserRole {
-  role: {
+  roles: {
     id: string;
     name: string;
     slug: string;
@@ -330,10 +330,10 @@ export default function AdminUsersPage() {
                         {user.roles.length > 0 ? (
                           user.roles.slice(0, 2).map((ur) => (
                             <span
-                              key={ur.role.id}
+                              key={ur.roles.id}
                               className="px-2 py-0.5 text-xs bg-gray-100 text-gray-600 rounded"
                             >
-                              {ur.role.name}
+                              {ur.roles.name}
                             </span>
                           ))
                         ) : (

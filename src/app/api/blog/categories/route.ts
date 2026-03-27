@@ -3,15 +3,15 @@ import { unstable_cache } from "next/cache";
 
 const getCategories = unstable_cache(
   async () => {
-    const categories = await prisma.blogCategory.findMany({
+    const categories = await prisma.blog_categories.findMany({
       orderBy: { sortOrder: "asc" },
       include: {
         _count: {
           select: {
-            posts: {
+            blog_posts: {
               where: {
                 status: "PUBLISHED",
-                publishedAt: { lte: new Date() },
+                published_at: { lte: new Date() },
               },
             },
           },
@@ -27,7 +27,7 @@ const getCategories = unstable_cache(
       color: cat.color,
       icon: cat.icon,
       sortOrder: cat.sortOrder,
-      postCount: cat._count.posts,
+      postCount: cat._count.blog_posts,
     }));
   },
   ["blog-categories"],

@@ -15,13 +15,13 @@ export async function GET(
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -30,10 +30,10 @@ export async function GET(
 
     const { id } = await params;
 
-    const application = await prisma.hardshipApplication.findUnique({
+    const application = await prisma.hardship_applications.findUnique({
       where: { id },
       include: {
-        assignedCredit: {
+        pay_it_forward_credits: {
           select: {
             id: true,
             amount: true,
@@ -64,11 +64,11 @@ export async function GET(
       createdAt: application.createdAt.toISOString(),
       reviewedAt: application.reviewedAt?.toISOString() || null,
       reviewedBy: application.reviewedBy,
-      assignedCredit: application.assignedCredit
+      assignedCredit: application.pay_it_forward_credits
         ? {
-            id: application.assignedCredit.id,
-            amount: Number(application.assignedCredit.amount),
-            createdAt: application.assignedCredit.createdAt.toISOString(),
+            id: application.pay_it_forward_credits.id,
+            amount: Number(application.pay_it_forward_credits.amount),
+            createdAt: application.pay_it_forward_credits.createdAt.toISOString(),
           }
         : null,
     };

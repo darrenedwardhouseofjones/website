@@ -34,13 +34,13 @@ export async function GET(
       return idValidation.error;
     }
 
-    const post = await prisma.blogPost.findUnique({
+    const post = await prisma.blog_posts.findUnique({
       where: { id: idValidation.data },
       include: {
-        category: true,
-        tags: {
+        blog_categories: true,
+        blog_post_tags: {
           include: {
-            tag: true,
+            blog_tags: true,
           },
         },
       },
@@ -53,7 +53,7 @@ export async function GET(
     // Transform tags for frontend
     const transformedPost = {
       ...post,
-      tags: post.tags.map((t) => t.tag.name),
+      tags: post.blog_post_tags.map((t) => t.blog_tags.name),
     };
 
     return NextResponse.json({ post: transformedPost });
@@ -95,7 +95,7 @@ export async function PUT(
     const slug = data.slug || generateSlug(data.title || '');
 
     // Check if slug is unique (excluding current post)
-    const existingPost = await prisma.blogPost.findFirst({
+    const existingPost = await prisma.blog_posts.findFirst({
       where: {
         slug,
         NOT: { id: idValidation.data },
@@ -114,23 +114,23 @@ export async function PUT(
     const wordCount = (data.content || '').trim().split(/\s+/).length;
     const readTime = Math.ceil(wordCount / wordsPerMinute);
 
-    const post = await prisma.blogPost.update({
+    const post = await prisma.blog_posts.update({
       where: { id: idValidation.data },
       data: {
         title: data.title,
         slug,
         excerpt: data.excerpt || null,
         content: data.content,
-        coverImage: data.coverImage || null,
+        cover_image: data.coverImage || null,
         imageAlt: null,
-        categoryId: data.categoryId || null,
+        category_id: data.categoryId || null,
         author: data.author || "Anonymous",
         status: data.status || "DRAFT",
-        publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
+        published_at: data.publishedAt ? new Date(data.publishedAt) : null,
         featured: data.featured || false,
         allowComments: true,
-        metaTitle: data.title,
-        metaDescription: data.excerpt || null,
+        meta_title: data.title,
+        meta_description: data.excerpt || null,
         readTime,
       },
     });
@@ -138,22 +138,23 @@ export async function PUT(
     // Update tags
     if (data.tags !== undefined) {
       // Delete existing tag connections
-      await prisma.blogPostTag.deleteMany({
+      await prisma.blog_post_tags.deleteMany({
         where: { postId: idValidation.data },
       });
 
       // Create new tag connections
       for (const tagName of data.tags) {
         const sanitizedName = sanitizeString(tagName.toLowerCase().trim());
-        const tag = await prisma.blogTag.upsert({
+        const tag = await prisma.blog_tags.upsert({
           where: { name: sanitizedName },
           create: {
+            id: crypto.randomUUID(),
             name: sanitizedName,
             slug: generateSlug(sanitizedName),
           },
           update: {},
         });
-        await prisma.blogPostTag.create({
+        await prisma.blog_post_tags.create({
           data: {
             postId: post.id,
             tagId: tag.id,
@@ -189,11 +190,11 @@ export async function DELETE(
     }
 
     // Delete tag connections first (cascade should handle this, but let's be explicit)
-    await prisma.blogPostTag.deleteMany({
+    await prisma.blog_post_tags.deleteMany({
       where: { postId: idValidation.data },
     });
 
-    await prisma.blogPost.delete({
+    await prisma.blog_posts.delete({
       where: { id: idValidation.data },
     });
 

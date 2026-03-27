@@ -30,13 +30,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -62,11 +62,11 @@ export async function POST(request: NextRequest) {
     const { registrationId } = validation.data;
 
     // Get the registration with members
-    const registration = await prisma.ambassadorRegistration.findUnique({
+    const registration = await prisma.ambassador_registrations.findUnique({
       where: { id: registrationId },
       include: {
-        package: true,
-        members: true,
+        ambassador_packages: true,
+        ambassadors: true,
       },
     });
 
@@ -79,7 +79,7 @@ export async function POST(request: NextRequest) {
 
     // Simulate payment success if not already paid
     if (registration.paymentStatus !== "COMPLETED") {
-      await prisma.ambassadorRegistration.update({
+      await prisma.ambassador_registrations.update({
         where: { id: registrationId },
         data: {
           paymentStatus: "COMPLETED",
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
     const results = [];
     const portalSyncService = getPortalSyncService();
 
-    for (const member of registration.members) {
+    for (const member of registration.ambassadors) {
       console.log(`[TEST] Syncing member ${member.id} to portal...`);
 
       // Get photo base64 if available

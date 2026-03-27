@@ -21,7 +21,7 @@ interface Resource {
   slug: string;
   description: string | null;
   type: string;
-  category: { name: string; slug: string } | null;
+  resource_categories: { name: string; slug: string } | null;
   thumbnailPath: string | null;
   author: string | null;
   publishedAt: Date | null;
@@ -34,7 +34,7 @@ interface Resource {
   fileSize?: number | null;
   externalUrl?: string | null;
   duration?: number | null;
-  tags: { tag: { name: string } }[];
+  resource_tag_rels: { resource_tags: { name: string } }[];
   accessLevel?: string;
 }
 
@@ -141,12 +141,12 @@ export default function ResourceCard({ resource, featured = false }: ResourceCar
       {/* Content */}
       <div className="p-4 flex-1">
         {/* Category */}
-        {resource.category && (
+        {resource.resource_categories && (
           <Link
-            href={`/resources/${resource.category.slug}`}
+            href={`/resources/${resource.resource_categories.slug}`}
             className="text-xs text-[#14B8A7] font-medium hover:underline"
           >
-            {resource.category.name}
+            {resource.resource_categories.name}
           </Link>
         )}
 
@@ -184,11 +184,11 @@ export default function ResourceCard({ resource, featured = false }: ResourceCar
         )}
 
         {/* Tags */}
-        {resource.tags.length > 0 && (
+        {resource.resource_tag_rels.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-3">
-            {resource.tags.slice(0, 3).map((t) => (
-              <span key={t.tag.name} className="px-2 py-0.5 bg-gray-100 rounded-full text-xs text-gray-600">
-                {t.tag.name}
+            {resource.resource_tag_rels.slice(0, 3).map((t) => (
+              <span key={t.resource_tags.name} className="px-2 py-0.5 bg-gray-100 rounded-full text-xs text-gray-600">
+                {t.resource_tags.name}
               </span>
             ))}
           </div>

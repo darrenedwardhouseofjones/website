@@ -15,20 +15,20 @@ interface SectionPageProps {
 
 export async function SectionPage({ section, sectionConfig }: SectionPageProps) {
   const [resources, categories] = await Promise.all([
-    prisma.resource.findMany({
+    prisma.resources.findMany({
       where: {
         isActive: true,
         accessLevel: "PUBLIC",
-        category: { is: { section } },
+        resource_categories: { is: { section } },
       },
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       take: 24,
     }),
-    prisma.resourceCategory.findMany({
+    prisma.resource_categories.findMany({
       where: {
         isActive: true,
         section,

@@ -15,13 +15,13 @@ export async function GET(
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -30,10 +30,10 @@ export async function GET(
 
     const { id } = await params;
 
-    const registration = await prisma.ambassadorRegistration.findUnique({
+    const registration = await prisma.ambassador_registrations.findUnique({
       where: { id },
       include: {
-        package: {
+        ambassador_packages: {
           select: {
             id: true,
             name: true,
@@ -43,7 +43,7 @@ export async function GET(
             children: true,
           },
         },
-        members: {
+        ambassadors: {
           select: {
             id: true,
             firstName: true,
@@ -80,8 +80,8 @@ export async function GET(
       payItForwardAmt: Number(registration.payItForwardAmt),
       createdAt: registration.createdAt.toISOString(),
       paidAt: registration.paidAt?.toISOString() || null,
-      package: registration.package,
-      members: registration.members.map((m) => ({
+      package: registration.ambassador_packages,
+      members: registration.ambassadors.map((m) => ({
         ...m,
         dateOfBirth: m.dateOfBirth.toISOString(),
       })),

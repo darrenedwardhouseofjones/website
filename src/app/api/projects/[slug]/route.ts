@@ -8,7 +8,7 @@ export async function GET(
   try {
     const { slug } = await params;
 
-    const project = await prisma.project.findUnique({
+    const project = await prisma.projects.findUnique({
       where: { slug },
     });
 
@@ -17,7 +17,7 @@ export async function GET(
     }
 
     // Increment view count
-    await prisma.project.update({
+    await prisma.projects.update({
       where: { id: project.id },
       data: { viewCount: { increment: 1 } },
     });

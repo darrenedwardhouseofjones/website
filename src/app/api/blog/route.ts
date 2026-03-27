@@ -20,35 +20,35 @@ export async function GET(request: Request) {
     const where = {
       status: "PUBLISHED" as const,
       ...(category && {
-        category: { slug: category }
+        blog_categories: { slug: category }
       }),
     };
 
     const [posts, total] = await Promise.all([
-      prisma.blogPost.findMany({
+      prisma.blog_posts.findMany({
         where,
         include: {
-          category: true,
-          tags: {
+          blog_categories: true,
+          blog_post_tags: {
             include: {
-              tag: true,
+              blog_tags: true,
             },
           },
         },
         orderBy: [
           { featured: "desc" },
-          { publishedAt: "desc" },
+          { published_at: "desc" },
         ],
         skip,
         take: limit,
       }),
-      prisma.blogPost.count({ where }),
+      prisma.blog_posts.count({ where }),
     ]);
 
     // Transform posts for frontend
     const transformedPosts = posts.map((post) => ({
       ...post,
-      tags: post.tags.map((t) => t.tag),
+      tags: post.blog_post_tags.map((t) => t.blog_tags),
     }));
 
     return Response.json({

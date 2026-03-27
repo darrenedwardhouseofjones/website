@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     };
 
     const [projects, total] = await Promise.all([
-      prisma.project.findMany({
+      prisma.projects.findMany({
         where,
         orderBy: [
           { featured: "desc" },
@@ -47,7 +47,7 @@ export async function GET(request: NextRequest) {
         skip,
         take: limit,
       }),
-      prisma.project.count({ where }),
+      prisma.projects.count({ where }),
     ]);
 
     return NextResponse.json({
@@ -90,7 +90,7 @@ export async function POST(request: NextRequest) {
     const slug = data.slug || generateSlug(data.title);
 
     // Check slug uniqueness
-    const existing = await prisma.project.findUnique({ where: { slug } });
+    const existing = await prisma.projects.findUnique({ where: { slug } });
     if (existing) {
       return NextResponse.json(
         { error: "A project with this slug already exists" },
@@ -101,8 +101,9 @@ export async function POST(request: NextRequest) {
     // Convert amounts to cents (already validated as number by Zod)
     const goalAmount = data.goalAmount ? Math.round(data.goalAmount * 100) : 0;
 
-    const project = await prisma.project.create({
+    const project = await prisma.projects.create({
       data: {
+        id: crypto.randomUUID(),
         title: data.title,
         slug,
         summary: data.summary,
@@ -130,11 +131,12 @@ export async function POST(request: NextRequest) {
         volunteerCount: 0,
         volunteerNeeded: 0,
         staffCount: 0,
-        startDate: data.startDate ? new Date(data.startDate) : null,
-        endDate: data.endDate ? new Date(data.endDate) : null,
+        start_date: data.startDate ? new Date(data.startDate) : null,
+        end_date: data.endDate ? new Date(data.endDate) : null,
         featured: data.featured || false,
         sortOrder: 0,
         isActive: data.status === 'ACTIVE',
+        updatedAt: new Date(),
       },
     });
 

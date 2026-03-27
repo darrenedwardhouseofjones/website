@@ -25,25 +25,25 @@ async function getCategoryData(sectionSlug: string, categorySlug: string) {
   if (!section) return null;
 
   const [category, resources] = await Promise.all([
-    prisma.resourceCategory.findFirst({
+    prisma.resource_categories.findFirst({
       where: {
         slug: categorySlug,
         section,
         isActive: true,
       },
     }),
-    prisma.resource.findMany({
+    prisma.resources.findMany({
       where: {
         isActive: true,
         accessLevel: "PUBLIC",
-        category: { slug: categorySlug, section },
+        resource_categories: { slug: categorySlug, section },
       },
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
-    }),
+    })
   ]);
 
   return { category, resources, section };

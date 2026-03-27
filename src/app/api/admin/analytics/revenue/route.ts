@@ -9,14 +9,14 @@ export async function GET() {
     const startOfYear = new Date(now.getFullYear(), 0, 1);
 
     // Get total revenue
-    const totalRevenue = await prisma.ambassadorRegistration.aggregate({
+    const totalRevenue = await prisma.ambassador_registrations.aggregate({
       where: { paymentStatus: "COMPLETED" },
       _sum: { totalAmount: true },
       _count: { id: true },
     });
 
     // Get this month's revenue
-    const thisMonthRevenue = await prisma.ambassadorRegistration.aggregate({
+    const thisMonthRevenue = await prisma.ambassador_registrations.aggregate({
       where: {
         paymentStatus: "COMPLETED",
         createdAt: { gte: startOfMonth },
@@ -26,7 +26,7 @@ export async function GET() {
     });
 
     // Get last month's revenue
-    const lastMonthRevenue = await prisma.ambassadorRegistration.aggregate({
+    const lastMonthRevenue = await prisma.ambassador_registrations.aggregate({
       where: {
         paymentStatus: "COMPLETED",
         createdAt: { gte: startOfLastMonth, lt: startOfMonth },
@@ -52,7 +52,7 @@ export async function GET() {
       const monthStart = new Date(now.getFullYear(), now.getMonth() - i, 1);
       const monthEnd = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
 
-      const monthRevenue = await prisma.ambassadorRegistration.aggregate({
+      const monthRevenue = await prisma.ambassador_registrations.aggregate({
         where: {
           paymentStatus: "COMPLETED",
           createdAt: { gte: monthStart, lt: monthEnd },
@@ -69,14 +69,14 @@ export async function GET() {
     }
 
     // Revenue by package
-    const byPackageRaw = await prisma.ambassadorRegistration.groupBy({
+    const byPackageRaw = await prisma.ambassador_registrations.groupBy({
       by: ["packageId"],
       where: { paymentStatus: "COMPLETED" },
       _sum: { totalAmount: true },
       _count: { id: true },
     });
 
-    const packages = await prisma.ambassadorPackage.findMany({
+    const packages = await prisma.ambassador_packages.findMany({
       select: { id: true, name: true },
     });
 
@@ -93,13 +93,13 @@ export async function GET() {
     });
 
     // Revenue by country - get ambassadors with their registration info
-    const ambassadorsWithRegistration = await prisma.ambassador.findMany({
+    const ambassadorsWithRegistration = await prisma.ambassadors.findMany({
       where: {
-        registration: { paymentStatus: "COMPLETED" },
+        ambassador_registrations: { paymentStatus: "COMPLETED" },
       },
       select: {
         country: true,
-        registration: {
+        ambassador_registrations: {
           select: { totalAmount: true },
         },
       },
@@ -107,9 +107,9 @@ export async function GET() {
 
     const countryRevenueMap = new Map<string, { revenue: number; count: number }>();
     ambassadorsWithRegistration.forEach((ambassador) => {
-      if (ambassador.country && ambassador.registration) {
+      if (ambassador.country && ambassador.ambassador_registrations) {
         const existing = countryRevenueMap.get(ambassador.country) || { revenue: 0, count: 0 };
-        existing.revenue += ambassador.registration.totalAmount;
+        existing.revenue += ambassador.ambassador_registrations.totalAmount;
         existing.count += 1;
         countryRevenueMap.set(ambassador.country, existing);
       }

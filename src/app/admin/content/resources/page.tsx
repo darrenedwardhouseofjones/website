@@ -25,7 +25,7 @@ interface Resource {
   title: string;
   slug: string;
   type: string;
-  category: { name: string } | null;
+  resource_categories: { name: string } | null;
   accessLevel: string;
   isActive: boolean;
   featured: boolean;
@@ -320,7 +320,7 @@ export default function AdminResourcesPage() {
                         {resource.type}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                        {resource.category?.name || "Uncategorized"}
+                        {resource.resource_categories?.name || "Uncategorized"}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <span className={`px-2 py-1 text-xs font-medium rounded-full ${getAccessBadge(resource.accessLevel)}`}>

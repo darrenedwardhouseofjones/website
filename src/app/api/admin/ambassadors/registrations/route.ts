@@ -15,13 +15,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
     const skip = (page - 1) * limit;
 
     // Build where clause
-    const where: Prisma.AmbassadorRegistrationWhereInput = {};
+    const where: Prisma.ambassador_registrationsWhereInput = {};
 
     if (status && status !== "all") {
       where.paymentStatus = status as Prisma.EnumAmbassadorPaymentStatusFilter;
@@ -51,18 +51,18 @@ export async function GET(request: NextRequest) {
     if (search) {
       where.OR = [
         { orderNumber: { contains: search, mode: "insensitive" } },
-        { members: { some: { email: { contains: search, mode: "insensitive" } } } },
+        { ambassadors: { some: { email: { contains: search, mode: "insensitive" } } } },
       ];
     }
 
     const [registrations, total] = await Promise.all([
-      prisma.ambassadorRegistration.findMany({
+      prisma.ambassador_registrations.findMany({
         where,
         include: {
-          package: {
+          ambassador_packages: {
             select: { name: true, slug: true },
           },
-          members: {
+          ambassadors: {
             select: {
               id: true,
               firstName: true,
@@ -75,14 +75,14 @@ export async function GET(request: NextRequest) {
             take: 1,
           },
           _count: {
-            select: { members: true },
+            select: { ambassadors: true },
           },
         },
         orderBy: { createdAt: "desc" },
         skip,
         take: limit,
       }),
-      prisma.ambassadorRegistration.count({ where }),
+      prisma.ambassador_registrations.count({ where }),
     ]);
 
     const formatted = registrations.map((reg) => ({
@@ -95,8 +95,8 @@ export async function GET(request: NextRequest) {
       payItForwardQty: reg.payItForwardQty,
       createdAt: reg.createdAt.toISOString(),
       paidAt: reg.paidAt?.toISOString() || null,
-      package: reg.package,
-      members: reg.members,
+      package: reg.ambassador_packages,
+      members: reg.ambassadors,
       _count: reg._count,
     }));
 

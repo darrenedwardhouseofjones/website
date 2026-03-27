@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
         featured: r.featured,
         viewCount: r.viewCount,
         downloadCount: r.downloadCount,
-        tags: r.tags.map((t) => t.tag.name),
+        tags: r.tags.map((t: { resource_tags: { name: string } }) => t.resource_tags.name),
         createdAt: r.createdAt,
         // Never expose file paths
         hasFile: !!r.filePath,

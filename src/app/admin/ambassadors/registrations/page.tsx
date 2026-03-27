@@ -43,7 +43,7 @@ interface Registration {
     portalSyncError: string | null;
   }>;
   _count: {
-    members: number;
+    ambassadors: number;
   };
 }
 
@@ -278,7 +278,7 @@ export default function RegistrationsListPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-1 text-gray-600">
                         <Users className="w-4 h-4" />
-                        {reg._count.members}
+                        {reg._count.ambassadors}
                       </div>
                     </td>
                     <td className="px-6 py-4">

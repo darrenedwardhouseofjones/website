@@ -45,7 +45,7 @@ export type SectionSlug = keyof typeof SECTION_CONFIG;
 
 // Get categories for a specific section
 async function getCategoriesForSection(section: ResourceSection) {
-  return prisma.resourceCategory.findMany({
+  return prisma.resource_categories.findMany({
     where: {
       isActive: true,
       section,

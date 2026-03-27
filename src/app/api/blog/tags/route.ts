@@ -3,12 +3,12 @@ import { unstable_cache } from "next/cache";
 
 const getTags = unstable_cache(
   async () => {
-    const tags = await prisma.blogTag.findMany({
+    const tags = await prisma.blog_tags.findMany({
       orderBy: { name: "asc" },
       include: {
         _count: {
           select: {
-            posts: true,
+            blog_post_tags: true,
           },
         },
       },
@@ -18,7 +18,7 @@ const getTags = unstable_cache(
       id: tag.id,
       name: tag.name,
       slug: tag.slug,
-      postCount: tag._count.posts,
+      postCount: tag._count.blog_post_tags,
     }));
   },
   ["blog-tags"],

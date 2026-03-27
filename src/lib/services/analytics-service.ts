@@ -135,8 +135,9 @@ export class AnalyticsService {
    */
   static async trackPageView(data: PageViewData): Promise<void> {
     // Create page view record
-    await prisma.pageView.create({
+    await prisma.page_views.create({
       data: {
+        id: crypto.randomUUID(),
         path: data.path,
         title: data.title,
         visitorId: data.visitorId,
@@ -161,8 +162,9 @@ export class AnalyticsService {
    * Track document event
    */
   static async trackDocumentEvent(data: DocumentEventData): Promise<void> {
-    await prisma.documentStat.create({
+    await prisma.document_stats.create({
       data: {
+        id: crypto.randomUUID(),
         documentId: data.documentId,
         eventType: data.eventType,
         visitorId: data.visitorId,
@@ -202,13 +204,13 @@ export class AnalyticsService {
     let trafficSourcesRaw: any[] = [];
 
     try {
-      pageViews = await prisma.pageView.count({
+      pageViews = await prisma.page_views.count({
         where: { timestamp: { gte: startDate } },
       });
     } catch (e) { console.error("pageView.count failed:", e); }
 
     try {
-      const uniqueVisitorsResult = await prisma.pageView.groupBy({
+      const uniqueVisitorsResult = await prisma.page_views.groupBy({
         by: ["visitorId"],
         where: { timestamp: { gte: startDate } },
         _count: { _all: true },
@@ -217,7 +219,7 @@ export class AnalyticsService {
     } catch (e) { console.error("pageView.groupBy uniqueVisitors failed:", e); }
 
     try {
-      documentViews = await prisma.documentStat.count({
+      documentViews = await prisma.document_stats.count({
         where: {
           eventType: "VIEW",
           timestamp: { gte: startDate },
@@ -226,7 +228,7 @@ export class AnalyticsService {
     } catch (e) { console.error("documentStat.count views failed:", e); }
 
     try {
-      documentDownloads = await prisma.documentStat.count({
+      documentDownloads = await prisma.document_stats.count({
         where: {
           eventType: "DOWNLOAD",
           timestamp: { gte: startDate },
@@ -235,7 +237,7 @@ export class AnalyticsService {
     } catch (e) { console.error("documentStat.count downloads failed:", e); }
 
     try {
-      newRegistrations = await prisma.ambassador.count({
+      newRegistrations = await prisma.ambassadors.count({
         where: { createdAt: { gte: startDate } },
       });
     } catch (e) { console.error("ambassador.count failed:", e); }
@@ -247,7 +249,7 @@ export class AnalyticsService {
     } catch (e) { console.error("contactSubmission.count failed:", e); }
 
     try {
-      topPagesRaw = await prisma.pageView.groupBy({
+      topPagesRaw = await prisma.page_views.groupBy({
         by: ["path", "title"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
@@ -256,7 +258,7 @@ export class AnalyticsService {
     } catch (e) { console.error("pageView.groupBy topPages failed:", e); }
 
     try {
-      topCountriesRaw = await prisma.pageView.groupBy({
+      topCountriesRaw = await prisma.page_views.groupBy({
         by: ["country"],
         where: {
           timestamp: { gte: startDate },
@@ -268,7 +270,7 @@ export class AnalyticsService {
     } catch (e) { console.error("pageView.groupBy countries failed:", e); }
 
     try {
-      topDocumentsRaw = await prisma.documentStat.groupBy({
+      topDocumentsRaw = await prisma.document_stats.groupBy({
         by: ["documentId", "eventType"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
@@ -277,7 +279,7 @@ export class AnalyticsService {
     } catch (e) { console.error("documentStat.groupBy failed:", e); }
 
     try {
-      deviceBreakdownRaw = await prisma.visitorSession.groupBy({
+      deviceBreakdownRaw = await prisma.visitor_sessions.groupBy({
         by: ["device"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
@@ -286,7 +288,7 @@ export class AnalyticsService {
     } catch (e) { console.error("visitorSession.groupBy device failed:", e); }
 
     try {
-      trafficSourcesRaw = await prisma.visitorSession.groupBy({
+      trafficSourcesRaw = await prisma.visitor_sessions.groupBy({
         by: ["referrer"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
@@ -406,28 +408,28 @@ export class AnalyticsService {
       hardshipStats,
     ] = await Promise.all([
       // Total ambassadors
-      prisma.ambassador.count(),
+      prisma.ambassadors.count(),
       // Active ambassadors
-      prisma.ambassador.count({ where: { status: "ACTIVE" } }),
+      prisma.ambassadors.count({ where: { status: "ACTIVE" } }),
       // New this month
-      prisma.ambassador.count({
+      prisma.ambassadors.count({
         where: { createdAt: { gte: startOfMonth } },
       }),
       // Pending registrations
-      prisma.ambassadorRegistration.count({
+      prisma.ambassador_registrations.count({
         where: { paymentStatus: "PENDING" },
       }),
       // Last month new
-      prisma.ambassador.count({
+      prisma.ambassadors.count({
         where: { createdAt: { gte: startOfLastMonth, lt: startOfMonth } },
       }),
       // Total revenue
-      prisma.ambassadorRegistration.aggregate({
+      prisma.ambassador_registrations.aggregate({
         where: { paymentStatus: "COMPLETED" },
         _sum: { totalAmount: true },
       }),
       // This month revenue
-      prisma.ambassadorRegistration.aggregate({
+      prisma.ambassador_registrations.aggregate({
         where: {
           paymentStatus: "COMPLETED",
           createdAt: { gte: startOfMonth },
@@ -435,12 +437,12 @@ export class AnalyticsService {
         _sum: { totalAmount: true },
       }),
       // PIF Pool
-      prisma.payItForwardCredit.groupBy({
+      prisma.pay_it_forward_credits.groupBy({
         by: ["status"],
         _count: { id: true },
       }),
       // Hardship stats
-      prisma.hardshipApplication.groupBy({
+      prisma.hardship_applications.groupBy({
         by: ["status"],
         _count: { id: true },
       }),
@@ -450,7 +452,7 @@ export class AnalyticsService {
     const growthRate = lastMonthNew > 0 ? ((newThisMonth - lastMonthNew) / lastMonthNew) * 100 : 0;
 
     // Get ambassadors by country
-    const byCountryRaw = await prisma.ambassador.groupBy({
+    const byCountryRaw = await prisma.ambassadors.groupBy({
       by: ["country"],
       _count: { id: true },
     })
@@ -470,13 +472,13 @@ export class AnalyticsService {
       .slice(0, 10)
 
     // Get by package (from registrations, not ambassadors)
-    const byPackageRaw = await prisma.ambassadorRegistration.groupBy({
+    const byPackageRaw = await prisma.ambassador_registrations.groupBy({
       by: ["packageId"],
       where: { paymentStatus: "COMPLETED" },
       _count: { id: true },
     })
 
-    const packages = await prisma.ambassadorPackage.findMany({
+    const packages = await prisma.ambassador_packages.findMany({
       select: { id: true, name: true, price: true },
     })
 
@@ -512,8 +514,8 @@ export class AnalyticsService {
     }
 
     // Calculate sponsor rate
-    const totalRegistrations = await prisma.ambassadorRegistration.count()
-    const sponsoredRegistrations = await prisma.ambassadorRegistration.count({
+    const totalRegistrations = await prisma.ambassador_registrations.count()
+    const sponsoredRegistrations = await prisma.ambassador_registrations.count({
       where: { payItForwardAmt: { gt: 0 } },
     })
     pifStats.sponsorRate = totalRegistrations > 0
@@ -527,7 +529,7 @@ export class AnalyticsService {
       : 0
 
     // Revenue stats
-    const lastMonthRevenue = await prisma.ambassadorRegistration.aggregate({
+    const lastMonthRevenue = await prisma.ambassador_registrations.aggregate({
       where: {
         paymentStatus: "COMPLETED",
         createdAt: { gte: startOfLastMonth, lt: startOfMonth },
@@ -553,7 +555,7 @@ export class AnalyticsService {
 
     // Registrations over time (last 30 days)
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    const registrationsOverTimeRaw = await prisma.ambassador.groupBy({
+    const registrationsOverTimeRaw = await prisma.ambassadors.groupBy({
       by: ["createdAt"],
       where: { createdAt: { gte: thirtyDaysAgo } },
       _count: { id: true },
@@ -587,7 +589,7 @@ export class AnalyticsService {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    await prisma.dailyStat.upsert({
+    await prisma.daily_stats.upsert({
       where: {
         date_type: {
           date: today,
@@ -595,6 +597,7 @@ export class AnalyticsService {
         },
       },
       create: {
+        id: crypto.randomUUID(),
         date: today,
         type: type as any,
         count: 1,
@@ -612,7 +615,7 @@ export class AnalyticsService {
     const today = new Date()
     today.setHours(0, 0, 0, 0)
 
-    await prisma.countryStat.upsert({
+    await prisma.country_stats.upsert({
       where: {
         countryCode_date: {
           countryCode,
@@ -620,6 +623,7 @@ export class AnalyticsService {
         },
       },
       create: {
+        id: crypto.randomUUID(),
         countryCode,
         countryName,
         date: today,

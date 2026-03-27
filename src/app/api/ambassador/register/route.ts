@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
     const emails = members.map((m) => m.email);
 
     // Check if any emails are already registered locally
-    const existingProfiles = await prisma.ambassador.findMany({
+    const existingProfiles = await prisma.ambassadors.findMany({
       where: {
         email: { in: emails },
       },
@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Get package details
-    const pkg = await prisma.ambassadorPackage.findUnique({
+    const pkg = await prisma.ambassador_packages.findUnique({
       where: { id: packageId, isActive: true },
     });
 
@@ -103,7 +103,7 @@ export async function POST(request: NextRequest) {
     const validatedSelections: Array<{ packageId: string; quantity: number; price: number; name: string }> = [];
 
     for (const selection of payItForwardSelections) {
-      const pifPackage = await prisma.ambassadorPackage.findUnique({
+      const pifPackage = await prisma.ambassador_packages.findUnique({
         where: { id: selection.packageId, isActive: true },
       });
 
@@ -139,8 +139,9 @@ export async function POST(request: NextRequest) {
     // Create registration with members in a transaction
     const registration = await prisma.$transaction(async (tx) => {
       // Create the registration
-      const reg = await tx.ambassadorRegistration.create({
+      const reg = await tx.ambassador_registrations.create({
         data: {
+          id: crypto.randomUUID(),
           orderNumber,
           packageId: pkg.id,
           packageAmount: pkg.price,
@@ -151,11 +152,13 @@ export async function POST(request: NextRequest) {
           payItForwardAmt: payItForwardAmount,
           contactEmail: members[0].email, // Already lowercase from schema
           contactName: `${members[0].firstName} ${members[0].lastName}`,
-          members: {
+          updatedAt: new Date(),
+          ambassadors: {
             create: members.map((member) => {
               // Generate unique ambassador ID for each member
               const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
               return {
+                id: crypto.randomUUID(),
                 ambassadorId,
                 firstName: member.firstName, // Already sanitized by schema
                 lastName: member.lastName, // Already sanitized by schema
@@ -166,12 +169,13 @@ export async function POST(request: NextRequest) {
                 status: "ACTIVE",
                 isVerified: false,
                 isHardship: false,
+                updatedAt: new Date(),
               };
             }),
           },
         },
         include: {
-          members: true,
+          ambassadors: true,
         },
       });
 
@@ -218,7 +222,7 @@ export async function POST(request: NextRequest) {
     });
 
     // Update registration with Stripe ID
-    await prisma.ambassadorRegistration.update({
+    await prisma.ambassador_registrations.update({
       where: { id: registration.id },
       data: {
         stripePaymentId: paymentIntent.paymentIntentId,

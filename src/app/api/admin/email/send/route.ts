@@ -15,13 +15,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -39,13 +39,13 @@ export async function POST(request: NextRequest) {
 
     switch (data.type) {
       case "welcome": {
-        const registration = await prisma.ambassadorRegistration.findUnique({
+        const registration = await prisma.ambassador_registrations.findUnique({
           where: { id: data.registrationId },
           include: {
-            package: { select: { name: true } },
-            members: {
+            ambassador_packages: { select: { name: true } },
+            ambassadors: {
               select: {
-                ambassadorId: true,
+                id: true,
                 firstName: true,
                 lastName: true,
                 email: true,
@@ -64,8 +64,13 @@ export async function POST(request: NextRequest) {
         const result = await NotificationService.sendWelcomeEmail({
           id: registration.id,
           orderNumber: registration.orderNumber,
-          package: registration.package,
-          members: registration.members,
+          package: registration.ambassador_packages,
+          members: registration.ambassadors.map(a => ({
+            ambassadorId: a.id,
+            firstName: a.firstName,
+            lastName: a.lastName,
+            email: a.email,
+          })),
           totalAmount: Number(registration.totalAmount),
           currency: registration.currency,
           payItForwardQty: registration.payItForwardQty,
@@ -75,13 +80,13 @@ export async function POST(request: NextRequest) {
       }
 
       case "payment-confirmation": {
-        const registration = await prisma.ambassadorRegistration.findUnique({
+        const registration = await prisma.ambassador_registrations.findUnique({
           where: { id: data.registrationId },
           include: {
-            package: { select: { name: true } },
-            members: {
+            ambassador_packages: { select: { name: true } },
+            ambassadors: {
               select: {
-                ambassadorId: true,
+                id: true,
                 firstName: true,
                 lastName: true,
                 email: true,
@@ -100,8 +105,13 @@ export async function POST(request: NextRequest) {
         const result = await NotificationService.sendPaymentConfirmation({
           id: registration.id,
           orderNumber: registration.orderNumber,
-          package: registration.package,
-          members: registration.members,
+          package: registration.ambassador_packages,
+          members: registration.ambassadors.map(a => ({
+            ambassadorId: a.id,
+            firstName: a.firstName,
+            lastName: a.lastName,
+            email: a.email,
+          })),
           totalAmount: Number(registration.totalAmount),
           currency: registration.currency,
           payItForwardQty: registration.payItForwardQty,
@@ -111,7 +121,7 @@ export async function POST(request: NextRequest) {
       }
 
       case "hardship-status": {
-        const hardship = await prisma.hardshipApplication.findUnique({
+        const hardship = await prisma.hardship_applications.findUnique({
           where: { id: data.hardshipId },
         });
 

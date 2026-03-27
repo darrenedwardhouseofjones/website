@@ -30,12 +30,12 @@ export async function GET(request: NextRequest) {
     }
 
     // Check admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
-    const isAdmin = userRoles.some((ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -72,13 +72,13 @@ export async function GET(request: NextRequest) {
     const { resources, total } = await ResourceService.list(filter, page, limit);
 
     // Get stats
-    const stats = await prisma.resource.aggregate({
+    const stats = await prisma.resources.aggregate({
       _count: { _all: true },
       _sum: { viewCount: true, downloadCount: true },
       where: { isActive: true },
     });
 
-    const typeCounts = await prisma.resource.groupBy({
+    const typeCounts = await prisma.resources.groupBy({
       by: ["type"],
       _count: { _all: true },
       where: { isActive: true },
@@ -114,12 +114,12 @@ export async function POST(request: NextRequest) {
     }
 
     // Check admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
-    const isAdmin = userRoles.some((ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }

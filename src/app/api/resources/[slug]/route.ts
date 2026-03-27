@@ -22,7 +22,7 @@ export async function GET(
     let user: { id: string; membershipType: string } | null = null;
 
     if (session?.user) {
-      const dbUser = await prisma.user.findUnique({
+      const dbUser = await prisma.users.findUnique({
         where: { id: session.user.id },
         select: { id: true, membershipType: true },
       });
@@ -67,7 +67,7 @@ export async function GET(
         description: resource.description,
         content: resource.content,
         type: resource.type,
-        category: resource.category,
+        category: resource.resource_categories,
         thumbnailPath: resource.thumbnailPath,
         author: resource.author,
         source: resource.source,
@@ -75,7 +75,7 @@ export async function GET(
         featured: resource.featured,
         viewCount: resource.viewCount,
         downloadCount: resource.downloadCount,
-        tags: resource.tags.map((t) => t.tag.name),
+        tags: resource.resource_tag_rels.map((t: { resource_tags: { name: string } }) => t.resource_tags.name),
         createdAt: resource.createdAt,
         // File info (never expose actual path)
         hasFile: !!resource.filePath,

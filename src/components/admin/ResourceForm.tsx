@@ -35,7 +35,7 @@ interface ResourceFormProps {
     filePath: string | null;
     fileSize: number | null;
     fileType: string | null;
-    tags: { tag: { id: string; name: string } }[];
+    resource_tag_rels: { resource_tags: { id: string; name: string } }[];
   };
   categories: { id: string; name: string; slug: string }[];
 }
@@ -94,7 +94,7 @@ export default function ResourceForm({ resource, categories }: ResourceFormProps
   const [existingFile, setExistingFile] = useState(resource?.fileName || null);
 
   // Tags state
-  const [tags, setTags] = useState<string[]>(resource?.tags.map((t) => t.tag.name) || []);
+  const [tags, setTags] = useState<string[]>(resource?.resource_tag_rels.map((t: { resource_tags: { name: string } }) => t.resource_tags.name) || []);
   const [tagInput, setTagInput] = useState("");
 
   // Auto-generate slug from title

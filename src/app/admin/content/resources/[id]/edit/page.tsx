@@ -7,7 +7,7 @@ import ResourceForm from "@/components/admin/ResourceForm";
 export const dynamic = "force-dynamic";
 
 async function getResource(id: string) {
-  return prisma.resource.findUnique({
+  return prisma.resources.findUnique({
     where: { id },
     select: {
       id: true,
@@ -26,9 +26,9 @@ async function getResource(id: string) {
       filePath: true,
       fileSize: true,
       fileType: true,
-      tags: {
+      resource_tag_rels: {
         include: {
-          tag: { select: { id: true, name: true } },
+          resource_tags: { select: { id: true, name: true } },
         },
       },
     },
@@ -36,7 +36,7 @@ async function getResource(id: string) {
 }
 
 async function getCategories() {
-  return prisma.resourceCategory.findMany({
+  return prisma.resource_categories.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, slug: true },

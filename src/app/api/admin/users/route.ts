@@ -14,13 +14,13 @@ export async function GET(request: NextRequest) {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
 
     // Get users with pagination
     const [users, total, stats] = await Promise.all([
-      prisma.user.findMany({
+      prisma.users.findMany({
         where,
         skip: (page - 1) * limit,
         take: limit,
@@ -67,9 +67,9 @@ export async function GET(request: NextRequest) {
           emailVerified: true,
           lastLoginAt: true,
           createdAt: true,
-          roles: {
+          user_roles: {
             include: {
-              role: {
+              roles: {
                 select: {
                   id: true,
                   name: true,
@@ -80,17 +80,17 @@ export async function GET(request: NextRequest) {
           },
         },
       }),
-      prisma.user.count({ where }),
+      prisma.users.count({ where }),
       // Get stats
       Promise.all([
-        prisma.user.count(),
-        prisma.user.count({ where: { status: "ACTIVE" } }),
-        prisma.user.count({ where: { status: "PENDING" } }),
-        prisma.user.count({
+        prisma.users.count(),
+        prisma.users.count({ where: { status: "ACTIVE" } }),
+        prisma.users.count({ where: { status: "PENDING" } }),
+        prisma.users.count({
           where: {
-            roles: {
+            user_roles: {
               some: {
-                role: { slug: { in: ["admin", "super_admin"] } },
+                roles: { slug: { in: ["admin", "super_admin"] } },
               },
             },
           },

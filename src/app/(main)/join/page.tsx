@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 async function getPackages() {
-  const packages = await prisma.ambassadorPackage.findMany({
+  const packages = await prisma.ambassador_packages.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },
   });
@@ -20,11 +20,11 @@ async function getPackages() {
 }
 
 async function getPayItForwardPool() {
-  const available = await prisma.payItForwardCredit.count({
+  const available = await prisma.pay_it_forward_credits.count({
     where: { status: "AVAILABLE" },
   });
 
-  const reserved = await prisma.payItForwardCredit.count({
+  const reserved = await prisma.pay_it_forward_credits.count({
     where: { status: "RESERVED" },
   });
 

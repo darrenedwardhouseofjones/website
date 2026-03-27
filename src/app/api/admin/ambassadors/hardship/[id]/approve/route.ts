@@ -29,13 +29,13 @@ export async function POST(
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -58,9 +58,9 @@ export async function POST(
     const { reviewNotes } = bodyValidation.data;
 
     // Get the application with requested package
-    const application = await prisma.hardshipApplication.findUnique({
+    const application = await prisma.hardship_applications.findUnique({
       where: { id },
-      include: { requestedPackage: true },
+      include: { ambassador_packages: true },
     });
 
     if (!application) {
@@ -77,20 +77,20 @@ export async function POST(
     // Try to find a credit matching the requested package first
     let availableCredit = null;
     if (application.requestedPackageId) {
-      availableCredit = await prisma.payItForwardCredit.findFirst({
+      availableCredit = await prisma.pay_it_forward_credits.findFirst({
         where: {
           status: "AVAILABLE",
           packageId: application.requestedPackageId,
         },
-        include: { package: true },
+        include: { ambassador_packages: true },
       });
     }
 
     // If no matching credit, try any available credit
     if (!availableCredit) {
-      availableCredit = await prisma.payItForwardCredit.findFirst({
+      availableCredit = await prisma.pay_it_forward_credits.findFirst({
         where: { status: "AVAILABLE" },
-        include: { package: true },
+        include: { ambassador_packages: true },
       });
     }
 
@@ -101,12 +101,12 @@ export async function POST(
       );
     }
 
-    const creditPackage = availableCredit.package;
+    const creditPackage = availableCredit.ambassador_packages;
 
     // Use transaction to ensure data consistency
     const result = await prisma.$transaction(async (tx) => {
-      // Update the credit to RESERVED
-      const credit = await tx.payItForwardCredit.update({
+      // Update the credit to USED
+      const credit = await tx.pay_it_forward_credits.update({
         where: { id: availableCredit.id },
         data: {
           status: "USED",
@@ -116,12 +116,13 @@ export async function POST(
 
       // Generate unique ambassador ID
       const year = new Date().getFullYear();
-      const count = await tx.ambassador.count();
+      const count = await tx.ambassadors.count();
       const ambassadorId = `AMB-${year}-${String(count + 1).padStart(4, "0")}`;
 
       // Create ambassador profile
-      const profile = await tx.ambassador.create({
+      const profile = await tx.ambassadors.create({
         data: {
+          id: crypto.randomUUID(),
           ambassadorId,
           firstName: application.firstName,
           lastName: application.lastName,
@@ -134,17 +135,18 @@ export async function POST(
           hardshipApplicationId: application.id,
           isVerified: true,
           status: "ACTIVE",
+          updatedAt: new Date(),
         },
       });
 
       // Link credit to profile
-      await tx.payItForwardCredit.update({
+      await tx.pay_it_forward_credits.update({
         where: { id: credit.id },
         data: { usedById: profile.id },
       });
 
       // Update the application
-      const updated = await tx.hardshipApplication.update({
+      const updated = await tx.hardship_applications.update({
         where: { id },
         data: {
           status: "COMPLETED",

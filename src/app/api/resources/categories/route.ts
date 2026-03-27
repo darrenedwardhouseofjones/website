@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 // GET /api/resources/categories - List all active categories (public)
 export async function GET() {
   try {
-    const categories = await prisma.resourceCategory.findMany({
+    const categories = await prisma.resource_categories.findMany({
       where: {
         isActive: true,
         showInNav: true,

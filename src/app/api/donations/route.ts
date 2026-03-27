@@ -21,13 +21,13 @@ export async function GET(request: NextRequest) {
     // Get active campaign if specified
     let campaign = null;
     if (campaignSlug) {
-      campaign = await prisma.donationCampaign.findUnique({
+      campaign = await prisma.donation_campaigns.findUnique({
         where: { slug: campaignSlug, isActive: true },
       });
     }
 
     // Get total stats
-    const stats = await prisma.siteDonation.aggregate({
+    const stats = await prisma.site_donations.aggregate({
       where: {
         status: "SUCCEEDED",
         ...(campaign ? { campaign: campaignSlug! } : {}),

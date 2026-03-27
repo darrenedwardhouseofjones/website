@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
     const { donationId, paymentMethod, paypalOrderId } = validation.data;
 
     // Find the donation
-    const donation = await prisma.siteDonation.findUnique({
+    const donation = await prisma.site_donations.findUnique({
       where: { id: donationId },
     });
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     if (paymentMethod === "PAYPAL" && paypalOrderId) {
       // PayPal capture is handled by the webhook or client-side
       // Here we just update the status
-      await prisma.siteDonation.update({
+      await prisma.site_donations.update({
         where: { id: donationId },
         data: {
           status: "SUCCEEDED",
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
 
     // For bank transfer, mark as pending verification
     if (paymentMethod === "BANK_TRANSFER") {
-      await prisma.siteDonation.update({
+      await prisma.site_donations.update({
         where: { id: donationId },
         data: {
           status: "PROCESSING", // Awaiting manual verification
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     // Update campaign stats if applicable
     if (donation.campaign) {
-      await prisma.donationCampaign.update({
+      await prisma.donation_campaigns.update({
         where: { slug: donation.campaign },
         data: {
           totalRaised: {

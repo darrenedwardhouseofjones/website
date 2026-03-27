@@ -16,7 +16,7 @@ export async function POST(request: NextRequest) {
   const { email } = validation.data;
 
   // Find user by email
-  const user = await prisma.user.findUnique({
+  const user = await prisma.users.findUnique({
     where: { email },
   });
 
@@ -33,8 +33,9 @@ export async function POST(request: NextRequest) {
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
 
   // Save token to database
-  await prisma.passwordReset.create({
+  await prisma.password_resets.create({
     data: {
+      id: crypto.randomUUID(),
       userId: user.id,
       token,
       expires: expiresAt,
@@ -64,7 +65,7 @@ export async function PUT(request: NextRequest) {
   const { token, password } = validation.data;
 
   // Find valid reset token
-  const resetToken = await prisma.passwordReset.findFirst({
+  const resetToken = await prisma.password_resets.findFirst({
     where: {
       token,
       expires: {
@@ -72,7 +73,7 @@ export async function PUT(request: NextRequest) {
       },
     },
     include: {
-      user: true,
+      users: true,
     },
   });
 
@@ -88,11 +89,11 @@ export async function PUT(request: NextRequest) {
 
   // Update user password and delete used token
   await prisma.$transaction([
-    prisma.user.update({
+    prisma.users.update({
       where: { id: resetToken.userId },
       data: { passwordHash: hashedPassword },
     }),
-    prisma.passwordReset.delete({
+    prisma.password_resets.delete({
       where: { id: resetToken.id },
     }),
   ]);

@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
     const summary = await AnalyticsService.getSummary(days);
 
     // Get visitors over time
-    const visitorsOverTime = await prisma.pageView.groupBy({
+    const visitorsOverTime = await prisma.page_views.groupBy({
       by: ["timestamp"],
       where: { timestamp: { gte: startDate } },
       _count: { visitorId: true },
@@ -50,26 +50,26 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.date.localeCompare(b.date));
 
     // Calculate unique visitors
-    const uniqueVisitors = await prisma.pageView.groupBy({
+    const uniqueVisitors = await prisma.page_views.groupBy({
       by: ["visitorId"],
       where: { timestamp: { gte: startDate } },
       _count: { _all: true },
     });
 
     // Calculate bounce rate (sessions with only 1 page view)
-    const singlePageSessions = await prisma.visitorSession.count({
+    const singlePageSessions = await prisma.visitor_sessions.count({
       where: {
         startedAt: { gte: startDate },
         pageCount: 1,
       },
     });
-    const totalSessions = await prisma.visitorSession.count({
+    const totalSessions = await prisma.visitor_sessions.count({
       where: { startedAt: { gte: startDate } },
     });
     const bounceRate = totalSessions > 0 ? (singlePageSessions / totalSessions) * 100 : 0;
 
     // Calculate average session duration
-    const sessionsWithDuration = await prisma.visitorSession.aggregate({
+    const sessionsWithDuration = await prisma.visitor_sessions.aggregate({
       where: {
         startedAt: { gte: startDate },
         duration: { not: null },

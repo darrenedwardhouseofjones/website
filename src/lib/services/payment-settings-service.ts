@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import type { PaymentSettings } from "@/generated/prisma/client";
+import type { payment_settings } from "@/generated/prisma/client";
 
 // Default payment settings
 const defaultSettings = {
@@ -32,10 +32,10 @@ export class PaymentSettingsService {
    * Get payment settings (creates default if not exists)
    */
   static async getSettings(): Promise<PaymentSettings> {
-    let settings = await prisma.paymentSettings.findFirst();
+    let settings = await prisma.payment_settings.findFirst();
 
     if (!settings) {
-      settings = await prisma.paymentSettings.create({
+      settings = await prisma.payment_settings.create({
         data: defaultSettings,
       });
     }
@@ -51,7 +51,7 @@ export class PaymentSettingsService {
   ): Promise<PaymentSettings> {
     const existing = await this.getSettings();
 
-    return prisma.paymentSettings.update({
+    return prisma.payment_settings.update({
       where: { id: existing.id },
       data,
     });

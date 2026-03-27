@@ -105,7 +105,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
   }
 
   // Update donation status
-  const donation = await prisma.siteDonation.update({
+  const donation = await prisma.site_donations.update({
     where: { id: donationId },
     data: {
       status: "SUCCEEDED",
@@ -116,7 +116,7 @@ async function handlePaymentIntentSucceeded(paymentIntent: Stripe.PaymentIntent)
 
   // Update campaign stats if applicable
   if (donation.campaign) {
-    await prisma.donationCampaign.update({
+    await prisma.donation_campaigns.update({
       where: { slug: donation.campaign },
       data: {
         totalRaised: { increment: donation.amount },
@@ -146,7 +146,7 @@ async function handleAmbassadorPaymentSucceeded(
   // Update registration status and create Pay It Forward credits
   const registration = await prisma.$transaction(async (tx) => {
     // Update registration
-    const reg = await tx.ambassadorRegistration.update({
+    const reg = await tx.ambassador_registrations.update({
       where: { id: registrationId },
       data: {
         paymentStatus: "COMPLETED",
@@ -154,15 +154,15 @@ async function handleAmbassadorPaymentSucceeded(
         paidAt: new Date(),
       },
       include: {
-        members: true,
-        package: true,
+        ambassadors: true,
+        ambassador_packages: true,
       },
     });
 
     // Generate ambassador IDs for members
-    for (const member of reg.members) {
+    for (const member of reg.ambassadors) {
       const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      await tx.ambassador.update({
+      await tx.ambassadors.update({
         where: { id: member.id },
         data: {
           ambassadorId,
@@ -177,13 +177,15 @@ async function handleAmbassadorPaymentSucceeded(
       for (const selection of selections) {
         for (let i = 0; i < selection.quantity; i++) {
           creditPromises.push(
-            tx.payItForwardCredit.create({
+            tx.pay_it_forward_credits.create({
               data: {
+                id: crypto.randomUUID(),
                 registrationId: reg.id,
                 packageId: selection.packageId,
                 amount: selection.price,
                 currency: reg.currency,
                 status: "AVAILABLE",
+                updatedAt: new Date(),
               },
             })
           );
@@ -201,7 +203,7 @@ async function handleAmbassadorPaymentSucceeded(
   if (isPortalConfigured()) {
     const portalSyncService = getPortalSyncService();
 
-    for (const member of registration.members) {
+    for (const member of registration.ambassadors) {
       try {
         // Get photo base64 if available
         let photoBase64: string | undefined;
@@ -239,7 +241,7 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
 
   // Handle ambassador registration payment failure
   if (type === "ambassador_registration" && registrationId) {
-    await prisma.ambassadorRegistration.update({
+    await prisma.ambassador_registrations.update({
       where: { id: registrationId },
       data: {
         paymentStatus: "FAILED",
@@ -251,7 +253,7 @@ async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
 
   if (!donationId) return;
 
-  await prisma.siteDonation.update({
+  await prisma.site_donations.update({
     where: { id: donationId },
     data: {
       status: "FAILED",
@@ -266,7 +268,7 @@ async function handleSubscriptionCreated(subscription: Stripe.Subscription) {
 
   if (!donationId) return;
 
-  await prisma.siteDonation.update({
+  await prisma.site_donations.update({
     where: { id: donationId },
     data: {
       stripeSubscriptionId: subscription.id,
@@ -291,7 +293,7 @@ async function handleSubscriptionUpdated(subscription: Stripe.Subscription) {
     expired: "EXPIRED",
   };
 
-  await prisma.siteDonation.update({
+  await prisma.site_donations.update({
     where: { id: donationId },
     data: {
       subscriptionStatus: statusMap[subscription.status] as any || "ACTIVE",
@@ -306,7 +308,7 @@ async function handleSubscriptionDeleted(subscription: Stripe.Subscription) {
 
   if (!donationId) return;
 
-  await prisma.siteDonation.update({
+  await prisma.site_donations.update({
     where: { id: donationId },
     data: {
       subscriptionStatus: "CANCELLED",
@@ -327,7 +329,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 
   if (!subscriptionId) return;
 
-  const subscription = await prisma.siteDonation.findFirst({
+  const subscription = await prisma.site_donations.findFirst({
     where: { stripeSubscriptionId: subscriptionId },
   });
 
@@ -338,8 +340,9 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
     : invoice.customer?.id;
 
   // Create a new donation record for the recurring payment
-  await prisma.siteDonation.create({
+  await prisma.site_donations.create({
     data: {
+      id: crypto.randomUUID(),
       amount: invoice.amount_paid,
       currency: invoice.currency.toUpperCase(),
       donationType: subscription.donationType,
@@ -357,7 +360,7 @@ async function handleInvoicePaid(invoice: Stripe.Invoice) {
 
   // Update campaign stats
   if (subscription.campaign) {
-    await prisma.donationCampaign.update({
+    await prisma.donation_campaigns.update({
       where: { slug: subscription.campaign },
       data: {
         totalRaised: { increment: invoice.amount_paid },
@@ -379,7 +382,7 @@ async function handleInvoicePaymentFailed(invoice: Stripe.Invoice) {
 
   if (!subscriptionId) return;
 
-  await prisma.siteDonation.updateMany({
+  await prisma.site_donations.updateMany({
     where: { stripeSubscriptionId: subscriptionId },
     data: {
       subscriptionStatus: "PAST_DUE",
@@ -394,7 +397,7 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
 
   if (!paymentIntentId) return;
 
-  const donation = await prisma.siteDonation.findFirst({
+  const donation = await prisma.site_donations.findFirst({
     where: { stripePaymentIntentId: paymentIntentId },
   });
 
@@ -402,7 +405,7 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
 
   const isFullRefund = charge.amount_refunded === charge.amount;
 
-  await prisma.siteDonation.update({
+  await prisma.site_donations.update({
     where: { id: donation.id },
     data: {
       status: isFullRefund ? "REFUNDED" : "PARTIALLY_REFUNDED",
@@ -412,7 +415,7 @@ async function handleChargeRefunded(charge: Stripe.Charge) {
 
   // Update campaign stats
   if (donation.campaign && isFullRefund) {
-    await prisma.donationCampaign.update({
+    await prisma.donation_campaigns.update({
       where: { slug: donation.campaign },
       data: {
         totalRaised: { decrement: donation.amount },

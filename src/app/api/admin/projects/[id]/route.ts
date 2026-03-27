@@ -33,7 +33,7 @@ export async function GET(
       return idValidation.error;
     }
 
-    const project = await prisma.project.findUnique({
+    const project = await prisma.projects.findUnique({
       where: { id: idValidation.data },
     });
 
@@ -80,14 +80,14 @@ export async function PUT(
     const data = validation.data;
 
     // Check if project exists
-    const existing = await prisma.project.findUnique({ where: { id: idValidation.data } });
+    const existing = await prisma.projects.findUnique({ where: { id: idValidation.data } });
     if (!existing) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
     // Check slug uniqueness if changing
     if (data.slug && data.slug !== existing.slug) {
-      const slugExists = await prisma.project.findFirst({
+      const slugExists = await prisma.projects.findFirst({
         where: { slug: data.slug, NOT: { id: idValidation.data } },
       });
       if (slugExists) {
@@ -109,7 +109,7 @@ export async function PUT(
       ? Math.round((raisedAmount / goalAmount) * 100)
       : existing.progress;
 
-    const project = await prisma.project.update({
+    const project = await prisma.projects.update({
       where: { id: idValidation.data },
       data: {
         title: data.title,
@@ -139,8 +139,8 @@ export async function PUT(
         volunteerCount: existing.volunteerCount,
         volunteerNeeded: existing.volunteerNeeded,
         staffCount: existing.staffCount,
-        startDate: data.startDate ? new Date(data.startDate) : null,
-        endDate: data.endDate ? new Date(data.endDate) : null,
+        start_date: data.startDate ? new Date(data.startDate) : null,
+        end_date: data.endDate ? new Date(data.endDate) : null,
         featured: data.featured,
         sortOrder: 0,
         isActive: data.status === 'ACTIVE',
@@ -170,7 +170,7 @@ export async function DELETE(
       return idValidation.error;
     }
 
-    await prisma.project.delete({ where: { id: idValidation.data } });
+    await prisma.projects.delete({ where: { id: idValidation.data } });
 
     return NextResponse.json({ success: true });
   } catch (error) {

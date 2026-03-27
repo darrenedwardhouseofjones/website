@@ -6,7 +6,7 @@ import ResourceForm from "@/components/admin/ResourceForm";
 export const dynamic = "force-dynamic";
 
 async function getCategories() {
-  return prisma.resourceCategory.findMany({
+  return prisma.resource_categories.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },
     select: { id: true, name: true, slug: true },

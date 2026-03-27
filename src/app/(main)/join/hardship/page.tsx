@@ -28,17 +28,17 @@ interface AmbassadorPackage {
 
 async function getPayItForwardPool() {
   // Get available credits grouped by package
-  const creditsByPackage = await prisma.payItForwardCredit.groupBy({
+  const creditsByPackage = await prisma.pay_it_forward_credits.groupBy({
     by: ["packageId"],
     where: { status: "AVAILABLE" },
     _count: { id: true },
   });
 
-  const totalAvailable = await prisma.payItForwardCredit.count({
+  const totalAvailable = await prisma.pay_it_forward_credits.count({
     where: { status: "AVAILABLE" },
   });
 
-  const totalReserved = await prisma.payItForwardCredit.count({
+  const totalReserved = await prisma.pay_it_forward_credits.count({
     where: { status: "RESERVED" },
   });
 
@@ -54,7 +54,7 @@ async function getPayItForwardPool() {
 }
 
 async function getPackages() {
-  const packages = await prisma.ambassadorPackage.findMany({
+  const packages = await prisma.ambassador_packages.findMany({
     where: { isActive: true },
     orderBy: { sortOrder: "asc" },
   });

@@ -29,13 +29,13 @@ export async function POST(
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -58,7 +58,7 @@ export async function POST(
     const { reviewNotes } = bodyValidation.data;
 
     // Get the application
-    const application = await prisma.hardshipApplication.findUnique({
+    const application = await prisma.hardship_applications.findUnique({
       where: { id: idValidation.data },
     });
 
@@ -74,7 +74,7 @@ export async function POST(
     }
 
     // Update the application
-    const updated = await prisma.hardshipApplication.update({
+    const updated = await prisma.hardship_applications.update({
       where: { id: idValidation.data },
       data: {
         status: "DECLINED",

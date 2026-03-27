@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     } = validation.data; // All fields are sanitized/normalized by schema
 
     // Validate package exists
-    const pkg = await prisma.ambassadorPackage.findUnique({
+    const pkg = await prisma.ambassador_packages.findUnique({
       where: { id: requestedPackageId, isActive: true },
     });
 
@@ -38,7 +38,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check if email already exists as an ambassador
-    const existingProfile = await prisma.ambassador.findUnique({
+    const existingProfile = await prisma.ambassadors.findUnique({
       where: { email }, // Already lowercase from schema
     });
 
@@ -50,7 +50,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Check for existing pending hardship application
-    const existingApplication = await prisma.hardshipApplication.findFirst({
+    const existingApplication = await prisma.hardship_applications.findFirst({
       where: {
         email, // Already lowercase from schema
         status: { in: ["PENDING", "UNDER_REVIEW", "APPROVED", "CREDIT_ASSIGNED"] },
@@ -68,8 +68,9 @@ export async function POST(request: NextRequest) {
     const applicationNumber = `HSP-${nanoid(8).toUpperCase()}`;
 
     // Create hardship application
-    const application = await prisma.hardshipApplication.create({
+    const application = await prisma.hardship_applications.create({
       data: {
+        id: crypto.randomUUID(),
         applicationNumber,
         firstName, // Already sanitized by schema
         lastName, // Already sanitized by schema
@@ -80,6 +81,7 @@ export async function POST(request: NextRequest) {
         reason, // Already sanitized by schema
         photoPath: photoPath || null,
         status: "PENDING",
+        updatedAt: new Date(),
       },
     });
 

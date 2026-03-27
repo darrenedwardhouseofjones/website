@@ -12,24 +12,24 @@ export async function GET() {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const packages = await prisma.ambassadorPackage.findMany({
+    const packages = await prisma.ambassador_packages.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
       include: {
         _count: {
-          select: { registrations: true },
+          select: { ambassador_registrations: true },
         },
       },
     });

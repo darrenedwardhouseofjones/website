@@ -12,13 +12,13 @@ export async function GET() {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -27,33 +27,33 @@ export async function GET() {
 
     // Get counts by status
     const [available, reserved, used] = await Promise.all([
-      prisma.payItForwardCredit.count({ where: { status: "AVAILABLE" } }),
-      prisma.payItForwardCredit.count({ where: { status: "RESERVED" } }),
-      prisma.payItForwardCredit.count({ where: { status: "USED" } }),
+      prisma.pay_it_forward_credits.count({ where: { status: "AVAILABLE" } }),
+      prisma.pay_it_forward_credits.count({ where: { status: "RESERVED" } }),
+      prisma.pay_it_forward_credits.count({ where: { status: "USED" } }),
     ]);
 
     // Get totals
-    const totalDonated = await prisma.payItForwardCredit.aggregate({
+    const totalDonated = await prisma.pay_it_forward_credits.aggregate({
       _sum: { amount: true },
     });
 
-    const totalUsed = await prisma.payItForwardCredit.aggregate({
+    const totalUsed = await prisma.pay_it_forward_credits.aggregate({
       where: { status: "USED" },
       _sum: { amount: true },
     });
 
     // Get recent credits
-    const recentCredits = await prisma.payItForwardCredit.findMany({
+    const recentCredits = await prisma.pay_it_forward_credits.findMany({
       take: 10,
       orderBy: { createdAt: "desc" },
       include: {
-        registration: {
+        ambassador_registrations: {
           select: { orderNumber: true },
         },
-        package: {
+        ambassador_packages: {
           select: { id: true, name: true },
         },
-        usedBy: {
+        ambassadors: {
           select: { firstName: true, lastName: true, email: true },
         },
       },
@@ -65,20 +65,20 @@ export async function GET() {
       status: credit.status,
       createdAt: credit.createdAt.toISOString(),
       usedAt: credit.usedAt?.toISOString() || null,
-      registration: credit.registration,
-      package: credit.package,
-      usedBy: credit.usedBy,
+      registration: credit.ambassador_registrations,
+      package: credit.ambassador_packages,
+      usedBy: credit.ambassadors,
     }));
 
     // Get breakdown by package
-    const creditsByPackage = await prisma.payItForwardCredit.groupBy({
+    const creditsByPackage = await prisma.pay_it_forward_credits.groupBy({
       by: ["packageId", "status"],
       _count: { id: true },
       _sum: { amount: true },
     });
 
     // Get package details
-    const packages = await prisma.ambassadorPackage.findMany({
+    const packages = await prisma.ambassador_packages.findMany({
       where: { isActive: true },
       select: { id: true, name: true, price: true },
     });

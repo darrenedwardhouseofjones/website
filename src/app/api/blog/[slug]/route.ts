@@ -8,16 +8,16 @@ export async function GET(
   try {
     const { slug } = await params;
 
-    const post = await prisma.blogPost.findUnique({
+    const post = await prisma.blog_posts.findUnique({
       where: {
         slug,
         status: "PUBLISHED",
       },
       include: {
-        category: true,
-        tags: {
+        blog_categories: true,
+        blog_post_tags: {
           include: {
-            tag: {
+            blog_tags: {
               select: {
                 id: true,
                 name: true,
@@ -34,7 +34,7 @@ export async function GET(
     }
 
     // Increment view count
-    await prisma.blogPost.update({
+    await prisma.blog_posts.update({
       where: { id: post.id },
       data: { views: { increment: 1 } },
     });
@@ -42,7 +42,7 @@ export async function GET(
     // Transform tags for frontend
     const transformedPost = {
       ...post,
-      tags: post.tags.map((t) => t.tag),
+      tags: post.blog_post_tags.map((t) => t.blog_tags),
     };
 
     return NextResponse.json(transformedPost);

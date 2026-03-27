@@ -12,13 +12,13 @@ export async function GET() {
     }
 
     // Check if user has admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
     );
 
     if (!isAdmin) {
@@ -36,41 +36,41 @@ export async function GET() {
       recentRegistrations,
     ] = await Promise.all([
       // Total ambassador profiles
-      prisma.ambassador.count(),
+      prisma.ambassadors.count(),
 
       // Active ambassadors
-      prisma.ambassador.count({
+      prisma.ambassadors.count({
         where: { status: "ACTIVE" },
       }),
 
       // Pending registrations
-      prisma.ambassadorRegistration.count({
+      prisma.ambassador_registrations.count({
         where: { paymentStatus: "PENDING" },
       }),
 
       // Available Pay It Forward credits
-      prisma.payItForwardCredit.count({
+      prisma.pay_it_forward_credits.count({
         where: { status: "AVAILABLE" },
       }),
 
       // Total revenue from completed registrations
-      prisma.ambassadorRegistration.aggregate({
+      prisma.ambassador_registrations.aggregate({
         where: { paymentStatus: "COMPLETED" },
         _sum: { totalAmount: true },
       }),
 
       // Pending hardship applications
-      prisma.hardshipApplication.count({
+      prisma.hardship_applications.count({
         where: { status: "PENDING" },
       }),
 
       // Recent registrations
-      prisma.ambassadorRegistration.findMany({
+      prisma.ambassador_registrations.findMany({
         take: 5,
         orderBy: { createdAt: "desc" },
         include: {
           _count: {
-            select: { members: true },
+            select: { ambassadors: true },
           },
         },
       }),
@@ -82,7 +82,7 @@ export async function GET() {
       createdAt: reg.createdAt.toISOString(),
       totalAmount: Number(reg.totalAmount),
       paymentStatus: reg.paymentStatus,
-      memberCount: reg._count.members,
+      memberCount: reg._count.ambassadors,
     }));
 
     return NextResponse.json({

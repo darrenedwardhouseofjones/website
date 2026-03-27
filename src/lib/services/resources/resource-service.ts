@@ -57,7 +57,7 @@ export class ResourceService {
     // Handle tags - create if not exist
     if (tags.length > 0) {
       for (const tagName of tags) {
-        await prisma.resourceTag.upsert({
+        await prisma.resource_tags.upsert({
           where: { name: tagName },
           update: {},
           create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
@@ -65,7 +65,7 @@ export class ResourceService {
       }
     }
 
-    const resource = await prisma.resource.create({
+    const resource = await prisma.resources.create({
       data: {
         title: data.title,
         slug,
@@ -97,11 +97,11 @@ export class ResourceService {
 
     // Connect tags
     if (tags.length > 0) {
-      const tagRecords = await prisma.resourceTag.findMany({
+      const tagRecords = await prisma.resource_tags.findMany({
         where: { name: { in: tags } },
       });
 
-      await prisma.resourceTagRel.createMany({
+      await prisma.resource_tag_rels.createMany({
         data: tagRecords.map((tag) => ({
           resourceId: resource.id,
           tagId: tag.id,
@@ -115,7 +115,7 @@ export class ResourceService {
 
   // Get resource by ID
   static async getById(id: string): Promise<ResourceWithRelations | null> {
-    return prisma.resource.findUnique({
+    return prisma.resources.findUnique({
       where: { id },
       include: {
         category: true,
@@ -126,7 +126,7 @@ export class ResourceService {
 
   // Get resource by slug
   static async getBySlug(slug: string): Promise<ResourceWithRelations | null> {
-    return prisma.resource.findUnique({
+    return prisma.resources.findUnique({
       where: { slug },
       include: {
         category: true,
@@ -168,7 +168,7 @@ export class ResourceService {
     }
 
     const [resources, total] = await Promise.all([
-      prisma.resource.findMany({
+      prisma.resources.findMany({
         where,
         include: {
           category: true,
@@ -178,7 +178,7 @@ export class ResourceService {
         skip: (page - 1) * limit,
         take: limit,
       }),
-      prisma.resource.count({ where }),
+      prisma.resources.count({ where }),
     ]);
 
     return { resources, total };
@@ -285,24 +285,24 @@ export class ResourceService {
 
     if (data.tags) {
       // Remove existing tags
-      await prisma.resourceTagRel.deleteMany({ where: { resourceId: id } });
+      await prisma.resource_tag_rels.deleteMany({ where: { resourceId: id } });
 
       // Create/get tags and connect
       for (const tagName of data.tags) {
-        const tag = await prisma.resourceTag.upsert({
+        const tag = await prisma.resource_tags.upsert({
           where: { name: tagName },
           update: {},
           create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
         });
 
-        await prisma.resourceTagRel.create({
+        await prisma.resource_tag_rels.create({
           data: { resourceId: id, tagId: tag.id },
         });
       }
       delete updateData.tags;
     }
 
-    return prisma.resource.update({
+    return prisma.resources.update({
       where: { id },
       data: updateData,
       include: {
@@ -314,12 +314,12 @@ export class ResourceService {
 
   // Delete resource
   static async delete(id: string): Promise<void> {
-    await prisma.resource.delete({ where: { id } });
+    await prisma.resources.delete({ where: { id } });
   }
 
   // Increment view count
   static async incrementViewCount(id: string): Promise<void> {
-    await prisma.resource.update({
+    await prisma.resources.update({
       where: { id },
       data: { viewCount: { increment: 1 } },
     });
@@ -327,7 +327,7 @@ export class ResourceService {
 
   // Increment download count
   static async incrementDownloadCount(id: string): Promise<void> {
-    await prisma.resource.update({
+    await prisma.resources.update({
       where: { id },
       data: { downloadCount: { increment: 1 } },
     });
@@ -342,7 +342,7 @@ export class ResourceService {
     const token = `dl_${nanoid(32)}`;
     const expiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
 
-    await prisma.resourceDownload.create({
+    await prisma.resource_downloads.create({
       data: {
         resourceId,
         token,
@@ -360,7 +360,7 @@ export class ResourceService {
     ipAddress?: string,
     userAgent?: string
   ): Promise<Resource | null> {
-    const download = await prisma.resourceDownload.findUnique({
+    const download = await prisma.resource_downloads.findUnique({
       where: { token },
       include: { resource: true },
     });
@@ -370,7 +370,7 @@ export class ResourceService {
     }
 
     // Update download record
-    await prisma.resourceDownload.update({
+    await prisma.resource_downloads.update({
       where: { id: download.id },
       data: { ipAddress, userAgent, downloadedAt: new Date() },
     });
@@ -379,7 +379,7 @@ export class ResourceService {
     await this.incrementDownloadCount(download.resourceId);
 
     // Delete used token
-    await prisma.resourceDownload.delete({ where: { id: download.id } });
+    await prisma.resource_downloads.delete({ where: { id: download.id } });
 
     return download.resource;
   }
@@ -436,7 +436,7 @@ export class ResourceService {
 
 export class ResourceCategoryService {
   static async list(includeInactive: boolean = false): Promise<ResourceCategory[]> {
-    return prisma.resourceCategory.findMany({
+    return prisma.resource_categories.findMany({
       where: includeInactive ? {} : { isActive: true },
       include: {
         _count: { select: { resources: { where: { isActive: true } } } },
@@ -446,7 +446,7 @@ export class ResourceCategoryService {
   }
 
   static async getBySlug(slug: string): Promise<ResourceCategory | null> {
-    return prisma.resourceCategory.findUnique({
+    return prisma.resource_categories.findUnique({
       where: { slug },
       include: {
         _count: { select: { resources: { where: { isActive: true } } } },
@@ -462,7 +462,7 @@ export class ResourceCategoryService {
     color?: string;
     showInNav?: boolean;
   }): Promise<ResourceCategory> {
-    return prisma.resourceCategory.create({ data });
+    return prisma.resource_categories.create({ data });
   }
 
   static async update(
@@ -478,10 +478,10 @@ export class ResourceCategoryService {
       showInNav: boolean;
     }>
   ): Promise<ResourceCategory> {
-    return prisma.resourceCategory.update({ where: { id }, data });
+    return prisma.resource_categories.update({ where: { id }, data });
   }
 
   static async delete(id: string): Promise<void> {
-    await prisma.resourceCategory.delete({ where: { id } });
+    await prisma.resource_categories.delete({ where: { id } });
   }
 }

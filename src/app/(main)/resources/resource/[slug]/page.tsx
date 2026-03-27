@@ -30,11 +30,11 @@ const sectionSlugMap: Record<ResourceSection, string> = {
 };
 
 async function getResource(slug: string) {
-  return prisma.resource.findUnique({
+  return prisma.resources.findUnique({
     where: { slug, isActive: true },
     include: {
-      category: true,
-      tags: { include: { tag: true } },
+      resource_categories: true,
+      resource_tag_rels: { include: { resource_tags: true } },
     },
   });
 }
@@ -75,7 +75,7 @@ export default async function ResourceDetailPage({ params }: Props) {
   }
 
   // Increment view count (fire and forget)
-  prisma.resource.update({
+  prisma.resources.update({
     where: { id: resource.id },
     data: { viewCount: { increment: 1 } },
   }).catch(() => {});
@@ -84,8 +84,8 @@ export default async function ResourceDetailPage({ params }: Props) {
   const isLocked = resource.accessLevel !== "PUBLIC";
 
   // Get section info for breadcrumb
-  const sectionSlug = resource.category?.section
-    ? sectionSlugMap[resource.category.section as ResourceSection]
+  const sectionSlug = resource.resource_categories?.section
+    ? sectionSlugMap[resource.resource_categories.section as ResourceSection]
     : "documents";
   const sectionConfig = Object.values(SECTION_CONFIG).find(
     (s) => s.slug === sectionSlug
@@ -110,13 +110,13 @@ export default async function ResourceDetailPage({ params }: Props) {
             <span>/</span>
           </>
         )}
-        {resource.category && (
+        {resource.resource_categories && (
           <>
             <Link
-              href={`/resources/${sectionSlug}/${resource.category.slug}`}
+              href={`/resources/${sectionSlug}/${resource.resource_categories.slug}`}
               className="hover:text-[#14B8A7]"
             >
-              {resource.category.name}
+              {resource.resource_categories.name}
             </Link>
             <span>/</span>
           </>
@@ -171,14 +171,14 @@ export default async function ResourceDetailPage({ params }: Props) {
         )}
 
         {/* Tags */}
-        {resource.tags.length > 0 && (
+        {resource.resource_tag_rels.length > 0 && (
           <div className="flex flex-wrap gap-2 mb-6">
-            {resource.tags.map((t) => (
+            {resource.resource_tag_rels.map((t) => (
               <span
-                key={t.tag.id}
+                key={t.resource_tags.id}
                 className="px-3 py-1 bg-gray-100 rounded-full text-sm text-gray-600"
               >
-                {t.tag.name}
+                {t.resource_tags.name}
               </span>
             ))}
           </div>
@@ -287,10 +287,10 @@ export default async function ResourceDetailPage({ params }: Props) {
       {/* Back Link */}
       <div className="mt-6">
         <Link
-          href={resource.category ? `/resources/${sectionSlug}/${resource.category.slug}` : `/resources/${sectionSlug}`}
+          href={resource.resource_categories ? `/resources/${sectionSlug}/${resource.resource_categories.slug}` : `/resources/${sectionSlug}`}
           className="text-[#14B8A7] hover:underline"
         >
-          ← Back to {resource.category?.name || sectionConfig?.label || "Resources"}
+          ← Back to {resource.resource_categories?.name || sectionConfig?.label || "Resources"}
         </Link>
       </div>
     </div>

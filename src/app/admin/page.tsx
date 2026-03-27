@@ -7,9 +7,9 @@ import { UsersIcon, DocumentTextIcon, ChartBarIcon, EnvelopeIcon, DocumentPlusIc
 
 async function getStats() {
   const [userCount, blogCount, projectCount, messageCount] = await Promise.all([
-    prisma.user.count(),
-    prisma.blogPost.count(),
-    prisma.project.count(),
+    prisma.users.count(),
+    prisma.blog_posts.count(),
+    prisma.projects.count(),
     prisma.contactSubmission.count(),
   ]);
 

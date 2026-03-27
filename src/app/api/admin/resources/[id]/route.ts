@@ -29,12 +29,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Check admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
-    const isAdmin = userRoles.some((ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -45,12 +45,12 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       return idValidation.error;
     }
 
-    const resource = await prisma.resource.findUnique({
+    const resource = await prisma.resources.findUnique({
       where: { id: idValidation.data },
       include: {
-        category: { select: { id: true, name: true, slug: true } },
-        tags: {
-          include: { tag: { select: { id: true, name: true } } },
+        resource_categories: { select: { id: true, name: true, slug: true } },
+        resource_tag_rels: {
+          include: { resource_tags: { select: { id: true, name: true } } },
         },
       },
     });
@@ -75,12 +75,12 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Check admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
-    const isAdmin = userRoles.some((ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -92,7 +92,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     // Check if resource exists
-    const existingResource = await prisma.resource.findUnique({
+    const existingResource = await prisma.resources.findUnique({
       where: { id: idValidation.data },
       select: { id: true, filePath: true },
     });
@@ -233,12 +233,12 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     // Check admin role
-    const userRoles = await prisma.userRole.findMany({
+    const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
-      include: { role: true },
+      include: { roles: true },
     });
 
-    const isAdmin = userRoles.some((ur) => ur.role.slug === "admin" || ur.role.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
     if (!isAdmin) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
@@ -250,7 +250,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     // Get resource to delete file
-    const resource = await prisma.resource.findUnique({
+    const resource = await prisma.resources.findUnique({
       where: { id: idValidation.data },
       select: { id: true, filePath: true },
     });
@@ -269,7 +269,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     // Delete resource (cascade will handle tags and downloads)
-    await prisma.resource.delete({
+    await prisma.resources.delete({
       where: { id: idValidation.data },
     });
 

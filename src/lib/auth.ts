@@ -16,12 +16,12 @@ export const authOptions: NextAuthOptions = {
           return null;
         }
 
-        const user = await prisma.user.findUnique({
+        const user = await prisma.users.findUnique({
           where: { email: credentials.email },
           include: {
-            roles: {
+            user_roles: {
               include: {
-                role: true,
+                roles: true,
               },
             },
           },
@@ -52,7 +52,7 @@ export const authOptions: NextAuthOptions = {
 
         if (!passwordMatch) {
           // Increment failed login attempts
-          await prisma.user.update({
+          await prisma.users.update({
             where: { id: user.id },
             data: {
               failedLoginAttempts: { increment: 1 },
@@ -66,7 +66,7 @@ export const authOptions: NextAuthOptions = {
         }
 
         // Reset failed attempts and update last login
-        await prisma.user.update({
+        await prisma.users.update({
           where: { id: user.id },
           data: {
             failedLoginAttempts: 0,
@@ -76,8 +76,9 @@ export const authOptions: NextAuthOptions = {
         });
 
         // Create audit log
-        await prisma.auditLog.create({
+        await prisma.audit_logs.create({
           data: {
+            id: crypto.randomUUID(),
             userId: user.id,
             action: "user.login",
             entity: "User",
@@ -90,7 +91,7 @@ export const authOptions: NextAuthOptions = {
           email: user.email,
           name: user.name,
           image: user.image,
-          roles: user.roles.map((ur) => ur.role.slug),
+          roles: user.user_roles.map((ur) => ur.roles.slug),
           status: user.status,
         };
       },
@@ -134,8 +135,9 @@ export const authOptions: NextAuthOptions = {
     async signOut({ token }) {
       // Create audit log for logout
       if (token?.id) {
-        await prisma.auditLog.create({
+        await prisma.audit_logs.create({
           data: {
+            id: crypto.randomUUID(),
             userId: token.id as string,
             action: "user.logout",
             entity: "User",

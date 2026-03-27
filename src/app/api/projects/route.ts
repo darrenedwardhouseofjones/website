@@ -30,7 +30,7 @@ export async function GET(request: Request) {
     };
 
     const [projects, total] = await Promise.all([
-      prisma.project.findMany({
+      prisma.projects.findMany({
         where,
         orderBy: [
           { featured: "desc" },
@@ -40,7 +40,7 @@ export async function GET(request: Request) {
         skip,
         take: limit,
       }),
-      prisma.project.count({ where }),
+      prisma.projects.count({ where }),
     ]);
 
     // Transform amounts from cents to dollars for display

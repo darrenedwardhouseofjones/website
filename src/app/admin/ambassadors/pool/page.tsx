@@ -36,14 +36,14 @@ interface PoolStats {
       id: string;
       name: string;
     };
-    registration: {
+    registration?: {
       orderNumber: string;
-    } | null;
-    usedBy: {
+    };
+    usedBy?: {
       firstName: string;
       lastName: string;
       email: string;
-    } | null;
+    };
   }>;
 }
 

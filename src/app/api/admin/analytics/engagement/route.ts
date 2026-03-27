@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     startDate.setDate(startDate.getDate() - days);
 
     // Get session stats
-    const sessions = await prisma.visitorSession.findMany({
+    const sessions = await prisma.visitor_sessions.findMany({
       where: { startedAt: { gte: startDate } },
       select: {
         duration: true,
@@ -40,14 +40,14 @@ export async function GET(request: NextRequest) {
     const bounceRate = totalSessions > 0 ? (bounceSessions / totalSessions) * 100 : 0;
 
     // Document stats
-    const documentViews = await prisma.documentStat.count({
+    const documentViews = await prisma.document_stats.count({
       where: {
         eventType: "VIEW",
         timestamp: { gte: startDate },
       },
     });
 
-    const documentDownloads = await prisma.documentStat.count({
+    const documentDownloads = await prisma.document_stats.count({
       where: {
         eventType: "DOWNLOAD",
         timestamp: { gte: startDate },
@@ -70,14 +70,14 @@ export async function GET(request: NextRequest) {
       .sort((a, b) => a.date.localeCompare(b.date));
 
     // Top documents
-    const topDocumentsRaw = await prisma.documentStat.groupBy({
+    const topDocumentsRaw = await prisma.document_stats.groupBy({
       by: ["documentId", "eventType"],
       where: { timestamp: { gte: startDate } },
       _count: { id: true },
     });
 
     const documentIds = [...new Set(topDocumentsRaw.map((d) => d.documentId))];
-    const documents = await prisma.resource.findMany({
+    const documents = await prisma.resources.findMany({
       where: { id: { in: documentIds } },
       select: { id: true, title: true },
     });
