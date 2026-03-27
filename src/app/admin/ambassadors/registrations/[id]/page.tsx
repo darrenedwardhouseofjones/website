@@ -6,17 +6,13 @@ import { useRouter, useParams } from "next/navigation";
 import Link from "next/link";
 import {
   ArrowLeft,
-  User,
   Mail,
   MapPin,
   Calendar,
-  DollarSign,
-  CreditCard,
   Heart,
   Download,
   CheckCircle,
   Clock,
-  XCircle,
   RefreshCw,
   CloudOff,
   Cloud,
@@ -235,7 +231,7 @@ export default function RegistrationDetailPage() {
               Members ({registration.members.length})
             </h2>
             <div className="space-y-4">
-              {registration.members.map((member, index) => (
+              {registration.members.map((member) => (
                 <div
                   key={member.id}
                   className="flex items-start gap-4 p-4 bg-gray-50 rounded-lg"

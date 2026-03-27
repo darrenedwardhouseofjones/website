@@ -1,4 +1,4 @@
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import Header from "@/components/home/Header";
 import Footer from "@/components/home/Footer";
 

@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
 import HardshipPageClient from "./HardshipPageClient";
 
@@ -9,22 +9,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = "force-dynamic";
-
-interface AmbassadorPackage {
-  id: string;
-  name: string;
-  slug: string;
-  description: string | null;
-  price: number;
-  currency: string;
-  adults: number;
-  children: number;
-  maxChildren: number | null;
-  minAge: number | null;
-  maxAge: number | null;
-  color: string | null;
-  sortOrder: number;
-}
 
 async function getPayItForwardPool() {
   // Get available credits grouped by package

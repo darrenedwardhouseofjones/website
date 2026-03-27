@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import { FileText, Play, Mail, HelpCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +36,6 @@ const TABS = [
 ];
 
 export default function ResourcesTabs({ currentSection }: ResourcesTabsProps) {
-  const pathname = usePathname();
-
   return (
     <nav className="flex gap-1 py-2 overflow-x-auto">
       {/* All Resources Tab */}

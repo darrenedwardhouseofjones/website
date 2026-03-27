@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Facebook, Twitter, Linkedin, Youtube, Instagram, Heart } from "lucide-react";
+import { Facebook, Twitter, Linkedin, Instagram, Heart } from "lucide-react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
 
 import Image from "next/image";

@@ -6,7 +6,7 @@ export async function GET() {
     const now = new Date();
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const _startOfYear = new Date(now.getFullYear(), 0, 1);
 
     // Get total revenue
     const totalRevenue = await prisma.ambassador_registrations.aggregate({

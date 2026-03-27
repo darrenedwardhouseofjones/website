@@ -14,8 +14,8 @@ import {
   Shield,
   Loader2,
 } from "lucide-react";
-import { MemberForm, MemberFormData } from "./MemberForm";
-import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
+import { MemberForm } from "./MemberForm";
+import type { MemberFormData } from "./MemberForm";
 
 interface AmbassadorPackage {
   id: string;
@@ -65,15 +65,11 @@ interface PayItForwardSelection {
 }
 
 function PaymentForm({
-  clientSecret,
   totalAmount,
   currency,
-  onPaymentSuccess,
 }: {
-  clientSecret: string;
   totalAmount: number;
   currency: string;
-  onPaymentSuccess: () => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -148,7 +144,7 @@ export default function PaymentPageClient({
   stripePublicKey,
 }: PaymentPageClientProps) {
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const _searchParams = useSearchParams();
 
   const [members, setMembers] = useState<MemberFormData[]>([]);
   const [payItForwardSelections, setPayItForwardSelections] = useState<PayItForwardSelection[]>([]);
@@ -659,10 +655,8 @@ export default function PaymentPageClient({
                     }}
                   >
                     <PaymentForm
-                      clientSecret={clientSecret}
                       totalAmount={totalAmount}
                       currency={pkg.currency}
-                      onPaymentSuccess={() => router.push("/join/confirmation")}
                     />
                   </Elements>
                 </div>

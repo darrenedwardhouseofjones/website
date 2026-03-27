@@ -11,7 +11,7 @@ export async function POST(request: Request) {
       return validation.error;
     }
 
-    const { name, email, phone, subject, message } = validation.data;
+    const { name, email, subject, message } = validation.data;
 
     // Save to database (data is already sanitized by Zod schema)
     const submission = await prisma.contactSubmission.create({

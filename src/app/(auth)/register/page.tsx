@@ -1,11 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Eye, EyeOff, Mail, Lock, ArrowLeft, User } from "lucide-react";
-import zxcvbn from "zxcvbn";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -26,10 +25,15 @@ export default function RegisterPage() {
     if (pass.length >= 12) strength += 1;
     if (pass.length >= 16) strength += 1;
     if (pass.length >= 20) strength += 1;
-    if (/[0-9]/.test(pass)) strength -= 1;
+    if (/[0-9]/.test(pass)) strength += 1;
     if (pass.length === 0) return strength;
-    return Math.max(0, Math.min(4, strength));
+    return Math.max(0, Math.min(5, strength));
   };
+
+  // Update password strength when password changes
+  useEffect(() => {
+    setPasswordStrength(checkPasswordStrength(password));
+  }, [password]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -65,7 +69,7 @@ export default function RegisterPage() {
 
       // Success - redirect to login
       router.push("/login?registered=true");
-    } catch (err) {
+    } catch {
       setError("An error occurred. Please try again.");
       setIsLoading(false);
     }

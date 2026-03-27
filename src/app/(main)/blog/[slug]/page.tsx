@@ -378,15 +378,9 @@ function BlogContent({ content }: { content: string }) {
 // Format inline text (bold, italic, links) safely
 function formatInlineText(text: string): React.ReactNode[] {
   const parts: React.ReactNode[] = [];
-  let remaining = text;
+  const remaining = text;
   let key = 0;
 
-  // Process bold text
-  const boldRegex = /\*\*(.*?)\*\*/g;
-  // Process italic text
-  const italicRegex = /\*(.*?)\*/g;
-  // Process links
-  const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
 
   // Simple approach: split by patterns and format
   const tokens = remaining.split(/(\*\*.*?\*\*|\*.*?\*|\[.*?\]\(.*?\))/g);

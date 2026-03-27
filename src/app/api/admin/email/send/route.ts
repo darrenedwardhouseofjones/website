@@ -143,11 +143,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, result });
       }
 
-      default:
+      default: {
         // TypeScript exhaustiveness check
-        const _exhaustive: never = data;
+        const _exhaustiveCheck: never = data;
         return NextResponse.json(
-          { error: `Invalid email type: ${JSON.stringify(_exhaustive)}` },
+          { error: `Invalid email type` },
           { status: 400 }
         );
     }

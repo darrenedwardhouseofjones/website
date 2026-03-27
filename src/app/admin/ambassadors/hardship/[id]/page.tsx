@@ -13,8 +13,6 @@ import {
   FileText,
   CheckCircle,
   XCircle,
-  Clock,
-  MessageSquare,
   Heart,
   AlertCircle,
 } from "lucide-react";

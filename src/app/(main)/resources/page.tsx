@@ -1,8 +1,6 @@
-import { Suspense } from "react";
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
-import { ResourceSection } from "@/generated/prisma/enums";
 import ResourceCard from "@/components/resources/ResourceCard";
 import { FileText, Play, Mail, HelpCircle } from "lucide-react";
 

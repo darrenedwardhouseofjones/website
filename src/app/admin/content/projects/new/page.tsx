@@ -8,7 +8,6 @@ import {
   ArrowLeftIcon,
   GlobeAltIcon,
   CurrencyDollarIcon,
-  UsersIcon,
   CalendarIcon,
 } from "@heroicons/react/24/outline";
 

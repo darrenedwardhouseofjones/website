@@ -9,7 +9,6 @@ import {
   Edit,
   Trash2,
   Users,
-  DollarSign,
   ToggleLeft,
   ToggleRight,
 } from "lucide-react";

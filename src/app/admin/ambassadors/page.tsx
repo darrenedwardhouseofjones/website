@@ -9,7 +9,6 @@ import {
   UserCheck,
   Heart,
   Clock,
-  DollarSign,
   Package,
   AlertCircle,
   TrendingUp,

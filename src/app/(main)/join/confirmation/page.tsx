@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import ConfirmationClient from "./ConfirmationClient";
 
 export const metadata: Metadata = {

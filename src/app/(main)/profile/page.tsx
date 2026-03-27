@@ -1,18 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import { useSession } from "next-auth/react";
 import { signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { User, Mail, Lock, ArrowLeft, Save } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function ProfilePage() {
   const router = useRouter();
   const { data: session, status } = useSession();
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
 
   const handleLogout = async () => {
     await signOut({ redirect: false });
@@ -64,7 +61,7 @@ export default function ProfilePage() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">Role</label>
-              <p className="text-gray-900 capitalize">{((session?.user as any)?.roles || []).join(", ")}</p>
+              <p className="text-gray-900 capitalize">{((session?.user as { roles?: string[] })?.roles || []).join(", ")}</p>
             </div>
           </div>
 

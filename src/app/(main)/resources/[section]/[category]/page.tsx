@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
@@ -71,7 +71,7 @@ export default async function CategoryPage({ params }: Props) {
     notFound();
   }
 
-  const { category, resources, section } = data;
+  const { category, resources, section: _section } = data;
   const sectionConfig = Object.values(SECTION_CONFIG).find(
     (s) => s.slug === sectionSlug
   );

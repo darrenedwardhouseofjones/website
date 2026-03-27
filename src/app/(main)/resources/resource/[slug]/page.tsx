@@ -1,8 +1,8 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
-import { ResourceSection } from "@/generated/prisma/enums";
+import type { ResourceSection } from "@/generated/prisma/enums";
 import { DownloadIcon, ExternalLinkIcon, CalendarIcon, UserIcon, EyeIcon, FileTextIcon, VideoIcon, HeadphonesIcon, ImageIcon, BookOpenIcon, LockIcon, ShareIcon } from "lucide-react";
 import { SECTION_CONFIG } from "../../layout";
 

@@ -6,13 +6,11 @@ import { motion } from "framer-motion";
 import {
   UsersIcon,
   ShieldCheckIcon,
-  EnvelopeIcon,
   MagnifyingGlassIcon,
   EyeIcon,
   EllipsisVerticalIcon,
   PlusIcon,
   KeyIcon,
-  ClockIcon,
 } from "@heroicons/react/24/outline";
 
 interface UserRole {

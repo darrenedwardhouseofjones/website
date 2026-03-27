@@ -12,9 +12,14 @@ import {
   ChevronRightIcon,
 } from "@heroicons/react/24/outline";
 
-import { prisma } from "@/lib/prisma";
-
 type PostStatus = "DRAFT" | "SCHEDULED" | "PUBLISHED" | "ARCHIVED";
+
+interface BlogCategory {
+  id: string;
+  name: string;
+  slug: string;
+  color: string;
+}
 
 interface BlogPost {
   id: string;
@@ -43,7 +48,7 @@ interface BlogPost {
 
 export default function AdminBlogPage() {
   const [posts, setPosts] = useState<BlogPost[]>([]);
-  const [categories, setCategories] = useState<any[]>([]);
+  const [categories, setCategories] = useState<BlogCategory[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [filters, setFilters] = useState({
     status: "",
@@ -104,7 +109,7 @@ export default function AdminBlogPage() {
       const matchesSearch = !filters.search ||
         post.title.toLowerCase().includes(filters.search.toLowerCase()) ||
         (post.excerpt || "").toLowerCase().includes(filters.search.toLowerCase());
-      return true;
+      return matchesStatus && matchesCategory && matchesSearch;
     });
   };
 

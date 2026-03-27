@@ -6,7 +6,7 @@ import { ResourceService } from "@/lib/services/resources/resource-service";
 import { uploadFile, deleteFile } from "@/lib/storage/minio";
 import { validationError } from "@/lib/validations";
 import { resourceUpdateSchema, cuidSchema } from "@/lib/validations/schemas";
-import { generateSlug, sanitizeString } from "@/lib/validations/sanitize";
+import { generateSlug } from "@/lib/validations/sanitize";
 
 // Helper to validate ID parameter
 function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {

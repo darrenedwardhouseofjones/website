@@ -180,7 +180,6 @@ export default function JoinPageClient({ packages, pool }: JoinPageClientProps) 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-10">
             {packages.map((pkg, index) => {
               const isSelected = selectedPackage?.id === pkg.id;
-              const totalPeople = pkg.adults + pkg.children;
 
               return (
                 <motion.div

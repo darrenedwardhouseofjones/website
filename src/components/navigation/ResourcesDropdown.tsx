@@ -5,10 +5,6 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronDownIcon,
-  DocumentTextIcon,
-  PlayCircleIcon,
-  NewspaperIcon,
-  QuestionMarkCircleIcon,
 } from "@heroicons/react/24/outline";
 import { FileText, Play, Mail, HelpCircle, Globe } from "lucide-react";
 

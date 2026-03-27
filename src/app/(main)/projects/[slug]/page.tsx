@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useParams, notFound } from "next/navigation";
+import { useParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -105,7 +105,7 @@ export default function ProjectDetailPage() {
       } else {
         setError("Failed to load project");
       }
-    } catch (err) {
+    } catch {
       setError("Failed to load project");
     } finally {
       setIsLoading(false);

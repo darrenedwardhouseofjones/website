@@ -1,10 +1,7 @@
 import { prisma } from "@/lib/prisma";
-import { unstable_cache } from "next/cache";
 import { ProjectStatus } from "@/generated/prisma/client";
 import { validateSearchParams } from "@/lib/validations";
 import { projectsQuerySchema } from "@/lib/validations/schemas";
-
-const PROJECTS_PER_PAGE = 12;
 
 export async function GET(request: Request) {
   try {

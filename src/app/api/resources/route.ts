@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
-import { ResourceService, ResourceCategoryService } from "@/lib/services/resources/resource-service";
+import { ResourceService } from "@/lib/services/resources/resource-service";
 import { validateSearchParams } from "@/lib/validations";
 import { resourcesQuerySchema } from "@/lib/validations/schemas";
 

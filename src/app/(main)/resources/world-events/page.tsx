@@ -43,7 +43,7 @@ interface WorldEvent {
   lng: number;
 }
 
-interface RSSSettings {
+interface _RSSSettings {
   rssFeedUrl: string;
   rssEnabled: boolean;
   rssRefreshInterval: number;

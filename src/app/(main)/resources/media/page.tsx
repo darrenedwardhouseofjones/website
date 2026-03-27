@@ -1,4 +1,4 @@
-import { Metadata } from "next";
+import type { Metadata } from "next";
 import { ResourceSection } from "@/generated/prisma/enums";
 import { SectionPage } from "@/components/resources/SectionPage";
 
