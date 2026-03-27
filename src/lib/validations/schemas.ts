@@ -555,7 +555,7 @@ export const registrationsQuerySchema = z.object({
 export const adminHardshipQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  status: z.enum(['PENDING', 'UNDER_REVIEW', 'APPROVED', 'DECLINED', 'COMPLETED']).optional(),
+  status: z.enum(['all', 'PENDING', 'UNDER_REVIEW', 'APPROVED', 'DECLINED', 'COMPLETED']).optional(),
   search: z.string().max(200).optional(),
 });
 
@@ -567,3 +567,10 @@ export type DownloadQueryInput = z.infer<typeof downloadQuerySchema>;
 export type AdminDonationsQueryInput = z.infer<typeof adminDonationsQuerySchema>;
 export type RegistrationsQueryInput = z.infer<typeof registrationsQuerySchema>;
 export type AdminHardshipQueryInput = z.infer<typeof adminHardshipQuerySchema>;
+
+// Analytics query schema (for engagement and traffic)
+export const analyticsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(365).default(30),
+});
+
+export type AnalyticsQueryInput = z.infer<typeof analyticsQuerySchema>;

@@ -1,11 +1,21 @@
 import { NextRequest, NextResponse } from "next/server";
 import { AnalyticsService } from "@/lib/services/analytics-service";
 import { prisma } from "@/lib/prisma";
+import { validateSearchParams } from "@/lib/validations";
+import { analyticsQuerySchema } from "@/lib/validations/schemas";
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const days = parseInt(searchParams.get("days") || "30");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, analyticsQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { days } = queryValidation.data;
 
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
