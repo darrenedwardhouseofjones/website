@@ -1,7 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
+
+// Force dynamic rendering to avoid database access during build
+export const dynamic = 'force-dynamic';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+
+// Force dynamic rendering to avoid database access during build
+export const dynamic = 'force-dynamic';
 import {
   LineChart,
   Line,
@@ -27,6 +33,9 @@ import {
   ClockIcon,
 } from "@heroicons/react/24/outline";
 import Link from "next/link";
+
+// Force dynamic rendering to avoid database access during build
+export const dynamic = 'force-dynamic';
 
 interface TrafficData {
   visitors: number;

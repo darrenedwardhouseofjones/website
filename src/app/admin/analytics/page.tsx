@@ -16,6 +16,9 @@ import {
   DocumentArrowDownIcon,
 } from "@heroicons/react/24/outline";
 
+// Force dynamic rendering to avoid database access during build
+export const dynamic = 'force-dynamic';
+
 export default async function AnalyticsPage() {
   // Fetch analytics data
   const [summary, ambassadorAnalytics] = await Promise.all([
