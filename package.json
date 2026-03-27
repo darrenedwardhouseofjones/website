@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "rimraf .next && next build",
+    "build:docker": "rimraf .next && next build",
     "start": "next start",
+    "start:docker": "node server.js",
     "lint": "eslint . --config eslint.config.mjs",
     "lint:fix": "eslint --fix . --config eslint.config.mjs",
     "typecheck": "tsc --noEmit",
