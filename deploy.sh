@@ -19,13 +19,13 @@ WEBSITE_DEPLOY_WEBHOOK="http://155.138.226.139:3000/api/deploy/WEBSITE_WEBHOOK_I
 MINIO_DEPLOY_WEBHOOK="http://155.138.226.139:3000/api/deploy/MINIO_WEBHOOK_ID"
 REDIS_DEPLOY_WEBHOOK="http://155.138.226.139:3000/api/deploy/REDIS_WEBHOOK_ID"
 POSTGRES_DEPLOY_WEBHOOK="http://155.138.226.139:3000/api/deploy/POSTGRES_WEBHOOK_ID"
-REGISTRY="ghcr.io/darrenedward"
-PROJECT_NAME="nwa"
-IMAGE_NAME="website"
+REGISTRY="ghcr.io/darrenedwardhouseofjones"
+PROJECT_NAME="website"
+IMAGE_NAME="app"
 
 # GitHub Container Registry credentials
 GITHUB_TOKEN="${GITHUB_TOKEN:?Set GITHUB_TOKEN env variable before deploying}"
-GITHUB_USERNAME="darrenedward"
+GITHUB_USERNAME="darrenedwardhouseofjones"
 
 # Determine build target
 BUILD_TARGET="all"
