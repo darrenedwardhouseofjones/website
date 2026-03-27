@@ -322,8 +322,8 @@ export function validateFileSignature(file: File): boolean {
 ### Phase 2: Security-Critical APIs
 - [x] 2.1 Implement Zod in `/api/ambassador/register/route.ts`
 - [x] 2.2 Implement Zod in `/api/ambassador/hardship/route.ts`
-- [ ] 2.3 Implement Zod in `/api/donations/route.ts`
-- [ ] 2.4 Implement Zod in `/api/contact/route.ts`
+- [x] 2.3 Implement Zod in `/api/donations/create/route.ts`
+- [x] 2.4 Implement Zod in `/api/contact/route.ts`
 - [ ] 2.5 Implement Zod in `/api/upload/route.ts`
 - [x] 2.6 Implement Zod in `/api/ambassador/check-duplicate/route.ts`
 
