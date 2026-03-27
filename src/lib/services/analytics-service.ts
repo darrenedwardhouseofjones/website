@@ -185,16 +185,21 @@ export class AnalyticsService {
 
     // Run queries one at a time to identify which one fails
     let pageViews = 0;
-    let uniqueVisitors: { visitorId: string | null }[] = [];
+    let uniqueVisitorsCount = 0;
     let documentViews = 0;
     let documentDownloads = 0;
     let newRegistrations = 0;
     let contactSubmissions = 0;
-    let topPagesRaw: { path: string; title: string | null; _count: { id: number } }[] = [];
-    let topCountriesRaw: { country: string | null; _count: { visitorId: number } }[] = [];
-    let topDocumentsRaw: { documentId: string; eventType: string; _count: { id: number } }[] = [];
-    let deviceBreakdownRaw: { device: string | null; _count: { id: number } }[] = [];
-    let trafficSourcesRaw: { referrer: string | null; _count: { id: number } }[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let topPagesRaw: any[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let topCountriesRaw: any[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let topDocumentsRaw: any[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let deviceBreakdownRaw: any[] = [];
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    let trafficSourcesRaw: any[] = [];
 
     try {
       pageViews = await prisma.pageView.count({
@@ -203,11 +208,12 @@ export class AnalyticsService {
     } catch (e) { console.error("pageView.count failed:", e); }
 
     try {
-      uniqueVisitors = await prisma.pageView.groupBy({
+      const uniqueVisitorsResult = await prisma.pageView.groupBy({
         by: ["visitorId"],
         where: { timestamp: { gte: startDate } },
         _count: { _all: true },
       });
+      uniqueVisitorsCount = uniqueVisitorsResult.length;
     } catch (e) { console.error("pageView.groupBy uniqueVisitors failed:", e); }
 
     try {
@@ -245,7 +251,8 @@ export class AnalyticsService {
         by: ["path", "title"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
-      }) as { path: string; title: string | null; _count: { id: number } }[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any;
     } catch (e) { console.error("pageView.groupBy topPages failed:", e); }
 
     try {
@@ -256,7 +263,8 @@ export class AnalyticsService {
           country: { not: null },
         },
         _count: { visitorId: true },
-      }) as { country: string | null; _count: { visitorId: number } }[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any;
     } catch (e) { console.error("pageView.groupBy countries failed:", e); }
 
     try {
@@ -264,7 +272,8 @@ export class AnalyticsService {
         by: ["documentId", "eventType"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
-      }) as { documentId: string; eventType: string; _count: { id: number } }[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any;
     } catch (e) { console.error("documentStat.groupBy failed:", e); }
 
     try {
@@ -272,7 +281,8 @@ export class AnalyticsService {
         by: ["device"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
-      }) as { device: string | null; _count: { id: number } }[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any;
     } catch (e) { console.error("visitorSession.groupBy device failed:", e); }
 
     try {
@@ -280,11 +290,12 @@ export class AnalyticsService {
         by: ["referrer"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
-      }) as { referrer: string | null; _count: { id: number } }[];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      }) as any;
     } catch (e) { console.error("visitorSession.groupBy referrer failed:", e); }
 
     // Get unique visitor count
-    const uniqueVisitorCount = uniqueVisitors.length;
+    const uniqueVisitorCount = uniqueVisitorsCount;
 
     // Format top pages
     const formattedTopPages = topPagesRaw

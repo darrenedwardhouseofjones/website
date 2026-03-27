@@ -92,28 +92,36 @@ export async function GET() {
       };
     });
 
-    // Revenue by country
-    const byCountryRaw = await prisma.ambassador.groupBy({
-      by: ["country"],
+    // Revenue by country - get ambassadors with their registration info
+    const ambassadorsWithRegistration = await prisma.ambassador.findMany({
       where: {
-        registrations: {
-          some: { paymentStatus: "COMPLETED" },
+        registration: { paymentStatus: "COMPLETED" },
+      },
+      select: {
+        country: true,
+        registration: {
+          select: { totalAmount: true },
         },
       },
-      _count: { id: true },
     });
 
-    const byCountry = byCountryRaw
-      .filter((c) => c.country)
-      .map((c) => {
-        const count = c._count.id;
-        return {
-          countryName: getCountryName(c.country!),
-          revenue: count * averageOrderValue, // Estimate based on average
-          count,
-          percentage: totalRevenue._count.id > 0 ? (count / totalRevenue._count.id) * 100 : 0,
-        };
-      })
+    const countryRevenueMap = new Map<string, { revenue: number; count: number }>();
+    ambassadorsWithRegistration.forEach((ambassador) => {
+      if (ambassador.country && ambassador.registration) {
+        const existing = countryRevenueMap.get(ambassador.country) || { revenue: 0, count: 0 };
+        existing.revenue += ambassador.registration.totalAmount;
+        existing.count += 1;
+        countryRevenueMap.set(ambassador.country, existing);
+      }
+    });
+
+    const byCountry = Array.from(countryRevenueMap.entries())
+      .map(([country, data]) => ({
+        countryName: getCountryName(country),
+        revenue: data.revenue,
+        count: data.count,
+        percentage: totalRev > 0 ? (data.revenue / totalRev) * 100 : 0,
+      }))
       .sort((a, b) => b.revenue - a.revenue)
       .slice(0, 10);
 
