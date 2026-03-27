@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/prisma";
-import { nanoid } from "nanoid";
 
 // ============================================
 // Types

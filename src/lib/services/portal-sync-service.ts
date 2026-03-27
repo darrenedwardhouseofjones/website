@@ -6,7 +6,8 @@
  */
 
 import { prisma } from '@/lib/prisma';
-import { getPortalClient, isPortalConfigured, PortalRegistrationResponse } from './portal-client-service';
+import { getPortalClient, isPortalConfigured } from './portal-client-service';
+import type { PortalRegistrationResponse } from './portal-client-service';
 import { encryptEmail } from './email-encryption-service';
 import { sendEmail, generateWelcomeEmail } from '@/lib/email';
 

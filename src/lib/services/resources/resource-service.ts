@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { nanoid } from "nanoid";
-import type { resources, resource_categories, resource_tags, resource_tag_rels, resource_downloads } from "@/generated/prisma/client";
+import type { resources, resource_categories, resource_tags, resource_tag_rels } from "@/generated/prisma/client";
 import type { ResourceType, AccessLevel } from "@/generated/prisma/enums";
 
 // Type for resources with includes

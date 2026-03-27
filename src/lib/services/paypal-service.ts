@@ -1,4 +1,3 @@
-import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "./payment-settings-service";
 import type { payment_settings } from "@/generated/prisma/client";
 
