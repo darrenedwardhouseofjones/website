@@ -28,7 +28,8 @@ echo "✅ Database is ready!"
 
 # Wait for Redis to be ready
 echo "⏳ Waiting for Redis..."
-REDIS_HOST=$(echo "$REDIS_URL" | sed -n 's/.*:\/\/\([^:]*\):.*/\1/p')
+# Redis URL format: redis://[:password]@host:port or redis://user:password@host:port
+REDIS_HOST=$(echo "$REDIS_URL" | sed -n 's/.*@\([^:]*\):.*/\1/p')
 REDIS_PORT=$(echo "$REDIS_URL" | sed -n 's/.*:\([0-9]*\)$/\1/p')
 
 if [ -z "$REDIS_HOST" ]; then
