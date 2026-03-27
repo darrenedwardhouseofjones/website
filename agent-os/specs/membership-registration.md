@@ -526,17 +526,17 @@ Decline application
 - [x] 6.5 Applicant notification on approval/decline
 
 ### Phase 7: Package-Based Pay It Forward
-- [ ] 7.1 Update PayItForwardCredit model to include `packageId`
-- [ ] 7.2 Update HardshipApplication model to include `requestedPackageId`
-- [ ] 7.3 Update AmbassadorPackage model to add relation for credits
-- [ ] 7.4 Run database migration
-- [ ] 7.5 Update payment page to show package-based Pay It Forward options
-- [ ] 7.6 Update /api/ambassador/register to accept `payItForwardPackageId` instead of `payItForwardQty`
-- [ ] 7.7 Update Stripe webhook to create credits with `packageId`
-- [ ] 7.8 Update hardship application form to allow package selection
-- [ ] 7.9 Update hardship approval to match credits by package type
-- [ ] 7.10 Update pool management page to show breakdown by package
-- [ ] 7.11 Update pool API to return package-specific availability
+- [x] 7.1 Update PayItForwardCredit model to include `packageId`
+- [x] 7.2 Update HardshipApplication model to include `requestedPackageId`
+- [x] 7.3 Update AmbassadorPackage model to add relation for credits
+- [x] 7.4 Run database migration
+- [x] 7.5 Update payment page to show package-based Pay It Forward options
+- [x] 7.6 Update /api/ambassador/register to accept `payItForwardSelections` with packageId
+- [x] 7.7 Update Stripe webhook to create credits with `packageId`
+- [x] 7.8 Update hardship application form to allow package selection
+- [x] 7.9 Update hardship approval to match credits by package type (with fallback)
+- [x] 7.10 Update pool management page to show breakdown by package
+- [x] 7.11 Update pool API to return package-specific availability (`byPackage` field)
 - [ ] 7.12 Handle family package hardship (create multiple ambassador profiles)
 
 ---
