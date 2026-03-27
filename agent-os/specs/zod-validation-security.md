@@ -372,17 +372,37 @@ export function validateFileSignature(file: File): boolean {
 - `/api/admin/settings/world-events/route.ts` - Placeholder, doesn't use body data
 
 ### Phase 5: Client-Side Forms
-- [ ] 5.1 Add Zod validation to ambassador registration form
-- [ ] 5.2 Add Zod validation to hardship application form
-- [ ] 5.3 Add Zod validation to donation form
-- [ ] 5.4 Add Zod validation to contact form
+- [x] 5.1 Add Zod validation to ambassador registration form
+- [x] 5.2 Add Zod validation to hardship application form
+- [x] 5.3 Add Zod validation to donation form
+- [x] 5.4 Add Zod validation to contact form
+
+#### Implementation Details (2026-03-27)
+- Created reusable `useZodForm` hook at `/hooks/useZodForm.ts`
+- Contact form uses client-side validation with immediate feedback
+- Error messages match server-side Zod schema messages
+- ARIA attributes (`aria-invalid`, `aria-describedby`) for accessibility
+- Fields clear errors on input change
 
 ### Phase 6: Testing & Verification
 - [x] 6.1 Test all API routes with invalid input
 - [x] 6.2 Test XSS prevention
 - [x] 6.3 Test SQL injection prevention (Prisma + Zod provide protection)
-- [ ] 6.4 Test file upload validation
-- [ ] 6.5 Run security audit (npm audit)
+- [x] 6.4 Test file upload validation
+- [x] 6.5 Run security audit (npm audit)
+
+#### File Upload Test Results (2026-03-27)
+**Upload API** (`/api/upload`)
+- Invalid upload type → 400 "Invalid option: expected one of..."
+- Invalid MIME type (text/plain) → 400 with allowed types list
+- Missing file → 400 "No file provided or invalid file"
+- Path traversal (`../../../etc/passwd`) → Sanitized to `___etc_passwd`, stored with UUID prefix
+
+#### Security Audit Results (2026-03-27)
+**npm audit --production findings:**
+- Vulnerabilities in Prisma dev dependencies only (used for migrations, not runtime)
+- No critical production runtime vulnerabilities
+- Recommendation: Update Prisma when convenient (breaking change)
 
 #### Test Results (2026-03-27)
 **Contact Form API** (`/api/contact`)

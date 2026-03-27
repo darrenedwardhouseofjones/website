@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { motion } from "framer-motion";
 import {
   MapPin,
@@ -15,48 +14,43 @@ import {
   Youtube,
 } from "lucide-react";
 import { useSiteSettings } from "@/hooks/useSiteSettings";
+import { useZodForm } from "@/hooks/useZodForm";
+import { contactFormSchema, type ContactFormInput } from "@/lib/validations/schemas";
+
+const initialFormData: ContactFormInput = {
+  name: "",
+  email: "",
+  phone: "",
+  subject: "",
+  message: "",
+};
 
 export default function ContactPage() {
   const { settings } = useSiteSettings();
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    subject: "",
-    message: "",
-  });
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [submitStatus, setSubmitStatus] = useState<"idle" | "success" | "error">("idle");
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-
-    try {
+  const {
+    values: formData,
+    errors,
+    isSubmitting,
+    submitStatus,
+    handleChange,
+    handleSubmit,
+  } = useZodForm<ContactFormInput>({
+    schema: contactFormSchema,
+    initialValues: initialFormData,
+    onSubmit: async (values) => {
       const response = await fetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(values),
       });
 
-      if (response.ok) {
-        setSubmitStatus("success");
-        setFormData({ name: "", email: "", phone: "", subject: "", message: "" });
-      } else {
-        setSubmitStatus("error");
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || "Failed to send message");
       }
-    } catch {
-      setSubmitStatus("error");
-    } finally {
-      setIsSubmitting(false);
-      setTimeout(() => setSubmitStatus("idle"), 5000);
-    }
-  };
+    },
+  });
 
   // Build full address
   const fullAddress = [
@@ -187,10 +181,16 @@ export default function ContactPage() {
                       name="name"
                       value={formData.name}
                       onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all"
+                      aria-invalid={!!errors.name}
+                      aria-describedby={errors.name ? "name-error" : undefined}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all ${
+                        errors.name ? "border-red-500 bg-red-50" : "border-gray-300"
+                      }`}
                       placeholder="John Doe"
                     />
+                    {errors.name && (
+                      <p id="name-error" className="mt-1 text-sm text-red-600">{errors.name}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
@@ -202,10 +202,16 @@ export default function ContactPage() {
                       name="email"
                       value={formData.email}
                       onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all"
+                      aria-invalid={!!errors.email}
+                      aria-describedby={errors.email ? "email-error" : undefined}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all ${
+                        errors.email ? "border-red-500 bg-red-50" : "border-gray-300"
+                      }`}
                       placeholder="john@example.com"
                     />
+                    {errors.email && (
+                      <p id="email-error" className="mt-1 text-sm text-red-600">{errors.email}</p>
+                    )}
                   </div>
                 </div>
 
@@ -218,11 +224,18 @@ export default function ContactPage() {
                       type="tel"
                       id="phone"
                       name="phone"
-                      value={formData.phone}
+                      value={formData.phone || ""}
                       onChange={handleChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all"
+                      aria-invalid={!!errors.phone}
+                      aria-describedby={errors.phone ? "phone-error" : undefined}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all ${
+                        errors.phone ? "border-red-500 bg-red-50" : "border-gray-300"
+                      }`}
                       placeholder="+1 (555) 123-4567"
                     />
+                    {errors.phone && (
+                      <p id="phone-error" className="mt-1 text-sm text-red-600">{errors.phone}</p>
+                    )}
                   </div>
                   <div>
                     <label htmlFor="subject" className="block text-sm font-medium text-gray-700 mb-2">
@@ -233,8 +246,11 @@ export default function ContactPage() {
                       name="subject"
                       value={formData.subject}
                       onChange={handleChange}
-                      required
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all bg-white"
+                      aria-invalid={!!errors.subject}
+                      aria-describedby={errors.subject ? "subject-error" : undefined}
+                      className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all bg-white ${
+                        errors.subject ? "border-red-500 bg-red-50" : "border-gray-300"
+                      }`}
                     >
                       <option value="">Select a subject</option>
                       <option value="general">General Inquiry</option>
@@ -243,6 +259,9 @@ export default function ContactPage() {
                       <option value="donation">Donation Question</option>
                       <option value="other">Other</option>
                     </select>
+                    {errors.subject && (
+                      <p id="subject-error" className="mt-1 text-sm text-red-600">{errors.subject}</p>
+                    )}
                   </div>
                 </div>
 
@@ -255,11 +274,17 @@ export default function ContactPage() {
                     name="message"
                     value={formData.message}
                     onChange={handleChange}
-                    required
+                    aria-invalid={!!errors.message}
+                    aria-describedby={errors.message ? "message-error" : undefined}
                     rows={6}
-                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all resize-none"
+                    className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent outline-none transition-all resize-none ${
+                      errors.message ? "border-red-500 bg-red-50" : "border-gray-300"
+                    }`}
                     placeholder="Tell us how we can help you..."
                   />
+                  {errors.message && (
+                    <p id="message-error" className="mt-1 text-sm text-red-600">{errors.message}</p>
+                  )}
                 </div>
 
                 {submitStatus === "success" && (
