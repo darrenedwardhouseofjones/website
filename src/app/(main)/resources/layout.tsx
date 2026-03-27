@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { prisma } from "@/lib/prisma";
-import type { ResourceSection } from "@/generated/prisma/enums";
+import { ResourceSection } from "@/generated/prisma/enums";
 import ResourcesTabs from "@/components/resources/ResourcesTabs";
 import SectionSidebar from "@/components/resources/SectionSidebar";
 

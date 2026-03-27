@@ -150,6 +150,7 @@ export async function POST(request: NextRequest) {
           { error: `Invalid email type` },
           { status: 400 }
         );
+      }
     }
   } catch (error) {
     console.error("Failed to send email:", error);
