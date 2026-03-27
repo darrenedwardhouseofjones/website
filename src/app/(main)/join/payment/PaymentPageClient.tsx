@@ -456,6 +456,107 @@ export default function PaymentPageClient({
                   </button>
                 )}
 
+                {/* Pay It Forward Section */}
+                <div className="bg-gradient-to-r from-pink-50 to-purple-50 border border-pink-200 rounded-xl p-6 mb-6">
+                  <div className="flex items-start gap-3">
+                    <Heart className="w-6 h-6 text-pink-500 mt-1 flex-shrink-0" />
+                    <div className="flex-1">
+                      <h3 className="font-semibold text-gray-900 mb-1">
+                        Pay It Forward
+                      </h3>
+                      <p className="text-sm text-gray-600 mb-4">
+                        Sponsor a membership package for someone in need. Your contribution helps others join our community.
+                      </p>
+
+                      {/* Package Selection */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
+                        {allPackages.map((pifPackage) => {
+                          const available = pool.byPackage[pifPackage.id] || 0;
+                          const selection = payItForwardSelections.find((s) => s.packageId === pifPackage.id);
+                          const qty = selection?.quantity || 0;
+
+                          return (
+                            <div
+                              key={pifPackage.id}
+                              className={`bg-white rounded-lg border p-4 transition-colors ${
+                                qty > 0 ? "border-pink-400 ring-2 ring-pink-400" : "border-gray-200 hover:border-pink-300"
+                              }`}
+                            >
+                              <div className="flex justify-between items-start mb-3">
+                                <div>
+                                  <p className="font-medium text-gray-900">{pifPackage.name}</p>
+                                  <p className="text-sm text-gray-500">{formatPrice(pifPackage.price, pifPackage.currency)}</p>
+                                </div>
+                                {available > 0 && (
+                                  <span className="text-xs bg-pink-100 text-pink-700 px-2 py-1 rounded-full">
+                                    {available} in pool
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <span className="text-xs text-gray-500">Add sponsorship</span>
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleRemovePayItForward(pifPackage.id)}
+                                    disabled={qty === 0}
+                                    className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                                  >
+                                    −
+                                  </button>
+                                  <span className="w-8 text-center font-semibold text-gray-900">{qty}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleAddPayItForward(pifPackage)}
+                                    className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 flex items-center justify-center transition-colors"
+                                  >
+                                    +
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+
+                      {/* Selected Summary */}
+                      {payItForwardSelections.length > 0 && (
+                        <div className="bg-white rounded-lg p-4 mb-3">
+                          <div className="flex justify-between items-center mb-3">
+                            <span className="font-medium text-gray-900">Your sponsorship:</span>
+                            <button
+                              type="button"
+                              onClick={clearPayItForward}
+                              className="text-sm text-gray-500 hover:text-red-500 transition-colors"
+                            >
+                              Clear all
+                            </button>
+                          </div>
+                          {payItForwardSelections.map((sel) => (
+                            <div key={sel.packageId} className="flex justify-between text-sm mb-2">
+                            <span className="text-gray-600">
+                              {sel.quantity}x {sel.packageName}
+                            </span>
+                            <span className="font-medium text-gray-900">{formatPrice(sel.price * sel.quantity, pkg.currency)}</span>
+                          </div>
+                          ))}
+                          <div className="border-t mt-3 pt-3 flex justify-between">
+                            <span className="font-semibold text-gray-900">Total sponsorship</span>
+                            <span className="font-bold text-pink-600">{formatPrice(payItForwardAmount, pkg.currency)}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {pool.available > 0 && (
+                        <p className="text-sm text-gray-600 flex items-center gap-2">
+                          <span className="text-pink-500">💝</span>
+                          <span><strong className="text-pink-600">{pool.available}</strong> Pay It Forward spots currently available for those in need</span>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 {/* Error Message */}
                 {error && (
                   <div className="flex items-center gap-2 text-red-600 bg-red-50 p-3 rounded-lg mb-6">
@@ -494,100 +595,55 @@ export default function PaymentPageClient({
                   Review your order and complete payment to become a Peace Ambassador.
                 </p>
 
-                {/* Pay It Forward Section */}
-                <div className="bg-gradient-to-r from-pink-50 to-purple-50 border border-pink-200 rounded-xl p-6 mb-6">
-                  <div className="flex items-start gap-3">
-                    <Heart className="w-6 h-6 text-pink-500 mt-1" />
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-gray-900 mb-1">
-                        Pay It Forward
-                      </h3>
-                      <p className="text-sm text-gray-600 mb-4">
-                        Sponsor a membership package for someone in need.
+                {/* Order Summary */}
+                <div className="bg-white rounded-xl border border-gray-200 p-6 mb-6">
+                  <h3 className="font-semibold text-gray-900 mb-4">Order Summary</h3>
+
+                  {/* Package */}
+                  <div className="flex justify-between items-start mb-4 pb-4 border-b">
+                    <div>
+                      <p className="font-medium text-gray-900">{pkg.name}</p>
+                      <p className="text-sm text-gray-500">
+                        {members.length} member{members.length !== 1 ? "s" : ""}
                       </p>
-
-                      {/* Package Selection */}
-                      <div className="grid grid-cols-2 gap-2 mb-4">
-                        {allPackages.map((pifPackage) => {
-                          const available = pool.byPackage[pifPackage.id] || 0;
-                          const selection = payItForwardSelections.find((s) => s.packageId === pifPackage.id);
-                          const qty = selection?.quantity || 0;
-
-                          return (
-                            <div
-                              key={pifPackage.id}
-                              className={`bg-white rounded-lg border p-3 transition-colors ${
-                                qty > 0 ? "border-pink-400 ring-1 ring-pink-400" : "border-gray-200"
-                              }`}
-                            >
-                              <div className="flex justify-between items-start mb-2">
-                                <div>
-                                  <p className="font-medium text-gray-900 text-sm">{pifPackage.name}</p>
-                                  <p className="text-xs text-gray-500">{formatPrice(pifPackage.price, pifPackage.currency)}</p>
-                                </div>
-                                {available > 0 && (
-                                  <span className="text-xs bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full">
-                                    {available} in pool
-                                  </span>
-                                )}
-                              </div>
-                              <div className="flex items-center gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => handleRemovePayItForward(pifPackage.id)}
-                                  disabled={qty === 0}
-                                  className="w-8 h-8 rounded-full bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
-                                >
-                                  −
-                                </button>
-                                <span className="w-8 text-center font-medium">{qty}</span>
-                                <button
-                                  type="button"
-                                  onClick={() => handleAddPayItForward(pifPackage)}
-                                  className="w-8 h-8 rounded-full bg-pink-100 text-pink-600 hover:bg-pink-200 flex items-center justify-center"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-
-                      {/* Selected Summary */}
-                      {payItForwardSelections.length > 0 && (
-                        <div className="bg-white rounded-lg p-3 mb-3">
-                          <div className="flex justify-between items-center mb-2">
-                            <span className="text-sm font-medium text-gray-700">Your sponsorship:</span>
-                            <button
-                              type="button"
-                              onClick={clearPayItForward}
-                              className="text-xs text-gray-500 hover:text-red-500"
-                            >
-                              Clear all
-                            </button>
-                          </div>
-                          {payItForwardSelections.map((sel) => (
-                            <div key={sel.packageId} className="flex justify-between text-sm">
-                              <span className="text-gray-600">
-                                {sel.quantity}x {sel.packageName}
-                              </span>
-                              <span className="font-medium">{formatPrice(sel.price * sel.quantity, pkg.currency)}</span>
-                            </div>
-                          ))}
-                          <div className="border-t mt-2 pt-2 flex justify-between text-sm font-semibold">
-                            <span>Total sponsorship</span>
-                            <span className="text-pink-600">{formatPrice(payItForwardAmount, pkg.currency)}</span>
-                          </div>
-                        </div>
-                      )}
-
-                      {pool.available > 0 && (
-                        <p className="text-xs text-gray-500">
-                          💝 <span className="font-bold text-pink-600">{pool.available}</span> Pay It Forward spots currently available
-                        </p>
-                      )}
                     </div>
+                    <p className="font-semibold">{formatPrice(pkg.price, pkg.currency)}</p>
+                  </div>
+
+                  {/* Pay It Forward Summary */}
+                  {payItForwardSelections.length > 0 && (
+                    <div className="mb-4 pb-4 border-b">
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="font-medium text-pink-600">Pay It Forward</span>
+                        <button
+                          type="button"
+                          onClick={() => setStep("details")}
+                          className="text-xs text-gray-500 hover:text-gray-700"
+                        >
+                          Edit
+                        </button>
+                      </div>
+                      {payItForwardSelections.map((sel) => (
+                        <div key={sel.packageId} className="flex justify-between text-sm mb-1">
+                          <span className="text-gray-600">
+                            {sel.quantity}x {sel.packageName}
+                          </span>
+                          <span className="font-medium">{formatPrice(sel.price * sel.quantity, pkg.currency)}</span>
+                        </div>
+                      ))}
+                      <div className="flex justify-between text-sm font-semibold mt-2 pt-2 border-t border-pink-100">
+                        <span>Sponsorship total</span>
+                        <span className="text-pink-600">{formatPrice(payItForwardAmount, pkg.currency)}</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Total */}
+                  <div className="flex justify-between items-center">
+                    <p className="font-semibold text-gray-900">Total</p>
+                    <p className="text-xl font-bold text-[#14B8A7]">
+                      {formatPrice(totalAmount, pkg.currency)}
+                    </p>
                   </div>
                 </div>
 
