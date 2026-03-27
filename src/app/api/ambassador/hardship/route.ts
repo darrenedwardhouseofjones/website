@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { nanoid } from "nanoid";
+import { validateBody } from "@/lib/validations";
+import { hardshipApplicationSchema } from "@/lib/validations/schemas";
 
 // POST /api/ambassador/hardship - Submit hardship application
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    // Validate request body with Zod
+    const validation = await validateBody(request, hardshipApplicationSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
     const {
       firstName,
       lastName,
@@ -15,15 +23,7 @@ export async function POST(request: NextRequest) {
       requestedPackageId,
       reason,
       photoPath,
-    } = body;
-
-    // Validate required fields
-    if (!firstName || !lastName || !email || !dateOfBirth || !country || !requestedPackageId || !reason) {
-      return NextResponse.json(
-        { error: "All fields are required" },
-        { status: 400 }
-      );
-    }
+    } = validation.data; // All fields are sanitized/normalized by schema
 
     // Validate package exists
     const pkg = await prisma.ambassadorPackage.findUnique({
@@ -37,18 +37,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: "Invalid email address" },
-        { status: 400 }
-      );
-    }
-
     // Check if email already exists as an ambassador
     const existingProfile = await prisma.ambassador.findUnique({
-      where: { email: email.toLowerCase() },
+      where: { email }, // Already lowercase from schema
     });
 
     if (existingProfile) {
@@ -61,7 +52,7 @@ export async function POST(request: NextRequest) {
     // Check for existing pending hardship application
     const existingApplication = await prisma.hardshipApplication.findFirst({
       where: {
-        email: email.toLowerCase(),
+        email, // Already lowercase from schema
         status: { in: ["PENDING", "UNDER_REVIEW", "APPROVED", "CREDIT_ASSIGNED"] },
       },
     });
@@ -80,13 +71,13 @@ export async function POST(request: NextRequest) {
     const application = await prisma.hardshipApplication.create({
       data: {
         applicationNumber,
-        firstName,
-        lastName,
-        email: email.toLowerCase(),
+        firstName, // Already sanitized by schema
+        lastName, // Already sanitized by schema
+        email, // Already lowercase from schema
         dateOfBirth: new Date(dateOfBirth),
-        country,
+        country, // Already normalized by schema
         requestedPackageId,
-        reason,
+        reason, // Already sanitized by schema
         photoPath: photoPath || null,
         status: "PENDING",
       },

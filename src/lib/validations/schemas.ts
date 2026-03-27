@@ -1,0 +1,364 @@
+/**
+ * Zod validation schemas for API routes
+ * Provides type-safe validation and sanitization
+ */
+import { z } from 'zod';
+import { sanitizeString, normalizeEmail, normalizeCountryCode, generateSlug, COUNTRY_CODES, CURRENCY_CODES } from './sanitize';
+
+// ============================================
+// Base Schemas (Reusable)
+// ============================================
+
+export const emailSchema = z.string()
+  .email('Invalid email address')
+  .max(255, 'Email must be less than 255 characters')
+  .transform(normalizeEmail);
+
+export const passwordSchema = z.string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(100, 'Password must be less than 100 characters')
+  .regex(/[A-Z]/, 'Password must contain at least one uppercase letter')
+  .regex(/[a-z]/, 'Password must contain at least one lowercase letter')
+  .regex(/[0-9]/, 'Password must contain at least one number')
+  .regex(/[^A-Za-z0-9]/, 'Password must contain at least one special character');
+
+export const countryCodeSchema = z.string()
+  .length(2, 'Country code must be 2 characters')
+  .refine(
+    (code) => COUNTRY_CODES.includes(code.toUpperCase() as any),
+    'Invalid country code'
+  )
+  .transform(normalizeCountryCode);
+
+export const currencySchema = z.string()
+  .length(3, 'Currency code must be 3 characters')
+  .refine(
+    (code) => CURRENCY_CODES.includes(code.toUpperCase() as any),
+    'Invalid currency code'
+  )
+  .transform((c) => c.toUpperCase());
+
+export const cuidSchema = z.string().cuid('Invalid ID format');
+
+export const slugSchema = z.string()
+  .min(1, 'Slug is required')
+  .max(100, 'Slug must be less than 100 characters')
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, 'Slug must be lowercase letters, numbers, and hyphens only');
+
+export const phoneSchema = z.string()
+  .max(20, 'Phone number must be less than 20 characters')
+  .regex(/^[\d\s\-+()]*$/, 'Invalid phone number format')
+  .optional();
+
+export const urlSchema = z.string()
+  .url('Invalid URL format')
+  .max(500, 'URL must be less than 500 characters');
+
+export const dateSchema = z.string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Date must be in YYYY-MM-DD format')
+  .refine((date) => {
+    const parsed = new Date(date);
+    return !isNaN(parsed.getTime());
+  }, 'Invalid date');
+
+export const datetimeSchema = z.string()
+  .datetime({ message: 'Invalid datetime format' })
+  .or(z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}/));
+
+// ============================================
+// Ambassador Registration Schemas
+// ============================================
+
+export const memberSchema = z.object({
+  firstName: z.string()
+    .min(1, 'First name is required')
+    .max(100, 'First name must be less than 100 characters')
+    .transform(sanitizeString),
+  lastName: z.string()
+    .min(1, 'Last name is required')
+    .max(100, 'Last name must be less than 100 characters')
+    .transform(sanitizeString),
+  email: emailSchema,
+  dateOfBirth: dateSchema,
+  country: countryCodeSchema,
+  photoPath: z.string().max(500).optional(),
+});
+
+export const payItForwardSelectionSchema = z.object({
+  packageId: cuidSchema,
+  quantity: z.number()
+    .int('Quantity must be a whole number')
+    .min(1, 'Minimum quantity is 1')
+    .max(10, 'Maximum quantity is 10'),
+});
+
+export const ambassadorRegisterSchema = z.object({
+  packageId: cuidSchema,
+  members: z.array(memberSchema)
+    .min(1, 'At least one member is required')
+    .max(10, 'Maximum 10 members per registration')
+    .refine(
+      (members) => {
+        const emails = members.map(m => m.email);
+        return new Set(emails).size === emails.length;
+      },
+      'Each member must have a unique email address'
+    ),
+  payItForwardSelections: z.array(payItForwardSelectionSchema).optional(),
+});
+
+export type AmbassadorRegisterInput = z.infer<typeof ambassadorRegisterSchema>;
+
+// ============================================
+// Hardship Application Schema
+// ============================================
+
+export const hardshipApplicationSchema = z.object({
+  firstName: z.string()
+    .min(1, 'First name is required')
+    .max(100)
+    .transform(sanitizeString),
+  lastName: z.string()
+    .min(1, 'Last name is required')
+    .max(100)
+    .transform(sanitizeString),
+  email: emailSchema,
+  dateOfBirth: dateSchema,
+  country: countryCodeSchema,
+  requestedPackageId: cuidSchema,
+  reason: z.string()
+    .min(50, 'Please provide at least 50 characters explaining your hardship')
+    .max(2000, 'Reason must be less than 2000 characters')
+    .transform(sanitizeString),
+  photoPath: z.string().min(1, 'Photo is required').max(500),
+});
+
+export type HardshipApplicationInput = z.infer<typeof hardshipApplicationSchema>;
+
+// ============================================
+// Donation Schemas
+// ============================================
+
+export const donationSchema = z.object({
+  amount: z.number()
+    .int('Amount must be a whole number')
+    .min(100, 'Minimum donation is $1.00'),
+  currency: currencySchema.default('USD'),
+  donationType: z.enum(['ONE_TIME', 'MONTHLY', 'YEARLY']).default('ONE_TIME'),
+  paymentMethod: z.enum(['STRIPE', 'PAYPAL', 'BANK_TRANSFER']).default('STRIPE'),
+  email: emailSchema,
+  name: z.string().min(1).max(200).transform(sanitizeString).optional(),
+  isAnonymous: z.boolean().default(false),
+  country: countryCodeSchema.optional(),
+  message: z.string().max(1000).transform(sanitizeString).optional(),
+  dedication: z.object({
+    type: z.enum(['IN_HONOR', 'IN_MEMORY']),
+    name: z.string().max(200).transform(sanitizeString),
+    message: z.string().max(500).transform(sanitizeString).optional(),
+  }).optional(),
+  campaign: z.string().max(100).optional(),
+  projectId: cuidSchema.optional(),
+});
+
+export type DonationInput = z.infer<typeof donationSchema>;
+
+// ============================================
+// Contact Form Schema
+// ============================================
+
+export const contactFormSchema = z.object({
+  name: z.string()
+    .min(1, 'Name is required')
+    .max(100)
+    .transform(sanitizeString),
+  email: emailSchema,
+  phone: phoneSchema,
+  subject: z.string()
+    .min(1, 'Subject is required')
+    .max(200)
+    .transform(sanitizeString),
+  message: z.string()
+    .min(1, 'Message is required')
+    .max(2000, 'Message must be less than 2000 characters')
+    .transform(sanitizeString),
+});
+
+export type ContactFormInput = z.infer<typeof contactFormSchema>;
+
+// ============================================
+// Blog Post Schemas
+// ============================================
+
+export const blogPostCreateSchema = z.object({
+  title: z.string()
+    .min(1, 'Title is required')
+    .max(200)
+    .transform(sanitizeString),
+  slug: slugSchema,
+  content: z.string().min(1, 'Content is required'),
+  excerpt: z.string().max(300).optional(),
+  categoryId: cuidSchema.optional(),
+  status: z.enum(['DRAFT', 'PUBLISHED', 'ARCHIVED']).default('DRAFT'),
+  publishedAt: datetimeSchema.optional(),
+  featured: z.boolean().default(false),
+  author: z.string().max(100).optional(),
+  tags: z.array(z.string().max(50)).optional(),
+  coverImage: urlSchema.optional(),
+});
+
+export const blogPostUpdateSchema = blogPostCreateSchema.partial();
+
+export type BlogPostCreateInput = z.infer<typeof blogPostCreateSchema>;
+export type BlogPostUpdateInput = z.infer<typeof blogPostUpdateSchema>;
+
+// ============================================
+// Project Schemas
+// ============================================
+
+export const projectCreateSchema = z.object({
+  title: z.string().min(1).max(200).transform(sanitizeString),
+  summary: z.string().min(1).max(500).transform(sanitizeString),
+  description: z.string().min(1),
+  country: countryCodeSchema,
+  slug: slugSchema.optional(),
+  category: z.enum(['HUMANITARIAN', 'EDUCATION', 'ENVIRONMENT', 'HEALTH', 'COMMUNITY']),
+  status: z.enum(['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED']).default('ACTIVE'),
+  goalAmount: z.number().min(0).optional(),
+  tags: z.array(z.string().max(50)).optional(),
+  coverImage: urlSchema.optional(),
+  organization: z.string().max(200).optional(),
+  websiteUrl: urlSchema.optional(),
+  startDate: datetimeSchema.optional(),
+  endDate: datetimeSchema.optional(),
+  featured: z.boolean().default(false),
+});
+
+export const projectUpdateSchema = projectCreateSchema.partial();
+
+export type ProjectCreateInput = z.infer<typeof projectCreateSchema>;
+export type ProjectUpdateInput = z.infer<typeof projectUpdateSchema>;
+
+// ============================================
+// Resource Schemas
+// ============================================
+
+export const resourceCreateSchema = z.object({
+  title: z.string().min(1).max(200).transform(sanitizeString),
+  slug: slugSchema,
+  description: z.string().max(1000).optional(),
+  content: z.string().optional(),
+  type: z.enum(['DOCUMENT', 'VIDEO', 'AUDIO', 'IMAGE', 'ARTICLE', 'EXTERNAL']),
+  categoryId: cuidSchema.optional(),
+  accessLevel: z.enum(['PUBLIC', 'REGISTERED', 'MEMBER', 'ADMIN']).default('PUBLIC'),
+  featured: z.boolean().default(false),
+  requiresAuth: z.boolean().default(false),
+  author: z.string().max(100).optional(),
+  source: z.string().max(200).optional(),
+  externalUrl: urlSchema.optional(),
+  tags: z.array(z.string().max(50)).optional(),
+});
+
+export const resourceUpdateSchema = resourceCreateSchema.partial();
+
+export type ResourceCreateInput = z.infer<typeof resourceCreateSchema>;
+export type ResourceUpdateInput = z.infer<typeof resourceUpdateSchema>;
+
+// ============================================
+// Payment Settings Schema
+// ============================================
+
+export const paymentSettingsSchema = z.object({
+  stripeEnabled: z.boolean().optional(),
+  stripeTestMode: z.boolean().optional(),
+  stripePublishableKey: z.string().max(100).optional(),
+  stripeSecretKey: z.string().max(100).optional(),
+  stripeWebhookSecret: z.string().max(100).optional(),
+  paypalEnabled: z.boolean().optional(),
+  paypalTestMode: z.boolean().optional(),
+  paypalClientId: z.string().max(100).optional(),
+  paypalClientSecret: z.string().max(100).optional(),
+  bankTransferEnabled: z.boolean().optional(),
+  bankCountry: countryCodeSchema.optional(),
+  bankName: z.string().max(100).optional(),
+  bankAccountName: z.string().max(100).optional(),
+  bankAccountNumber: z.string().max(50).optional(),
+  bankRoutingNumber: z.string().max(50).optional(),
+  bankInstructions: z.string().max(2000).optional(),
+  defaultCurrency: currencySchema.default('USD'),
+  minDonationAmount: z.number().int().min(100).default(100),
+  suggestedAmounts: z.array(z.number().int().min(100)).optional(),
+  sendReceiptEmails: z.boolean().optional(),
+  receiptFromName: z.string().max(100).optional(),
+  receiptFromEmail: emailSchema.optional(),
+});
+
+export type PaymentSettingsInput = z.infer<typeof paymentSettingsSchema>;
+
+// ============================================
+// Ambassador Package Schema
+// ============================================
+
+export const ambassadorPackageSchema = z.object({
+  name: z.string().min(1).max(100).transform(sanitizeString),
+  slug: slugSchema,
+  description: z.string().max(500).optional(),
+  price: z.number().min(0, 'Price must be 0 or greater'),
+  currency: currencySchema.default('USD'),
+  adults: z.number().int().min(1).max(10).default(1),
+  children: z.number().int().min(0).max(10).default(0),
+  maxChildren: z.number().int().min(0).max(10).optional(),
+  minAge: z.number().int().min(0).max(100).optional(),
+  maxAge: z.number().int().min(0).max(100).optional(),
+  isActive: z.boolean().default(true),
+  sortOrder: z.number().int().min(0).default(0),
+});
+
+export type AmbassadorPackageInput = z.infer<typeof ambassadorPackageSchema>;
+
+// ============================================
+// Auth Schemas
+// ============================================
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  password: z.string().min(1, 'Password is required'),
+});
+
+export const registerSchema = z.object({
+  firstName: z.string().min(1).max(100).transform(sanitizeString),
+  lastName: z.string().min(1).max(100).transform(sanitizeString),
+  email: emailSchema,
+  password: passwordSchema,
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ['confirmPassword'],
+});
+
+export const resetPasswordRequestSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordConfirmSchema = z.object({
+  token: z.string().min(1, 'Token is required'),
+  password: passwordSchema,
+  confirmPassword: z.string(),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Passwords don't match",
+  path: ['confirmPassword'],
+});
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type ResetPasswordRequestInput = z.infer<typeof resetPasswordRequestSchema>;
+export type ResetPasswordConfirmInput = z.infer<typeof resetPasswordConfirmSchema>;
+
+// ============================================
+// Check Duplicate Schema
+// ============================================
+
+export const checkDuplicateSchema = z.object({
+  email: emailSchema,
+});
+
+export type CheckDuplicateInput = z.infer<typeof checkDuplicateSchema>;

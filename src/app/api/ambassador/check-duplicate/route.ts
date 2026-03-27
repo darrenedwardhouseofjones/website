@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-client-service";
+import { validateSearchParams } from "@/lib/validations";
+import { checkDuplicateSchema } from "@/lib/validations/schemas";
 
 /**
  * Check if an email is already registered
@@ -22,16 +24,16 @@ import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const email = searchParams.get("email");
 
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email parameter required" },
-        { status: 400 }
-      );
+    // Validate email parameter with Zod
+    const validation = validateSearchParams(searchParams, checkDuplicateSchema);
+
+    if ('error' in validation) {
+      return validation.error;
     }
 
-    const normalizedEmail = email.toLowerCase().trim();
+    // Email is already normalized (lowercase) by schema
+    const normalizedEmail = validation.data.email;
 
     // 1. Check local database
     const localProfile = await prisma.ambassador.findFirst({

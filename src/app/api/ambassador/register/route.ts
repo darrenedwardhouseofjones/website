@@ -4,62 +4,23 @@ import { PaymentSettingsService } from "@/lib/services/payment-settings-service"
 import { StripeService } from "@/lib/services/stripe-service";
 import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-client-service";
 import { nanoid } from "nanoid";
+import { validateBody } from "@/lib/validations";
+import { ambassadorRegisterSchema } from "@/lib/validations/schemas";
 
 // POST /api/ambassador/register - Create ambassador registration
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { packageId, members, payItForwardSelections = [] } = body as {
-      packageId: string;
-      members: Array<{
-        firstName: string;
-        lastName: string;
-        email: string;
-        dateOfBirth: string;
-        country: string;
-        photoPath?: string;
-      }>;
-      payItForwardSelections?: Array<{
-        packageId: string;
-        quantity: number;
-      }>;
-    };
+    // Validate request body with Zod
+    const validation = await validateBody(request, ambassadorRegisterSchema);
 
-    // Validate required fields
-    if (!packageId) {
-      return NextResponse.json(
-        { error: "Package ID is required" },
-        { status: 400 }
-      );
+    if ('error' in validation) {
+      return validation.error;
     }
 
-    if (!members || !Array.isArray(members) || members.length === 0) {
-      return NextResponse.json(
-        { error: "At least one member is required" },
-        { status: 400 }
-      );
-    }
+    const { packageId, members, payItForwardSelections = [] } = validation.data;
 
-    // Validate each member has required fields
-    for (let i = 0; i < members.length; i++) {
-      const member = members[i];
-      if (!member.firstName || !member.lastName || !member.email || !member.dateOfBirth || !member.country) {
-        return NextResponse.json(
-          { error: `Member ${i + 1} is missing required fields` },
-          { status: 400 }
-        );
-      }
-    }
-
-    // Check for duplicate emails within the registration
-    const emails = members.map((m: { email: string }) => m.email.toLowerCase());
-    const uniqueEmails = new Set(emails);
-    if (emails.length !== uniqueEmails.size) {
-      return NextResponse.json(
-        { error: "Each member must have a unique email address" },
-        { status: 400 }
-      );
-    }
+    // Extract validated emails (already normalized to lowercase by schema)
+    const emails = members.map((m) => m.email);
 
     // Check if any emails are already registered locally
     const existingProfiles = await prisma.ambassador.findMany({
@@ -127,8 +88,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate member count against package
-    const adultCount = members.length; // Simplified - all members are adults for now
+    // Validate member count against package (already validated by Zod for max 10)
+    const adultCount = members.length;
     if (adultCount > pkg.adults + (pkg.maxChildren || 0)) {
       return NextResponse.json(
         { error: "Too many members for this package" },
@@ -141,7 +102,7 @@ export async function POST(request: NextRequest) {
     let payItForwardQty = 0;
     const validatedSelections: Array<{ packageId: string; quantity: number; price: number; name: string }> = [];
 
-    for (const selection of payItForwardSelections || []) {
+    for (const selection of payItForwardSelections) {
       const pifPackage = await prisma.ambassadorPackage.findUnique({
         where: { id: selection.packageId, isActive: true },
       });
@@ -188,26 +149,19 @@ export async function POST(request: NextRequest) {
           paymentStatus: isFreeRegistration ? "COMPLETED" : "PENDING",
           payItForwardQty,
           payItForwardAmt: payItForwardAmount,
-          contactEmail: members[0].email.toLowerCase(),
+          contactEmail: members[0].email, // Already lowercase from schema
           contactName: `${members[0].firstName} ${members[0].lastName}`,
           members: {
-            create: members.map((member: {
-              firstName: string;
-              lastName: string;
-              email: string;
-              dateOfBirth: string;
-              country: string;
-              photoPath?: string;
-            }) => {
+            create: members.map((member) => {
               // Generate unique ambassador ID for each member
               const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
               return {
                 ambassadorId,
-                firstName: member.firstName,
-                lastName: member.lastName,
-                email: member.email.toLowerCase(),
+                firstName: member.firstName, // Already sanitized by schema
+                lastName: member.lastName, // Already sanitized by schema
+                email: member.email, // Already lowercase from schema
                 dateOfBirth: new Date(member.dateOfBirth),
-                country: member.country,
+                country: member.country, // Already normalized to uppercase by schema
                 photoPath: member.photoPath || null,
                 status: "ACTIVE",
                 isVerified: false,
