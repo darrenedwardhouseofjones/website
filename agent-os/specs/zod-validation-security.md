@@ -346,6 +346,9 @@ export function validateFileSignature(file: File): boolean {
 ### Phase 4.5: Additional Admin Routes
 - [x] 4.5.1 Implement Zod in `/api/admin/email/send/route.ts`
 - [x] 4.5.2 Implement Zod in `/api/admin/users/route.ts` (query params)
+- [x] 4.5.3 Implement Zod in `/api/admin/ambassadors/hardship/[id]/approve/route.ts`
+- [x] 4.5.4 Implement Zod in `/api/admin/ambassadors/hardship/[id]/decline/route.ts`
+- [x] 4.5.5 Implement Zod in `/api/admin/resources/categories/route.ts`
 
 ### Phase 5: Client-Side Forms
 - [ ] 5.1 Add Zod validation to ambassador registration form

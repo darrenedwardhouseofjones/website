@@ -2,6 +2,20 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { validateBody, validationError } from "@/lib/validations";
+import { cuidSchema, hardshipReviewSchema } from "@/lib/validations/schemas";
+
+// Helper to validate ID parameter
+function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {
+  const result = cuidSchema.safeParse(id);
+  if (!result.success) {
+    return {
+      success: false,
+      error: validationError("Invalid application ID format"),
+    };
+  }
+  return { success: true, data: result.data };
+}
 
 export async function POST(
   request: NextRequest,
@@ -29,12 +43,23 @@ export async function POST(
     }
 
     const { id } = await params;
-    const body = await request.json();
-    const { reviewNotes } = body;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
+
+    // Validate request body with Zod
+    const bodyValidation = await validateBody(request, hardshipReviewSchema);
+
+    if ('error' in bodyValidation) {
+      return bodyValidation.error;
+    }
+
+    const { reviewNotes } = bodyValidation.data;
 
     // Get the application
     const application = await prisma.hardshipApplication.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
     });
 
     if (!application) {
@@ -50,7 +75,7 @@ export async function POST(
 
     // Update the application
     const updated = await prisma.hardshipApplication.update({
-      where: { id },
+      where: { id: idValidation.data },
       data: {
         status: "DECLINED",
         reviewedBy: session.user.id,

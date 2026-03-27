@@ -3,6 +3,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ResourceCategoryService } from "@/lib/services/resources/resource-service";
+import { validateBody } from "@/lib/validations";
+import { resourceCategoryCreateSchema } from "@/lib/validations/schemas";
+import { generateSlug } from "@/lib/validations/sanitize";
 
 // GET /api/admin/resources/categories - List categories
 export async function GET() {
@@ -39,16 +42,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const body = await request.json();
-    const { name, slug, description, icon, color, showInNav } = body;
+    // Validate request body with Zod
+    const validation = await validateBody(request, resourceCategoryCreateSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
 
     const category = await ResourceCategoryService.create({
-      name,
-      slug: slug || name.toLowerCase().replace(/\s+/g, "-"),
-      description,
-      icon,
-      color,
-      showInNav: showInNav ?? true,
+      name: data.name,
+      slug: data.slug || generateSlug(data.name),
+      description: data.description,
+      icon: data.icon,
+      color: data.color,
+      showInNav: data.showInNav,
     });
 
     return NextResponse.json({ success: true, category });

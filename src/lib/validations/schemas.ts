@@ -456,3 +456,34 @@ export const adminUsersQuerySchema = z.object({
 });
 
 export type AdminUsersQueryInput = z.infer<typeof adminUsersQuerySchema>;
+
+// ============================================
+// Hardship Application Review Schema
+// ============================================
+
+export const hardshipReviewSchema = z.object({
+  reviewNotes: z.string().max(2000).transform(sanitizeString).optional(),
+});
+
+export type HardshipReviewInput = z.infer<typeof hardshipReviewSchema>;
+
+// ============================================
+// Resource Category Schema
+// ============================================
+
+export const resourceCategoryCreateSchema = z.object({
+  name: z.string()
+    .min(1, 'Name is required')
+    .max(100)
+    .transform(sanitizeString),
+  slug: z.string()
+    .max(100)
+    .regex(/^[a-z0-9-]+$/, 'Slug must be lowercase alphanumeric with hyphens')
+    .optional(),
+  description: z.string().max(500).transform(sanitizeString).optional(),
+  icon: z.string().max(50).optional(),
+  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+  showInNav: z.boolean().default(true),
+});
+
+export type ResourceCategoryCreateInput = z.infer<typeof resourceCategoryCreateSchema>;
