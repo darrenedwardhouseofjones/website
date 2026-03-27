@@ -1,14 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
-import { StripeService } from "@/lib/services/stripe-service";
-import { PayPalService } from "@/lib/services/paypal-service";
+import { validateSearchParams } from "@/lib/validations";
+import { donationsQuerySchema } from "@/lib/validations/schemas";
 
 // GET /api/donations - Get public donation stats
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const campaignSlug = searchParams.get("campaign");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, donationsQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { campaign: campaignSlug } = queryValidation.data;
 
     // Get active campaign if specified
     let campaign = null;

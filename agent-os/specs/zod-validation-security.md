@@ -352,6 +352,17 @@ export function validateFileSignature(file: File): boolean {
 - [x] 4.5.6 Implement Zod in `/api/admin/ambassadors/test-sync/route.ts`
 - [x] 4.5.7 `/api/admin/settings/world-events/route.ts` - Placeholder, doesn't use body data
 
+### Phase 4.6: Public API Query Validation
+- [x] 4.6.1 Implement Zod in `/api/donations/route.ts` (query params)
+- [x] 4.6.2 Implement Zod in `/api/projects/route.ts` (query params)
+- [x] 4.6.3 Implement Zod in `/api/resources/route.ts` (query params)
+- [x] 4.6.4 Implement Zod in `/api/blog/route.ts` (query params)
+- [x] 4.6.5 Implement Zod in `/api/resources/download/route.ts` (query params)
+
+### Phase 4.7: Additional Admin Query Validation
+- [x] 4.7.1 Implement Zod in `/api/admin/donations/route.ts` (query params)
+- [x] 4.7.2 Implement Zod in `/api/admin/ambassadors/registrations/route.ts` (query params)
+
 ### Phase 5: Client-Side Forms
 - [ ] 5.1 Add Zod validation to ambassador registration form
 - [ ] 5.2 Add Zod validation to hardship application form

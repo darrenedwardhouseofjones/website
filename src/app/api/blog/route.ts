@@ -1,42 +1,49 @@
 import { prisma } from "@/lib/prisma";
+import { validateSearchParams } from "@/lib/validations";
+import { blogQuerySchema } from "@/lib/validations/schemas";
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "9");
-    const categorySlug = searchParams.get("category");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, blogQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, category } = queryValidation.data;
 
     const skip = (page - 1) * limit;
 
-    const posts = await prisma.blogPost.findMany({
-      where: {
-        status: "PUBLISHED",
-        ...(categorySlug && {
-          category: { slug: categorySlug }
-        }),
-      },
-      include: {
-        category: true,
-        tags: {
-          include: {
-            tag: true,
+    const where = {
+      status: "PUBLISHED" as const,
+      ...(category && {
+        category: { slug: category }
+      }),
+    };
+
+    const [posts, total] = await Promise.all([
+      prisma.blogPost.findMany({
+        where,
+        include: {
+          category: true,
+          tags: {
+            include: {
+              tag: true,
+            },
           },
         },
-      },
-      orderBy: [
-        { featured: "desc" },
-        { publishedAt: "desc" },
-      ],
-      skip,
-      take: limit,
-    });
-
-    const total = await prisma.blogPost.count({
-      where: {
-        status: "PUBLISHED",
-      },
-    });
+        orderBy: [
+          { featured: "desc" },
+          { publishedAt: "desc" },
+        ],
+        skip,
+        take: limit,
+      }),
+      prisma.blogPost.count({ where }),
+    ]);
 
     // Transform posts for frontend
     const transformedPosts = posts.map((post) => ({

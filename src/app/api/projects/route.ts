@@ -1,17 +1,23 @@
 import { prisma } from "@/lib/prisma";
 import { unstable_cache } from "next/cache";
 import { ProjectStatus } from "@/generated/prisma/client";
+import { validateSearchParams } from "@/lib/validations";
+import { projectsQuerySchema } from "@/lib/validations/schemas";
 
 const PROJECTS_PER_PAGE = 12;
 
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || String(PROJECTS_PER_PAGE));
-    const category = searchParams.get("category");
-    const country = searchParams.get("country");
-    const featured = searchParams.get("featured");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, projectsQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, category, country, featured } = queryValidation.data;
 
     const skip = (page - 1) * limit;
 

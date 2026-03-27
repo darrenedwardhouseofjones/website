@@ -1,17 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { ResourceService, ResourceCategoryService } from "@/lib/services/resources/resource-service";
+import { validateSearchParams } from "@/lib/validations";
+import { resourcesQuerySchema } from "@/lib/validations/schemas";
 
 // GET /api/resources - List resources (public)
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get("type") as "DOCUMENT" | "VIDEO" | "AUDIO" | "IMAGE" | "ARTICLE" | "EXTERNAL" | null;
-    const category = searchParams.get("category");
-    const search = searchParams.get("search");
-    const featured = searchParams.get("featured");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, resourcesQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, type, category, search, featured } = queryValidation.data;
 
     // Public only shows PUBLIC access level resources
     const filter = {

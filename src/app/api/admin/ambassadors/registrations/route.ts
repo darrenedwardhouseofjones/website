@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { validateSearchParams } from "@/lib/validations";
+import { registrationsQuerySchema } from "@/lib/validations/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 
 export async function GET(request: NextRequest) {
@@ -27,10 +29,15 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const status = searchParams.get("status");
-    const search = searchParams.get("search");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, registrationsQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, status, search } = queryValidation.data;
 
     const skip = (page - 1) * limit;
 

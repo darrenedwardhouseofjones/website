@@ -3,16 +3,22 @@ import { headers } from "next/headers";
 import { ResourceService } from "@/lib/services/resources/resource-service";
 import { getFileStream } from "@/lib/storage/minio";
 import { Readable } from "stream";
+import { validateSearchParams } from "@/lib/validations";
+import { downloadQuerySchema } from "@/lib/validations/schemas";
 
 // GET /api/resources/download?token=xxx - Download file with masked link
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const token = searchParams.get("token");
 
-    if (!token) {
-      return NextResponse.json({ error: "Download token required" }, { status: 400 });
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, downloadQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
     }
+
+    const { token } = queryValidation.data;
 
     // Get headers for tracking
     const headersList = await headers();

@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { validateSearchParams } from "@/lib/validations";
+import { adminDonationsQuerySchema } from "@/lib/validations/schemas";
 import type { Prisma } from "@/generated/prisma/client";
 
 // GET /api/admin/donations - List all donations
@@ -28,13 +30,15 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const status = searchParams.get("status");
-    const paymentMethod = searchParams.get("paymentMethod");
-    const search = searchParams.get("search");
-    const startDate = searchParams.get("startDate");
-    const endDate = searchParams.get("endDate");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, adminDonationsQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, status, paymentMethod, search, startDate, endDate } = queryValidation.data;
 
     const where: Prisma.SiteDonationWhereInput = {};
 

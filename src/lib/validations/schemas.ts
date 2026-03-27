@@ -487,3 +487,83 @@ export const resourceCategoryCreateSchema = z.object({
 });
 
 export type ResourceCategoryCreateInput = z.infer<typeof resourceCategoryCreateSchema>;
+
+// ============================================
+// Public API Query Schemas
+// ============================================
+
+// Donations public query
+export const donationsQuerySchema = z.object({
+  campaign: z.string().max(100).optional(),
+});
+
+// Projects public query
+export const projectsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(12),
+  category: z.string().max(50).optional(),
+  country: z.string().max(100).optional(),
+  featured: z.enum(['true', 'false']).optional(),
+});
+
+// Resources public query
+export const resourcesQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  type: z.enum(['DOCUMENT', 'VIDEO', 'AUDIO', 'IMAGE', 'ARTICLE', 'EXTERNAL']).optional(),
+  category: z.string().max(100).optional(),
+  search: z.string().max(200).optional(),
+  featured: z.enum(['true', 'false']).optional(),
+});
+
+// Blog posts public query
+export const blogQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(9),
+  category: z.string().max(100).optional(),
+});
+
+// Resource download query
+export const downloadQuerySchema = z.object({
+  token: z.string().min(1, 'Download token is required').max(200),
+});
+
+// ============================================
+// Admin API Query Schemas
+// ============================================
+
+// Admin donations query
+export const adminDonationsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['PENDING', 'PROCESSING', 'SUCCEEDED', 'FAILED', 'REFUNDED', 'PARTIALLY_REFUNDED', 'CANCELLED']).optional(),
+  paymentMethod: z.enum(['STRIPE', 'PAYPAL', 'BANK_TRANSFER']).optional(),
+  search: z.string().max(200).optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+});
+
+// Admin registrations query
+export const registrationsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['all', 'PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'REFUNDED']).optional(),
+  search: z.string().max(200).optional(),
+});
+
+// Admin hardship query
+export const adminHardshipQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['PENDING', 'UNDER_REVIEW', 'APPROVED', 'DECLINED', 'COMPLETED']).optional(),
+  search: z.string().max(200).optional(),
+});
+
+export type DonationsQueryInput = z.infer<typeof donationsQuerySchema>;
+export type ProjectsQueryInput = z.infer<typeof projectsQuerySchema>;
+export type ResourcesQueryInput = z.infer<typeof resourcesQuerySchema>;
+export type BlogQueryInput = z.infer<typeof blogQuerySchema>;
+export type DownloadQueryInput = z.infer<typeof downloadQuerySchema>;
+export type AdminDonationsQueryInput = z.infer<typeof adminDonationsQuerySchema>;
+export type RegistrationsQueryInput = z.infer<typeof registrationsQuerySchema>;
+export type AdminHardshipQueryInput = z.infer<typeof adminHardshipQuerySchema>;
