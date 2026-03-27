@@ -26,32 +26,6 @@ until nc -z "$DB_HOST" "$DB_PORT"; do
 done
 echo "✅ Database is ready!"
 
-# Wait for Redis to be ready
-echo "⏳ Waiting for Redis..."
-# Support direct REDIS_HOST env var, or parse from REDIS_URL
-if [ -z "$REDIS_HOST" ]; then
-  REDIS_HOST=$(echo "$REDIS_URL" | sed -n 's/.*@\([^:]*\):.*/\1/p')
-fi
-if [ -z "$REDIS_PORT" ]; then
-  REDIS_PORT=$(echo "$REDIS_URL" | sed -n 's/.*:\([0-9]*\)$/\1/p')
-fi
-
-# Default values if parsing fails
-if [ -z "$REDIS_HOST" ]; then
-  REDIS_HOST="redis"
-fi
-if [ -z "$REDIS_PORT" ]; then
-  REDIS_PORT="6379"
-fi
-
-echo "📍 Redis: $REDIS_HOST:$REDIS_PORT"
-
-until nc -z "$REDIS_HOST" "$REDIS_PORT"; do
-    echo "Redis is unavailable - sleeping"
-    sleep 2
-done
-echo "✅ Redis is ready!"
-
 # Run Prisma migrations
 echo "📦 Running database migrations..."
 node node_modules/prisma/build/index.js migrate deploy
