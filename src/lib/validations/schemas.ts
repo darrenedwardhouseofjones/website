@@ -162,6 +162,14 @@ export const donationSchema = z.object({
 
 export type DonationInput = z.infer<typeof donationSchema>;
 
+export const donationConfirmSchema = z.object({
+  donationId: cuidSchema,
+  paymentMethod: z.enum(['PAYPAL', 'BANK_TRANSFER']),
+  paypalOrderId: z.string().max(100).optional(),
+});
+
+export type DonationConfirmInput = z.infer<typeof donationConfirmSchema>;
+
 // ============================================
 // Contact Form Schema
 // ============================================
@@ -411,3 +419,40 @@ export const siteSettingsSchema = z.object({
 });
 
 export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;
+
+// ============================================
+// Admin Email Send Schema
+// ============================================
+
+export const adminEmailSendSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('welcome'),
+    registrationId: cuidSchema,
+  }),
+  z.object({
+    type: z.literal('payment-confirmation'),
+    registrationId: cuidSchema,
+  }),
+  z.object({
+    type: z.literal('hardship-status'),
+    hardshipId: cuidSchema,
+    email: emailSchema,
+    status: z.enum(['approved', 'declined']),
+    notes: z.string().max(1000).transform(sanitizeString).optional(),
+  }),
+]);
+
+export type AdminEmailSendInput = z.infer<typeof adminEmailSendSchema>;
+
+// ============================================
+// Admin Users Query Schema
+// ============================================
+
+export const adminUsersQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['ACTIVE', 'PENDING', 'SUSPENDED', 'DELETED']).optional(),
+  search: z.string().max(200).optional(),
+});
+
+export type AdminUsersQueryInput = z.infer<typeof adminUsersQuerySchema>;

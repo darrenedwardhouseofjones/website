@@ -328,19 +328,24 @@ export function validateFileSignature(file: File): boolean {
 - [x] 2.6 Implement Zod in `/api/ambassador/check-duplicate/route.ts`
 
 ### Phase 3: Admin APIs
-- [ ] 3.1 Implement Zod in `/api/admin/blog/route.ts`
-- [ ] 3.2 Implement Zod in `/api/admin/blog/[id]/route.ts`
-- [ ] 3.3 Implement Zod in `/api/admin/projects/route.ts`
-- [ ] 3.4 Implement Zod in `/api/admin/projects/[id]/route.ts`
-- [ ] 3.5 Implement Zod in `/api/admin/resources/route.ts`
-- [ ] 3.6 Implement Zod in `/api/admin/resources/[id]/route.ts`
-- [ ] 3.7 Implement Zod in `/api/admin/donations/settings/route.ts`
-- [ ] 3.8 Implement Zod in `/api/admin/ambassadors/packages/route.ts`
+- [x] 3.1 Implement Zod in `/api/admin/blog/route.ts`
+- [x] 3.2 Implement Zod in `/api/admin/blog/[id]/route.ts`
+- [x] 3.3 Implement Zod in `/api/admin/projects/route.ts`
+- [x] 3.4 Implement Zod in `/api/admin/projects/[id]/route.ts`
+- [x] 3.5 Implement Zod in `/api/admin/resources/route.ts`
+- [x] 3.6 Implement Zod in `/api/admin/resources/[id]/route.ts`
+- [x] 3.7 Implement Zod in `/api/admin/donations/settings/route.ts`
+- [x] 3.8 Implement Zod in `/api/admin/ambassadors/packages/route.ts` (GET only, no input validation needed)
+- [x] 3.9 Implement Zod in `/api/donations/confirm/route.ts`
 
 ### Phase 4: Authentication
-- [ ] 4.1 Implement Zod in `/api/auth/reset-password/route.ts`
-- [ ] 4.2 Implement Zod in `/api/auth/register/route.ts` (if exists)
-- [ ] 4.3 Implement Zod in `/api/auth/login/route.ts` (if exists)
+- [x] 4.1 Implement Zod in `/api/auth/reset-password/route.ts` (POST + PUT)
+- [x] 4.2 `/api/auth/register/route.ts` - Does not exist (handled by NextAuth)
+- [x] 4.3 `/api/auth/login/route.ts` - Does not exist (handled by NextAuth)
+
+### Phase 4.5: Additional Admin Routes
+- [x] 4.5.1 Implement Zod in `/api/admin/email/send/route.ts`
+- [x] 4.5.2 Implement Zod in `/api/admin/users/route.ts` (query params)
 
 ### Phase 5: Client-Side Forms
 - [ ] 5.1 Add Zod validation to ambassador registration form

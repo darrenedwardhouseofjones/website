@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
+import { validateSearchParams } from "@/lib/validations";
+import { adminUsersQuerySchema } from "@/lib/validations/schemas";
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,10 +28,15 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "20", 10);
-    const status = searchParams.get("status");
-    const search = searchParams.get("search");
+
+    // Validate query params with Zod
+    const queryValidation = validateSearchParams(searchParams, adminUsersQuerySchema);
+
+    if ('error' in queryValidation) {
+      return queryValidation.error;
+    }
+
+    const { page, limit, status, search } = queryValidation.data;
 
     // Build where clause
     const where: Record<string, unknown> = {};

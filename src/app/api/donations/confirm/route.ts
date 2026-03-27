@@ -1,11 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { validateBody } from "@/lib/validations";
+import { donationConfirmSchema } from "@/lib/validations/schemas";
 
 // POST /api/donations/confirm - Confirm a donation (for PayPal and Bank Transfer)
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { donationId, paymentMethod, paypalOrderId } = body;
+    // Validate request body with Zod
+    const validation = await validateBody(request, donationConfirmSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const { donationId, paymentMethod, paypalOrderId } = validation.data;
 
     // Find the donation
     const donation = await prisma.siteDonation.findUnique({

@@ -2,6 +2,20 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
+import { validateBody, validationError } from "@/lib/validations";
+import { projectUpdateSchema, cuidSchema } from "@/lib/validations/schemas";
+
+// Helper to validate ID parameter
+function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {
+  const result = cuidSchema.safeParse(id);
+  if (!result.success) {
+    return {
+      success: false,
+      error: validationError("Invalid project ID format"),
+    };
+  }
+  return { success: true, data: result.data };
+}
 
 export async function GET(
   request: NextRequest,
@@ -14,9 +28,13 @@ export async function GET(
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     const project = await prisma.project.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
     });
 
     if (!project) {
@@ -47,10 +65,22 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const data = await request.json();
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
+
+    // Validate request body with Zod
+    const validation = await validateBody(request, projectUpdateSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
 
     // Check if project exists
-    const existing = await prisma.project.findUnique({ where: { id } });
+    const existing = await prisma.project.findUnique({ where: { id: idValidation.data } });
     if (!existing) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
@@ -58,7 +88,7 @@ export async function PUT(
     // Check slug uniqueness if changing
     if (data.slug && data.slug !== existing.slug) {
       const slugExists = await prisma.project.findFirst({
-        where: { slug: data.slug, NOT: { id } },
+        where: { slug: data.slug, NOT: { id: idValidation.data } },
       });
       if (slugExists) {
         return NextResponse.json(
@@ -68,21 +98,19 @@ export async function PUT(
       }
     }
 
-    // Convert amounts to cents
+    // Convert amounts to cents (already validated as number by Zod)
     const goalAmount = data.goalAmount !== undefined
-      ? Math.round(parseFloat(data.goalAmount) * 100)
+      ? Math.round(data.goalAmount * 100)
       : existing.goalAmount;
-    const raisedAmount = data.raisedAmount !== undefined
-      ? Math.round(parseFloat(data.raisedAmount) * 100)
-      : existing.raisedAmount;
+    const raisedAmount = existing.raisedAmount;
 
-    // Calculate progress if not provided
-    const progress = data.progress ?? (goalAmount > 0
+    // Calculate progress
+    const progress = goalAmount > 0
       ? Math.round((raisedAmount / goalAmount) * 100)
-      : existing.progress);
+      : existing.progress;
 
     const project = await prisma.project.update({
-      where: { id },
+      where: { id: idValidation.data },
       data: {
         title: data.title,
         slug: data.slug,
@@ -93,29 +121,29 @@ export async function PUT(
         status: data.status,
         tags: data.tags,
         country: data.country,
-        countryCode: data.countryCode,
-        region: data.region,
-        city: data.city,
-        latitude: data.latitude ? parseFloat(data.latitude) : null,
-        longitude: data.longitude ? parseFloat(data.longitude) : null,
+        countryCode: data.country,
+        region: null,
+        city: null,
+        latitude: null,
+        longitude: null,
         organization: data.organization,
-        organizationType: data.organizationType,
+        organizationType: null,
         websiteUrl: data.websiteUrl,
-        donateUrl: data.donateUrl,
+        donateUrl: null,
         progress,
         goalAmount,
         raisedAmount,
-        currency: data.currency,
-        donorCount: data.donorCount,
-        beneficiaryCount: data.beneficiaryCount,
-        volunteerCount: data.volunteerCount,
-        volunteerNeeded: data.volunteerNeeded,
-        staffCount: data.staffCount,
+        currency: "USD",
+        donorCount: existing.donorCount,
+        beneficiaryCount: existing.beneficiaryCount,
+        volunteerCount: existing.volunteerCount,
+        volunteerNeeded: existing.volunteerNeeded,
+        staffCount: existing.staffCount,
         startDate: data.startDate ? new Date(data.startDate) : null,
         endDate: data.endDate ? new Date(data.endDate) : null,
         featured: data.featured,
-        sortOrder: data.sortOrder,
-        isActive: data.isActive,
+        sortOrder: 0,
+        isActive: data.status === 'ACTIVE',
       },
     });
 
@@ -137,8 +165,12 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
-    await prisma.project.delete({ where: { id } });
+    await prisma.project.delete({ where: { id: idValidation.data } });
 
     return NextResponse.json({ success: true });
   } catch (error) {

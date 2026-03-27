@@ -2,6 +2,21 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
+import { validateBody, validationError } from "@/lib/validations";
+import { blogPostUpdateSchema, cuidSchema } from "@/lib/validations/schemas";
+import { generateSlug, sanitizeString } from "@/lib/validations/sanitize";
+
+// Helper to validate ID parameter
+function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {
+  const result = cuidSchema.safeParse(id);
+  if (!result.success) {
+    return {
+      success: false,
+      error: validationError("Invalid post ID format"),
+    };
+  }
+  return { success: true, data: result.data };
+}
 
 export async function GET(
   request: NextRequest,
@@ -14,9 +29,13 @@ export async function GET(
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     const post = await prisma.blogPost.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
       include: {
         category: true,
         tags: {
@@ -58,55 +77,60 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const data = await request.json();
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
-    // Validate required fields
-    if (!data.title || !data.content) {
+    // Validate request body with Zod
+    const validation = await validateBody(request, blogPostUpdateSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
+
+    // Generate slug if not provided
+    const slug = data.slug || generateSlug(data.title || '');
+
+    // Check if slug is unique (excluding current post)
+    const existingPost = await prisma.blogPost.findFirst({
+      where: {
+        slug,
+        NOT: { id: idValidation.data },
+      },
+    });
+
+    if (existingPost) {
       return NextResponse.json(
-        { error: "Title and content are required" },
+        { error: "A post with this slug already exists" },
         { status: 400 }
       );
     }
 
-    // Check if slug is unique (excluding current post)
-    if (data.slug) {
-      const existingPost = await prisma.blogPost.findFirst({
-        where: {
-          slug: data.slug,
-          NOT: { id },
-        },
-      });
-
-      if (existingPost) {
-        return NextResponse.json(
-          { error: "A post with this slug already exists" },
-          { status: 400 }
-        );
-      }
-    }
-
     // Calculate read time
     const wordsPerMinute = 200;
-    const wordCount = data.content.trim().split(/\s+/).length;
+    const wordCount = (data.content || '').trim().split(/\s+/).length;
     const readTime = Math.ceil(wordCount / wordsPerMinute);
 
     const post = await prisma.blogPost.update({
-      where: { id },
+      where: { id: idValidation.data },
       data: {
         title: data.title,
-        slug: data.slug,
+        slug,
         excerpt: data.excerpt || null,
         content: data.content,
         coverImage: data.coverImage || null,
-        imageAlt: data.imageAlt || null,
+        imageAlt: null,
         categoryId: data.categoryId || null,
         author: data.author || "Anonymous",
-        status: data.status,
+        status: data.status || "DRAFT",
         publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
         featured: data.featured || false,
-        allowComments: data.allowComments ?? true,
-        metaTitle: data.metaTitle || data.title,
-        metaDescription: data.metaDescription || data.excerpt || null,
+        allowComments: true,
+        metaTitle: data.title,
+        metaDescription: data.excerpt || null,
         readTime,
       },
     });
@@ -115,19 +139,17 @@ export async function PUT(
     if (data.tags !== undefined) {
       // Delete existing tag connections
       await prisma.blogPostTag.deleteMany({
-        where: { postId: id },
+        where: { postId: idValidation.data },
       });
 
       // Create new tag connections
       for (const tagName of data.tags) {
+        const sanitizedName = sanitizeString(tagName.toLowerCase().trim());
         const tag = await prisma.blogTag.upsert({
-          where: { name: tagName },
+          where: { name: sanitizedName },
           create: {
-            name: tagName,
-            slug: tagName
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/(^-|-$)/g, ""),
+            name: sanitizedName,
+            slug: generateSlug(sanitizedName),
           },
           update: {},
         });
@@ -161,14 +183,18 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     // Delete tag connections first (cascade should handle this, but let's be explicit)
     await prisma.blogPostTag.deleteMany({
-      where: { postId: id },
+      where: { postId: idValidation.data },
     });
 
     await prisma.blogPost.delete({
-      where: { id },
+      where: { id: idValidation.data },
     });
 
     return NextResponse.json({ success: true });

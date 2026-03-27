@@ -4,6 +4,21 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { ResourceService } from "@/lib/services/resources/resource-service";
 import { uploadFile, deleteFile } from "@/lib/storage/minio";
+import { validationError } from "@/lib/validations";
+import { resourceUpdateSchema, cuidSchema } from "@/lib/validations/schemas";
+import { generateSlug, sanitizeString } from "@/lib/validations/sanitize";
+
+// Helper to validate ID parameter
+function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {
+  const result = cuidSchema.safeParse(id);
+  if (!result.success) {
+    return {
+      success: false,
+      error: validationError("Invalid resource ID format"),
+    };
+  }
+  return { success: true, data: result.data };
+}
 
 // GET /api/admin/resources/[id] - Get single resource
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -25,9 +40,13 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     const resource = await prisma.resource.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
       include: {
         category: { select: { id: true, name: true, slug: true } },
         tags: {
@@ -67,10 +86,14 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     // Check if resource exists
     const existingResource = await prisma.resource.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
       select: { id: true, filePath: true },
     });
 
@@ -80,23 +103,46 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     const formData = await request.formData();
 
-    const title = formData.get("title") as string;
-    const slug = formData.get("slug") as string;
-    const description = formData.get("description") as string;
-    const content = formData.get("content") as string;
-    const type = formData.get("type") as "DOCUMENT" | "VIDEO" | "AUDIO" | "IMAGE" | "ARTICLE" | "EXTERNAL";
-    const categoryId = formData.get("categoryId") as string;
-    const accessLevel = (formData.get("accessLevel") as "PUBLIC" | "REGISTERED" | "MEMBER" | "ADMIN") || "PUBLIC";
-    const featured = formData.get("featured") === "true";
-    const author = formData.get("author") as string;
-    const source = formData.get("source") as string;
-    const externalUrl = formData.get("externalUrl") as string;
-    const embedCode = formData.get("embedCode") as string;
-    const tags = formData.get("tags") ? JSON.parse(formData.get("tags") as string) : [];
-    const removeFile = formData.get("removeFile") === "true";
+    // Extract and validate form data with Zod
+    const rawData: Record<string, unknown> = {
+      title: formData.get("title"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description") || undefined,
+      content: formData.get("content") || undefined,
+      type: formData.get("type"),
+      categoryId: formData.get("categoryId") || undefined,
+      accessLevel: formData.get("accessLevel") || "PUBLIC",
+      featured: formData.get("featured") === "true",
+      requiresAuth: formData.get("requiresAuth") === "true",
+      author: formData.get("author") || undefined,
+      source: formData.get("source") || undefined,
+      externalUrl: formData.get("externalUrl") || undefined,
+      tags: formData.get("tags") ? JSON.parse(formData.get("tags") as string) : [],
+    };
+
+    const validation = resourceUpdateSchema.safeParse(rawData);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          error: "Validation failed",
+          details: validation.error.issues.map(i => ({
+            field: i.path.join('.'),
+            message: i.message,
+          })),
+        },
+        { status: 400 }
+      );
+    }
+
+    const data = validation.data;
+
+    // Generate slug if not provided
+    const slug = data.slug || (data.title ? generateSlug(data.title) : undefined);
 
     // Handle file upload
     const file = formData.get("file") as File | null;
+    const removeFile = formData.get("removeFile") === "true";
     let filePath: string | undefined = existingResource.filePath || undefined;
     let fileName: string | undefined;
     let fileType: string | undefined;
@@ -116,33 +162,59 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
 
     // Upload new file if provided
     if (file && file.size > 0) {
+      // Validate file type
+      const allowedTypes: Record<string, string[]> = {
+        DOCUMENT: ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+        VIDEO: ["video/mp4", "video/webm"],
+        AUDIO: ["audio/mpeg", "audio/wav", "audio/ogg"],
+        IMAGE: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+        ARTICLE: [],
+        EXTERNAL: [],
+      };
+
+      const typeAllowed = data.type ? allowedTypes[data.type] : null;
+      if (typeAllowed && typeAllowed.length > 0 && !typeAllowed.includes(file.type)) {
+        return NextResponse.json(
+          { error: `Invalid file type for ${data.type}. Allowed: ${typeAllowed.join(', ') || 'None'}` },
+          { status: 400 }
+        );
+      }
+
+      // Sanitize file name
+      const sanitizedName = file.name
+        .replace(/\.\./g, '')
+        .replace(/[\/\\]/g, '_')
+        .replace(/[^\w\s\-\.]/g, '')
+        .trim();
+
       const buffer = Buffer.from(await file.arrayBuffer());
-      const upload = await uploadFile(buffer, file.name, file.type, type.toLowerCase() + "s");
+      const upload = await uploadFile(buffer, sanitizedName, file.type, (data.type || 'DOCUMENT').toLowerCase() + "s");
       filePath = upload.path;
-      fileName = file.name;
+      fileName = sanitizedName;
       fileType = upload.mimeType;
       fileSize = upload.size;
     }
 
-    // Update resource
-    const resource = await ResourceService.update(id, {
-      title,
+    // Update resource (data is already sanitized by Zod)
+    const resource = await ResourceService.update(idValidation.data, {
+      title: data.title,
       slug,
-      description,
-      content,
-      type,
-      categoryId: categoryId || undefined,
+      description: data.description,
+      content: data.content,
+      type: data.type,
+      categoryId: data.categoryId,
       fileName,
       filePath,
       fileType,
       fileSize,
-      externalUrl,
-      embedCode,
-      accessLevel,
-      featured,
-      author,
-      source,
-      tags,
+      externalUrl: data.externalUrl,
+      embedCode: undefined,
+      accessLevel: data.accessLevel,
+      featured: data.featured,
+      requiresAuth: data.requiresAuth,
+      author: data.author,
+      source: data.source,
+      tags: data.tags,
     });
 
     return NextResponse.json({ success: true, resource });
@@ -172,10 +244,14 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
     }
 
     const { id } = await params;
+    const idValidation = validateId(id);
+    if (!idValidation.success) {
+      return idValidation.error;
+    }
 
     // Get resource to delete file
     const resource = await prisma.resource.findUnique({
-      where: { id },
+      where: { id: idValidation.data },
       select: { id: true, filePath: true },
     });
 
@@ -194,7 +270,7 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
     // Delete resource (cascade will handle tags and downloads)
     await prisma.resource.delete({
-      where: { id },
+      where: { id: idValidation.data },
     });
 
     return NextResponse.json({ success: true });

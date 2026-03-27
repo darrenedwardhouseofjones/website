@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { NotificationService } from "@/lib/services/notification-service";
+import { validateBody } from "@/lib/validations";
+import { adminEmailSendSchema } from "@/lib/validations/schemas";
 
 export async function POST(request: NextRequest) {
   try {
@@ -26,20 +28,19 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const body = await request.json();
-    const { type, registrationId, hardshipId, email, status, notes } = body;
+    // Validate request body with Zod
+    const validation = await validateBody(request, adminEmailSendSchema);
 
-    switch (type) {
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
+
+    switch (data.type) {
       case "welcome": {
-        if (!registrationId) {
-          return NextResponse.json(
-            { error: "Registration ID required" },
-            { status: 400 }
-          );
-        }
-
         const registration = await prisma.ambassadorRegistration.findUnique({
-          where: { id: registrationId },
+          where: { id: data.registrationId },
           include: {
             package: { select: { name: true } },
             members: {
@@ -74,15 +75,8 @@ export async function POST(request: NextRequest) {
       }
 
       case "payment-confirmation": {
-        if (!registrationId) {
-          return NextResponse.json(
-            { error: "Registration ID required" },
-            { status: 400 }
-          );
-        }
-
         const registration = await prisma.ambassadorRegistration.findUnique({
-          where: { id: registrationId },
+          where: { id: data.registrationId },
           include: {
             package: { select: { name: true } },
             members: {
@@ -117,15 +111,8 @@ export async function POST(request: NextRequest) {
       }
 
       case "hardship-status": {
-        if (!email || !status) {
-          return NextResponse.json(
-            { error: "Email and status required" },
-            { status: 400 }
-          );
-        }
-
         const hardship = await prisma.hardshipApplication.findUnique({
-          where: { id: hardshipId },
+          where: { id: data.hardshipId },
         });
 
         if (!hardship) {
@@ -138,17 +125,19 @@ export async function POST(request: NextRequest) {
         const result = await NotificationService.sendHardshipStatusUpdate({
           firstName: hardship.firstName,
           lastName: hardship.lastName,
-          email: hardship.email,
-          status: status as "approved" | "declined",
-          notes,
+          email: data.email,
+          status: data.status,
+          notes: data.notes,
         });
 
         return NextResponse.json({ success: true, result });
       }
 
       default:
+        // TypeScript exhaustiveness check
+        const _exhaustive: never = data;
         return NextResponse.json(
-          { error: "Invalid email type" },
+          { error: `Invalid email type: ${JSON.stringify(_exhaustive)}` },
           { status: 400 }
         );
     }
