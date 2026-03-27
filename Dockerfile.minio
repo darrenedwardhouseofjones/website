@@ -1,0 +1,18 @@
+FROM minio/minio:latest
+
+# Create data directory for MinIO
+RUN mkdir -p /data
+
+# Set environment variables for MinIO
+ENV MINIO_ROOT_USER=minioadmin
+ENV MINIO_ROOT_PASSWORD=minioadmin123
+
+# Expose MinIO ports
+EXPOSE 9000 9001
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:9000/minio/health/live || exit 1
+
+# Start MinIO server
+CMD ["server", "/data", "--console-address", ":9001"]

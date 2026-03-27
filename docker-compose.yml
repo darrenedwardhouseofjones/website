@@ -1,58 +1,104 @@
 version: "3.8"
 
 services:
+  # PostgreSQL Database
   postgres:
     image: postgres:16-alpine
-    container_name: nwa-postgres
+    container_name: nwa-website-postgres
     restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-nwa}
+      POSTGRES_USER: ${POSTGRES_USER:-nwa_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nwa_password}
-      POSTGRES_DB: ${POSTGRES_DB:-nwa_db}
+      POSTGRES_DB: ${POSTGRES_DB:-nwa_website}
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - nwa-website-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nwa} -d ${POSTGRES_DB:-nwa_db}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nwa_user} -d ${POSTGRES_DB:-nwa_website}"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # Redis Cache
   redis:
-    image: redis:7-alpine
-    container_name: nwa-redis
+    build:
+      context: .
+      dockerfile: Dockerfile.redis
+    container_name: nwa-website-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-redis_password}
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${REDIS_PORT:-6380}:6379"
     volumes:
       - redis_data:/data
+    networks:
+      - nwa-website-network
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-redis_password}", "ping"]
+      test: ["CMD", "redis-cli", "--user", "newuser", "-a", "redispassword123", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
 
+  # MinIO Object Storage
   minio:
     image: minio/minio:latest
-    container_name: nwa-minio
+    container_name: nwa-website-minio
     restart: unless-stopped
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin123}
     ports:
-      - "${MINIO_API_PORT:-9000}:9000"
-      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+      - "${MINIO_API_PORT:-9005}:9000"
+      - "${MINIO_CONSOLE_PORT:-9002}:9001"
     volumes:
       - minio_data:/data
+    networks:
+      - nwa-website-network
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
       interval: 30s
       timeout: 20s
       retries: 3
+
+  # Next.js Application
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: nwa-website-app
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nwa_user}:${POSTGRES_PASSWORD:-nwa_password}@postgres:5432/${POSTGRES_DB:-nwa_website}
+      REDIS_URL: redis://:redispassword123@redis:6379
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin123}
+      MINIO_BUCKET_NAME: nwa-uploads
+      MINIO_USE_SSL: "false"
+      NEXTAUTH_URL: ${NEXTAUTH_URL:-http://localhost:3001}
+      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET:-your-super-secret-nextauth-key-change-this-in-production}
+      PORT: 3000
+    command: node server.js
+    ports:
+      - "${APP_PORT:-3001}:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - nwa-website-network
+    volumes:
+      - ./prisma:/app/prisma
 
 volumes:
   postgres_data:
@@ -60,5 +106,5 @@ volumes:
   minio_data:
 
 networks:
-  default:
-    name: nwa-network
+  nwa-website-network:
+    driver: bridge
