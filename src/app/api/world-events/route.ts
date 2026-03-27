@@ -80,12 +80,13 @@ function getCoords(countryName: string): { lat: number; lng: number } | null {
 
   // Try partial matches - check if any key is contained within the normalized name
   for (const [key, coords] of Object.entries(countryCoords)) {
+    if (key === "") continue;
     // Check if the normalized name contains the key (e.g., "syrian arab republic" contains "syria")
     if (normalized.includes(key)) {
       return coords;
     }
-    // Also check if the key contains the normalized name (e.g., "syria" is within "syrian arab republic")
-    if (key !== "" && normalized.includes(key)) {
+    // Also check if the key contains the normalized name (reverse match)
+    if (key.includes(normalized) && normalized.length >= 3) {
       return coords;
     }
   }
