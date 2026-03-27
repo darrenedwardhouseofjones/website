@@ -141,7 +141,7 @@ export class PortalSyncService {
             firstName: profile.firstName,
             lastName: profile.lastName,
             ambassadorId: profile.ambassadorId,
-            package: profile.registration?.package?.name || 'Peace Ambassador',
+            package: profile.ambassador_registrations?.ambassador_packages?.name || 'Peace Ambassador',
             peaceAmbassadorNumber: response.peaceAmbassadorNumber,
           });
 

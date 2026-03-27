@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "./payment-settings-service";
-import type { PaymentSettings } from "@/generated/prisma/client";
+import type { payment_settings } from "@/generated/prisma/client";
 
 interface PayPalAccessToken {
   access_token: string;
@@ -18,13 +18,13 @@ interface PayPalOrder {
 }
 
 export class PayPalService {
-  private static async getBaseUrl(settings: PaymentSettings): Promise<string> {
+  private static async getBaseUrl(settings: payment_settings): Promise<string> {
     return settings.paypalTestMode
       ? "https://api-m.sandbox.paypal.com"
       : "https://api-m.paypal.com";
   }
 
-  private static async getAccessToken(settings: PaymentSettings): Promise<string> {
+  private static async getAccessToken(settings: payment_settings): Promise<string> {
     if (!settings.paypalClientId || !settings.paypalClientSecret) {
       throw new Error("PayPal credentials not configured");
     }

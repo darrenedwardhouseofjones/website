@@ -1,10 +1,10 @@
 import Stripe from "stripe";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "./payment-settings-service";
-import type { PaymentSettings } from "@/generated/prisma/client";
+import type { payment_settings } from "@/generated/prisma/client";
 
 export class StripeService {
-  private static async getStripeClient(settings: PaymentSettings): Promise<Stripe | null> {
+  private static async getStripeClient(settings: payment_settings): Promise<Stripe | null> {
     if (!settings.stripeEnabled || !settings.stripeSecretKey) {
       return null;
     }

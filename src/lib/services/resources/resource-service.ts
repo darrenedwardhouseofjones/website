@@ -1,12 +1,12 @@
 import { prisma } from "@/lib/prisma";
 import { nanoid } from "nanoid";
-import type { Resource, ResourceCategory, ResourceTag, ResourceTagRel } from "@/generated/prisma/client";
+import type { resources, resource_categories, resource_tags, resource_tag_rels, resource_downloads } from "@/generated/prisma/client";
 import type { ResourceType, AccessLevel } from "@/generated/prisma/enums";
 
 // Type for resources with includes
-export type ResourceWithRelations = Resource & {
-  category: ResourceCategory | null;
-  tags: (ResourceTagRel & { tag: ResourceTag })[];
+export type ResourceWithRelations = resources & {
+  resource_categories: resource_categories | null;
+  resource_tag_rels: (resource_tag_rels & { resource_tags: resource_tags })[];
 };
 
 // ============================================
@@ -50,9 +50,10 @@ export interface ResourceFilter {
 
 export class ResourceService {
   // Create resource
-  static async create(data: CreateResourceData): Promise<Resource> {
+  static async create(data: CreateResourceData): Promise<resources> {
     const slug = data.slug || this.generateSlug(data.title);
     const tags = data.tags || [];
+    const now = new Date();
 
     // Handle tags - create if not exist
     if (tags.length > 0) {
@@ -60,13 +61,18 @@ export class ResourceService {
         await prisma.resource_tags.upsert({
           where: { name: tagName },
           update: {},
-          create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
+          create: {
+            id: nanoid(),
+            name: tagName,
+            slug: tagName.toLowerCase().replace(/\s+/g, "-"),
+          },
         });
       }
     }
 
     const resource = await prisma.resources.create({
       data: {
+        id: nanoid(),
         title: data.title,
         slug,
         description: data.description,
@@ -88,10 +94,11 @@ export class ResourceService {
         requiresAuth: data.requiresAuth || false,
         featured: data.featured || false,
         createdBy: data.createdBy,
+        updatedAt: now,
       },
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
     });
 
@@ -118,8 +125,8 @@ export class ResourceService {
     return prisma.resources.findUnique({
       where: { id },
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
     });
   }
@@ -129,8 +136,8 @@ export class ResourceService {
     return prisma.resources.findUnique({
       where: { slug },
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
     });
   }
@@ -160,19 +167,19 @@ export class ResourceService {
     }
 
     if (filter.tags && filter.tags.length > 0) {
-      where.tags = {
+      where.resource_tag_rels = {
         some: {
-          tag: { name: { in: filter.tags } },
+          resource_tags: { name: { in: filter.tags } },
         },
       };
     }
 
-    const [resources, total] = await Promise.all([
+    const [resourcesList, total] = await Promise.all([
       prisma.resources.findMany({
         where,
         include: {
-          category: true,
-          tags: { include: { tag: true } },
+          resource_categories: true,
+          resource_tag_rels: { include: { resource_tags: true } },
         },
         orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
         skip: (page - 1) * limit,
@@ -181,7 +188,7 @@ export class ResourceService {
       prisma.resources.count({ where }),
     ]);
 
-    return { resources, total };
+    return { resources: resourcesList, total };
   }
 
   // Full-text search using PostgreSQL's to_tsvector
@@ -269,19 +276,19 @@ export class ResourceService {
     const total = Number(countResult[0]?.count || 0);
 
     // Fetch full resource data for the results
-    const resources = await Promise.all(
+    const resourcesList = await Promise.all(
       results.map((result) => this.getById(result.id))
     );
 
     return {
-      resources: resources.filter((r): r is ResourceWithRelations => r !== null),
+      resources: resourcesList.filter((r): r is ResourceWithRelations => r !== null),
       total,
     };
   }
 
   // Update resource
-  static async update(id: string, data: Partial<CreateResourceData>): Promise<Resource> {
-    const updateData: Record<string, unknown> = { ...data };
+  static async update(id: string, data: Partial<CreateResourceData>): Promise<resources> {
+    const updateData: Record<string, unknown> = { ...data, updatedAt: new Date() };
 
     if (data.tags) {
       // Remove existing tags
@@ -292,7 +299,11 @@ export class ResourceService {
         const tag = await prisma.resource_tags.upsert({
           where: { name: tagName },
           update: {},
-          create: { name: tagName, slug: tagName.toLowerCase().replace(/\s+/g, "-") },
+          create: {
+            id: nanoid(),
+            name: tagName,
+            slug: tagName.toLowerCase().replace(/\s+/g, "-"),
+          },
         });
 
         await prisma.resource_tag_rels.create({
@@ -306,8 +317,8 @@ export class ResourceService {
       where: { id },
       data: updateData,
       include: {
-        category: true,
-        tags: { include: { tag: true } },
+        resource_categories: true,
+        resource_tag_rels: { include: { resource_tags: true } },
       },
     });
   }
@@ -344,6 +355,7 @@ export class ResourceService {
 
     await prisma.resource_downloads.create({
       data: {
+        id: nanoid(),
         resourceId,
         token,
         userId,
@@ -359,10 +371,10 @@ export class ResourceService {
     token: string,
     ipAddress?: string,
     userAgent?: string
-  ): Promise<Resource | null> {
+  ): Promise<resources | null> {
     const download = await prisma.resource_downloads.findUnique({
       where: { token },
-      include: { resource: true },
+      include: { resources: true },
     });
 
     if (!download || download.expiresAt < new Date()) {
@@ -381,12 +393,12 @@ export class ResourceService {
     // Delete used token
     await prisma.resource_downloads.delete({ where: { id: download.id } });
 
-    return download.resource;
+    return download.resources;
   }
 
   // Check access
   static async checkAccess(
-    resource: Resource,
+    resource: resources,
     user: { id: string; membershipType: string } | null
   ): Promise<{ canView: boolean; canDownload: boolean; reason?: string }> {
     switch (resource.accessLevel) {
@@ -435,7 +447,7 @@ export class ResourceService {
 // ============================================
 
 export class ResourceCategoryService {
-  static async list(includeInactive: boolean = false): Promise<ResourceCategory[]> {
+  static async list(includeInactive: boolean = false): Promise<resource_categories[]> {
     return prisma.resource_categories.findMany({
       where: includeInactive ? {} : { isActive: true },
       include: {
@@ -445,7 +457,7 @@ export class ResourceCategoryService {
     });
   }
 
-  static async getBySlug(slug: string): Promise<ResourceCategory | null> {
+  static async getBySlug(slug: string): Promise<resource_categories | null> {
     return prisma.resource_categories.findUnique({
       where: { slug },
       include: {
@@ -461,8 +473,20 @@ export class ResourceCategoryService {
     icon?: string;
     color?: string;
     showInNav?: boolean;
-  }): Promise<ResourceCategory> {
-    return prisma.resource_categories.create({ data });
+  }): Promise<resource_categories> {
+    const now = new Date();
+    return prisma.resource_categories.create({
+      data: {
+        id: nanoid(),
+        name: data.name,
+        slug: data.slug,
+        description: data.description,
+        icon: data.icon,
+        color: data.color,
+        showInNav: data.showInNav ?? true,
+        updatedAt: now,
+      },
+    });
   }
 
   static async update(
@@ -477,8 +501,11 @@ export class ResourceCategoryService {
       isActive: boolean;
       showInNav: boolean;
     }>
-  ): Promise<ResourceCategory> {
-    return prisma.resource_categories.update({ where: { id }, data });
+  ): Promise<resource_categories> {
+    return prisma.resource_categories.update({
+      where: { id },
+      data: { ...data, updatedAt: new Date() },
+    });
   }
 
   static async delete(id: string): Promise<void> {

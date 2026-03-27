@@ -1,8 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import type { payment_settings } from "@/generated/prisma/client";
+import { nanoid } from "nanoid";
 
 // Default payment settings
-const defaultSettings = {
+const getDefaultSettings = () => ({
+  id: nanoid(),
   stripeEnabled: false,
   stripeTestMode: true,
   stripePublishableKey: null,
@@ -25,7 +27,8 @@ const defaultSettings = {
   sendReceiptEmails: true,
   receiptFromName: "New World Alliances",
   receiptFromEmail: "donations@newworldalliances.com",
-};
+  updatedAt: new Date(),
+});
 
 export class PaymentSettingsService {
   /**
@@ -36,7 +39,7 @@ export class PaymentSettingsService {
 
     if (!settings) {
       settings = await prisma.payment_settings.create({
-        data: defaultSettings,
+        data: getDefaultSettings(),
       });
     }
 
