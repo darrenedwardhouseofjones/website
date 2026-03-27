@@ -183,124 +183,149 @@ export class AnalyticsService {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
-    const [
-      pageViews,
-      uniqueVisitors,
-      documentViews,
-      documentDownloads,
-      newRegistrations,
-      contactSubmissions,
-      topPagesRaw,
-      topCountriesRaw,
-      topDocumentsRaw,
-      deviceBreakdownRaw,
-      trafficSourcesRaw,
-    ] = await Promise.all([
-      // Page views
-      prisma.pageView.count({
+    // Run queries one at a time to identify which one fails
+    let pageViews = 0;
+    let uniqueVisitors: { visitorId: string | null }[] = [];
+    let documentViews = 0;
+    let documentDownloads = 0;
+    let newRegistrations = 0;
+    let contactSubmissions = 0;
+    let topPagesRaw: { path: string; title: string | null; _count: { id: number } }[] = [];
+    let topCountriesRaw: { country: string | null; _count: { visitorId: number } }[] = [];
+    let topDocumentsRaw: { documentId: string; eventType: string; _count: { id: number } }[] = [];
+    let deviceBreakdownRaw: { device: string | null; _count: { id: number } }[] = [];
+    let trafficSourcesRaw: { referrer: string | null; _count: { id: number } }[] = [];
+
+    try {
+      pageViews = await prisma.pageView.count({
         where: { timestamp: { gte: startDate } },
-      }),
-      // Unique visitors
-      prisma.pageView.groupBy({
+      });
+    } catch (e) { console.error("pageView.count failed:", e); }
+
+    try {
+      uniqueVisitors = await prisma.pageView.groupBy({
         by: ["visitorId"],
         where: { timestamp: { gte: startDate } },
         _count: { _all: true },
-      }),
-      // Document views
-      prisma.documentStat.count({
+      });
+    } catch (e) { console.error("pageView.groupBy uniqueVisitors failed:", e); }
+
+    try {
+      documentViews = await prisma.documentStat.count({
         where: {
           eventType: "VIEW",
           timestamp: { gte: startDate },
         },
-      }),
-      // Document downloads
-      prisma.documentStat.count({
+      });
+    } catch (e) { console.error("documentStat.count views failed:", e); }
+
+    try {
+      documentDownloads = await prisma.documentStat.count({
         where: {
           eventType: "DOWNLOAD",
           timestamp: { gte: startDate },
         },
-      }),
-      // New registrations
-      prisma.ambassador.count({
+      });
+    } catch (e) { console.error("documentStat.count downloads failed:", e); }
+
+    try {
+      newRegistrations = await prisma.ambassador.count({
         where: { createdAt: { gte: startDate } },
-      }),
-      // Contact submissions
-      prisma.contactSubmission.count({
+      });
+    } catch (e) { console.error("ambassador.count failed:", e); }
+
+    try {
+      contactSubmissions = await prisma.contactSubmission.count({
         where: { createdAt: { gte: startDate } },
-      }),
-      // Top pages
-      prisma.pageView.groupBy({
+      });
+    } catch (e) { console.error("contactSubmission.count failed:", e); }
+
+    try {
+      topPagesRaw = await prisma.pageView.groupBy({
         by: ["path", "title"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
-      }),
-      // Top countries
-      prisma.pageView.groupBy({
+      }) as { path: string; title: string | null; _count: { id: number } }[];
+    } catch (e) { console.error("pageView.groupBy topPages failed:", e); }
+
+    try {
+      topCountriesRaw = await prisma.pageView.groupBy({
         by: ["country"],
         where: {
           timestamp: { gte: startDate },
           country: { not: null },
         },
         _count: { visitorId: true },
-      }),
-      // Top documents
-      prisma.documentStat.groupBy({
+      }) as { country: string | null; _count: { visitorId: number } }[];
+    } catch (e) { console.error("pageView.groupBy countries failed:", e); }
+
+    try {
+      topDocumentsRaw = await prisma.documentStat.groupBy({
         by: ["documentId", "eventType"],
         where: { timestamp: { gte: startDate } },
         _count: { id: true },
-      }),
-      // Device breakdown (from visitor sessions)
-      prisma.visitorSession.groupBy({
+      }) as { documentId: string; eventType: string; _count: { id: number } }[];
+    } catch (e) { console.error("documentStat.groupBy failed:", e); }
+
+    try {
+      deviceBreakdownRaw = await prisma.visitorSession.groupBy({
         by: ["device"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
-      }),
-      // Traffic sources
-      prisma.visitorSession.groupBy({
+      }) as { device: string | null; _count: { id: number } }[];
+    } catch (e) { console.error("visitorSession.groupBy device failed:", e); }
+
+    try {
+      trafficSourcesRaw = await prisma.visitorSession.groupBy({
         by: ["referrer"],
         where: { startedAt: { gte: startDate } },
         _count: { id: true },
-      }),
-    ]);
+      }) as { referrer: string | null; _count: { id: number } }[];
+    } catch (e) { console.error("visitorSession.groupBy referrer failed:", e); }
 
     // Get unique visitor count
     const uniqueVisitorCount = uniqueVisitors.length;
 
     // Format top pages
     const formattedTopPages = topPagesRaw
-      .sort((a, b) => b._count.id - a._count.id)
+      .sort((a, b) => (b._count?.id || 0) - (a._count?.id || 0))
       .slice(0, 10)
-      .map((page) => ({
-        path: page.path,
-        title: page.title || page.path,
-        views: page._count.id,
-        percentage: pageViews > 0 ? (page._count.id / pageViews) * 100 : 0,
-        uniqueVisitors: 0,
-        bounceRate: null,
-        avgDuration: null,
-      }));
+      .map((page) => {
+        const views = page._count?.id || 0
+        return {
+          path: page.path,
+          title: page.title || page.path,
+          views,
+          percentage: pageViews > 0 ? (views / pageViews) * 100 : 0,
+          uniqueVisitors: 0,
+          bounceRate: null,
+          avgDuration: null,
+        }
+      })
 
     // Format top countries
     const formattedTopCountries = topCountriesRaw
       .filter((c) => c.country)
-      .map((c) => ({
-        countryCode: c.country!,
-        countryName: this.getCountryName(c.country!),
-        visitors: c._count.visitorId,
-        percentage: uniqueVisitorCount > 0 ? (c._count.visitorId / uniqueVisitorCount) * 100 : 0,
-      }))
+      .map((c) => {
+        const visitors = c._count?.visitorId || 0
+        return {
+          countryCode: c.country!,
+          countryName: this.getCountryName(c.country!),
+          visitors,
+          percentage: uniqueVisitorCount > 0 ? (visitors / uniqueVisitorCount) * 100 : 0,
+        }
+      })
       .sort((a, b) => b.visitors - a.visitors)
       .slice(0, 10);
 
     // Calculate traffic sources
-    const totalSessions = trafficSourcesRaw.reduce((sum, s) => sum + s._count.id, 0);
     const trafficSourceData: TrafficSources = {
       direct: trafficSourcesRaw
         .filter((s) => !s.referrer)
-        .reduce((sum, s) => sum + s._count.id, 0),
+        .reduce((sum, s) => sum + (s._count?.id || 0), 0),
       google: trafficSourcesRaw
         .filter((s) => s.referrer?.includes("google"))
-        .reduce((sum, s) => sum + s._count.id, 0),
+        .reduce((sum, s) => sum + (s._count?.id || 0), 0),
       social: trafficSourcesRaw
         .filter((s) =>
           s.referrer?.includes("facebook") ||
@@ -308,7 +333,7 @@ export class AnalyticsService {
           s.referrer?.includes("linkedin") ||
           s.referrer?.includes("instagram")
         )
-        .reduce((sum, s) => sum + s._count.id, 0),
+        .reduce((sum, s) => sum + (s._count?.id || 0), 0),
       referral: trafficSourcesRaw
         .filter((s) =>
           s.referrer &&
@@ -318,20 +343,20 @@ export class AnalyticsService {
           !s.referrer.includes("linkedin") &&
           !s.referrer.includes("instagram")
         )
-        .reduce((sum, s) => sum + s._count.id, 0),
+        .reduce((sum, s) => sum + (s._count?.id || 0), 0),
     };
 
     // Device breakdown
     const deviceData: DeviceBreakdown = {
       desktop: deviceBreakdownRaw
         .filter((d) => d.device === "desktop")
-        .reduce((sum, d) => sum + d._count.id, 0),
+        .reduce((sum, d) => sum + (d._count?.id || 0), 0),
       mobile: deviceBreakdownRaw
         .filter((d) => d.device === "mobile")
-        .reduce((sum, d) => sum + d._count.id, 0),
+        .reduce((sum, d) => sum + (d._count?.id || 0), 0),
       tablet: deviceBreakdownRaw
         .filter((d) => d.device === "tablet")
-        .reduce((sum, d) => sum + d._count.id, 0),
+        .reduce((sum, d) => sum + (d._count?.id || 0), 0),
     };
 
     return {
@@ -421,12 +446,15 @@ export class AnalyticsService {
 
     const byCountry = byCountryRaw
       .filter((a) => a.country)
-      .map((a) => ({
-        countryCode: a.country || "Unknown",
-        countryName: this.getCountryName(a.country || "Unknown"),
-        visitors: a._count.id || 0,
-        percentage: totalAmbassadors > 0 ? ((a._count.id || 0) / totalAmbassadors) * 100 : 0,
-      }))
+      .map((a) => {
+        const count = a._count?.id || 0
+        return {
+          countryCode: a.country || "Unknown",
+          countryName: this.getCountryName(a.country || "Unknown"),
+          visitors: count,
+          percentage: totalAmbassadors > 0 ? (count / totalAmbassadors) * 100 : 0,
+        }
+      })
       .sort((a, b) => b.visitors - a.visitors)
       .slice(0, 10)
 
@@ -441,11 +469,11 @@ export class AnalyticsService {
       select: { id: true, name: true, price: true },
     })
 
-    const totalRegistrationsForPackage = byPackageRaw.reduce((sum, p) => sum + (p._count.id || 0), 0)
+    const totalRegistrationsForPackage = byPackageRaw.reduce((sum, p) => sum + (p._count?.id || 0), 0)
 
     const byPackage = byPackageRaw.map((p) => {
       const pkg = packages.find((pkg) => pkg.id === p.packageId)
-      const count = p._count.id || 0
+      const count = p._count?.id || 0
       return {
         packageId: p.packageId,
         packageName: pkg?.name || "Unknown",
@@ -457,17 +485,17 @@ export class AnalyticsService {
 
     // Format PIF stats
     const pifStats = {
-      poolSize: pifPool.reduce((sum, p) => sum + p._count.id, 0),
-      available: pifPool.find((p) => p.status === "AVAILABLE")?._count.id || 0,
-      reserved: pifPool.find((p) => p.status === "RESERVED")?._count.id || 1,
-      used: pifPool.find((p) => p.status === "USED")?._count.id || 1,
-      totalSponsored: hardshipStats.find((h) => h.status === "COMPLETED")?._count.id || 1,
+      poolSize: pifPool.reduce((sum, p) => sum + (p._count?.id || 0), 0),
+      available: pifPool.find((p) => p.status === "AVAILABLE")?._count?.id || 0,
+      reserved: pifPool.find((p) => p.status === "RESERVED")?._count?.id || 0,
+      used: pifPool.find((p) => p.status === "USED")?._count?.id || 0,
+      totalSponsored: hardshipStats.find((h) => h.status === "COMPLETED")?._count?.id || 0,
       waitlistSize: 0,
       sponsorRate: 0,
       hardship: {
-        pending: hardshipStats.find((h) => h.status === "PENDING")?._count.id || 0,
-        approved: hardshipStats.find((h) => h.status === "COMPLETED")?._count.id || 1,
-        denied: hardshipStats.find((h) => h.status === "DECLINED")?._count.id || 1,
+        pending: hardshipStats.find((h) => h.status === "PENDING")?._count?.id || 0,
+        approved: hardshipStats.find((h) => h.status === "COMPLETED")?._count?.id || 0,
+        denied: hardshipStats.find((h) => h.status === "DECLINED")?._count?.id || 0,
         approvalRate: 0,
       },
     }
@@ -522,7 +550,7 @@ export class AnalyticsService {
 
     const registrationsOverTime = registrationsOverTimeRaw.map((r) => ({
       date: r.createdAt.toISOString().split("T")[0],
-      count: r._count.id,
+      count: r._count?.id || 0,
     }))
 
     return {
