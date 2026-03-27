@@ -4,41 +4,33 @@ import { PaymentSettingsService } from "@/lib/services/payment-settings-service"
 import { StripeService } from "@/lib/services/stripe-service";
 import { PayPalService } from "@/lib/services/paypal-service";
 import { nanoid } from "nanoid";
+import { validateBody } from "@/lib/validations";
+import { donationSchema } from "@/lib/validations/schemas";
 
 // POST /api/donations/create - Create a new donation
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    // Validate request body with Zod
+    const validation = await validateBody(request, donationSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
     const {
-      amount, // in cents
-      currency = "USD",
-      donationType = "ONE_TIME",
-      paymentMethod = "STRIPE",
+      amount,
+      currency,
+      donationType,
+      paymentMethod,
       email,
       name,
-      isAnonymous = false,
+      isAnonymous,
       country,
       message,
       dedication,
       campaign,
-      source,
       projectId,
-    } = body;
-
-    // Validate required fields
-    if (!amount || amount < 100) {
-      return NextResponse.json(
-        { error: "Minimum donation amount is $1" },
-        { status: 400 }
-      );
-    }
-
-    if (!email) {
-      return NextResponse.json(
-        { error: "Email is required" },
-        { status: 400 }
-      );
-    }
+    } = validation.data; // All fields are validated and sanitized by Zod
 
     // Get settings
     const settings = await PaymentSettingsService.getSettings();
@@ -66,9 +58,9 @@ export async function POST(request: NextRequest) {
         isAnonymous,
         country,
         message,
-        dedication,
+        dedication: dedication ? JSON.stringify(dedication) : null,
         campaign,
-        source,
+        source: 'website', // Default source
         projectId,
         status: "PENDING",
       },

@@ -315,17 +315,17 @@ export function validateFileSignature(file: File): boolean {
 
 ### Phase 1: Foundation
 - [x] 1.1 Install Zod (already installed v4.3.6)
-- [ ] 1.2 Create `/lib/validations/schemas.ts` with all Zod schemas
-- [ ] 1.3 Create `/lib/validations/sanitize.ts` with helper functions
-- [ ] 1.4 Create validation middleware helper for API routes
+- [x] 1.2 Create `/lib/validations/schemas.ts` with all Zod schemas
+- [x] 1.3 Create `/lib/validations/sanitize.ts` with helper functions
+- [x] 1.4 Create validation middleware helper for API routes
 
 ### Phase 2: Security-Critical APIs
-- [ ] 2.1 Implement Zod in `/api/ambassador/register/route.ts`
-- [ ] 2.2 Implement Zod in `/api/ambassador/hardship/route.ts`
+- [x] 2.1 Implement Zod in `/api/ambassador/register/route.ts`
+- [x] 2.2 Implement Zod in `/api/ambassador/hardship/route.ts`
 - [ ] 2.3 Implement Zod in `/api/donations/route.ts`
 - [ ] 2.4 Implement Zod in `/api/contact/route.ts`
 - [ ] 2.5 Implement Zod in `/api/upload/route.ts`
-- [ ] 2.6 Implement Zod in `/api/ambassador/check-duplicate/route.ts`
+- [x] 2.6 Implement Zod in `/api/ambassador/check-duplicate/route.ts`
 
 ### Phase 3: Admin APIs
 - [ ] 3.1 Implement Zod in `/api/admin/blog/route.ts`
