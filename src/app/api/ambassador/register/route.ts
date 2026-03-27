@@ -169,15 +169,11 @@ export async function POST(request: NextRequest) {
     // Get payment settings
     const settings = await PaymentSettingsService.getSettings();
 
-    if (!settings.stripeEnabled) {
-      return NextResponse.json(
-        { error: "Stripe payments are not enabled" },
-        { status: 400 }
-      );
-    }
-
     // Generate order number
     const orderNumber = `NWA-${nanoid(8).toUpperCase()}`;
+
+    // Check if this is a $0 registration (free)
+    const isFreeRegistration = totalAmount === 0;
 
     // Create registration with members in a transaction
     const registration = await prisma.$transaction(async (tx) => {
@@ -189,7 +185,7 @@ export async function POST(request: NextRequest) {
           packageAmount: pkg.price,
           totalAmount,
           currency: pkg.currency,
-          paymentStatus: "PENDING",
+          paymentStatus: isFreeRegistration ? "COMPLETED" : "PENDING",
           payItForwardQty,
           payItForwardAmt: payItForwardAmount,
           contactEmail: members[0].email.toLowerCase(),
@@ -227,6 +223,26 @@ export async function POST(request: NextRequest) {
 
       return reg;
     });
+
+    // Handle free registrations ($0 balance) - bypass payment systems
+    if (isFreeRegistration) {
+      return NextResponse.json({
+        success: true,
+        registrationId: registration.id,
+        orderNumber,
+        clientSecret: null,
+        isFree: true,
+        message: "Registration completed - no payment required",
+      });
+    }
+
+    // For paid registrations, require Stripe
+    if (!settings.stripeEnabled) {
+      return NextResponse.json(
+        { error: "Stripe payments are not enabled" },
+        { status: 400 }
+      );
+    }
 
     // Create Stripe payment intent
     const paymentIntent = await StripeService.createPaymentIntent({

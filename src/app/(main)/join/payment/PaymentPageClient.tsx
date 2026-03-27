@@ -348,6 +348,13 @@ export default function PaymentPageClient({
         throw new Error(data.error || "Failed to create registration");
       }
 
+      // Handle free registrations ($0 balance) - bypass payment
+      if (data.isFree) {
+        // Redirect directly to confirmation page
+        router.push(`/join/confirmation?order=${data.orderNumber}`);
+        return;
+      }
+
       setClientSecret(data.clientSecret);
       setStep("payment");
     } catch (err) {
