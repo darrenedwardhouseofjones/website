@@ -60,6 +60,7 @@ const countryCoords: Record<string, { lat: number; lng: number }> = {
   "sri lanka": { lat: 7.8731, lng: 80.7718 },
   "sudan": { lat: 12.8628, lng: 30.2176 },
   "syria": { lat: 34.8021, lng: 38.9968 },
+  "syrian arab republic": { lat: 34.8021, lng: 38.9968 },
   "tchad": { lat: 15.4542, lng: 18.7322 },
   "ukraine": { lat: 48.3794, lng: 31.1656 },
   "uganda": { lat: 1.3733, lng: 32.2903 },
@@ -77,9 +78,14 @@ function getCoords(countryName: string): { lat: number; lng: number } | null {
     return countryCoords[normalized];
   }
 
-  // Try partial matches
+  // Try partial matches - check if any key is contained within the normalized name
   for (const [key, coords] of Object.entries(countryCoords)) {
-    if (normalized.includes(key) || key.includes(normalized)) {
+    // Check if the normalized name contains the key (e.g., "syrian arab republic" contains "syria")
+    if (normalized.includes(key)) {
+      return coords;
+    }
+    // Also check if the key contains the normalized name (e.g., "syria" is within "syrian arab republic")
+    if (key !== "" && normalized.includes(key)) {
       return coords;
     }
   }
