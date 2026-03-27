@@ -349,6 +349,8 @@ export function validateFileSignature(file: File): boolean {
 - [x] 4.5.3 Implement Zod in `/api/admin/ambassadors/hardship/[id]/approve/route.ts`
 - [x] 4.5.4 Implement Zod in `/api/admin/ambassadors/hardship/[id]/decline/route.ts`
 - [x] 4.5.5 Implement Zod in `/api/admin/resources/categories/route.ts`
+- [x] 4.5.6 Implement Zod in `/api/admin/ambassadors/test-sync/route.ts`
+- [x] 4.5.7 `/api/admin/settings/world-events/route.ts` - Placeholder, doesn't use body data
 
 ### Phase 5: Client-Side Forms
 - [ ] 5.1 Add Zod validation to ambassador registration form

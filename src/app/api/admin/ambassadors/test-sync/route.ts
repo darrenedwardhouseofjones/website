@@ -4,6 +4,14 @@ import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { getPortalSyncService } from "@/lib/services/portal-sync-service";
 import { isPortalConfigured } from "@/lib/services/portal-client-service";
+import { validateBody } from "@/lib/validations";
+import { cuidSchema } from "@/lib/validations/schemas";
+import { z } from "zod";
+
+// Schema for test-sync request
+const testSyncSchema = z.object({
+  registrationId: cuidSchema,
+});
 
 /**
  * Test endpoint to simulate payment success and trigger portal sync
@@ -44,15 +52,14 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    const body = await request.json();
-    const { registrationId } = body;
+    // Validate request body with Zod
+    const validation = await validateBody(request, testSyncSchema);
 
-    if (!registrationId) {
-      return NextResponse.json(
-        { error: "registrationId is required" },
-        { status: 400 }
-      );
+    if ('error' in validation) {
+      return validation.error;
     }
+
+    const { registrationId } = validation.data;
 
     // Get the registration with members
     const registration = await prisma.ambassadorRegistration.findUnique({
