@@ -9,7 +9,6 @@ import {
   ImageIcon,
   BookOpenIcon,
   LinkIcon,
-  DownloadIcon,
   LockIcon,
   CalendarIcon,
   ClockIcon,

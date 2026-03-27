@@ -21,7 +21,7 @@ interface StripePaymentFormProps {
 function PaymentForm({
   amount,
   currency,
-  onSuccess,
+  onSuccess: _onSuccess,
   onCancel,
 }: {
   amount: number;

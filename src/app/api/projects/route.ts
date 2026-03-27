@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma";
-import { ProjectStatus } from "@/generated/prisma/client";
+import { ProjectStatus, ProjectCategory } from "@/generated/prisma/client";
 import { validateSearchParams } from "@/lib/validations";
 import { projectsQuerySchema } from "@/lib/validations/schemas";
 
@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     const where = {
       isActive: true,
       status: ProjectStatus.ACTIVE,
-      ...(category && { category: category as any }),
+      ...(category && { category: category as ProjectCategory }),
       ...(country && { country: { contains: country, mode: "insensitive" as const } }),
       ...(featured === "true" && { featured: true }),
     };
