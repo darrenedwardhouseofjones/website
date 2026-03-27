@@ -110,15 +110,14 @@ function getCoords(countryName: string): { lat: number; lng: number } | null {
   return null;
 }
 
-// Extract countries from content
-function extractCountries(content: string): string[] {
+// Extract countries from content or title
+function extractCountries(content: string, title?: string): string[] {
   const countries: string[] = [];
 
-  // Look for ReliefWeb HTML format with flexible class matching:
+  // First, try to extract from description (ReliefWeb format)
   // <div class="tag country">Country: Jordan</div>
   // <div class='tag country'>Countries: Jordan, Syria</div>
-  // Try multiple patterns to be more robust
-  const patterns = [
+  const descPatterns = [
     // Pattern 1: div with tag country class
     /<div[^>]*class=['"][^'"]*tag\s+country[^'"]*['"][^>]*>\s*(?:Country|Countries):\s*([^<]+)<\/div>/i,
     // Pattern 2: any div containing Country:/Countries:
@@ -127,7 +126,7 @@ function extractCountries(content: string): string[] {
     /(?:Country|Countries):\s*([^<\n]+)/i,
   ];
 
-  for (const pattern of patterns) {
+  for (const pattern of descPatterns) {
     const match = content.match(pattern);
     if (match) {
       const countryList = match[1]
@@ -138,6 +137,65 @@ function extractCountries(content: string): string[] {
       if (countryList.length > 0) {
         countries.push(...countryList);
         break;
+      }
+    }
+  }
+
+  // If no countries found in description, try extracting from title (UN News format)
+  // Title format: "Syria: UN Commission documents..." or "DR Congo: violence intensifies..."
+  if (countries.length === 0 && title) {
+    // Match country at start of title before colon or dash
+    const titleMatch = title.match(/^([A-Za-z][A-Za-z\s]+?)(?::|–|-|,)/);
+    if (titleMatch) {
+      let countryFromTitle = titleMatch[1].trim();
+      // Normalize common variations
+      const normalizations: Record<string, string> = {
+        "dr congo": "Democratic Republic of the Congo",
+        "drc": "Democratic Republic of the Congo",
+        "dr cong": "Democratic Republic of the Congo",
+        "congo": "Democratic Republic of the Congo",
+        "haitian": "Haiti",
+        "ukraine violence": "Ukraine",
+        "sudan": "Sudan",
+        "syria": "Syria",
+        "myanmar": "Myanmar",
+        "gaza": "Palestine",
+        "iran": "Iran",
+        "israel": "Israel",
+        "lebanon": "Lebanon",
+        "persian gulf": "Iran",
+        "gulf war": "Iran",
+        "haiti": "Haiti",
+        "afghanistan": "Afghanistan",
+        "yemen": "Yemen",
+        "somalia": "Somalia",
+        "iraq": "Iraq",
+        "libya": "Libya",
+      };
+      const normalized = countryFromTitle.toLowerCase().trim();
+      if (normalizations[normalized]) {
+        countryFromTitle = normalizations[normalized];
+      }
+      if (countryFromTitle.length > 2 && !["the", "and", "for", "new", "world"].includes(normalized)) {
+        countries.push(countryFromTitle);
+      }
+    }
+
+    // Also scan title for known country keywords
+    const countryKeywords = [
+      "Ukraine", "Syria", "Sudan", "Gaza", "Haiti", "Myanmar", "Yemen",
+      "Afghanistan", "Somalia", "Libya", "Iraq", "Iran", "Israel", "Lebanon",
+      "DR Congo", "DRC", "Democratic Republic of the Congo",
+      "Nigeria", "Mali", "Niger", "Chad", "Cameroon", "Ethiopia", "Kenya",
+      "South Sudan", "Central African Republic", "Burkina Faso", "Venezuela",
+      "Cuba", "Honduras", "Guatemala", "El Salvador", "Nicaragua", "Honduras",
+    ];
+
+    for (const keyword of countryKeywords) {
+      if (title.toLowerCase().includes(keyword.toLowerCase()) &&
+          !countries.some(c => c.toLowerCase() === keyword.toLowerCase())) {
+        countries.push(keyword);
+        break; // Only take the first match
       }
     }
   }
@@ -188,8 +246,8 @@ function parseRSS(xml: string): RSSItem[] {
       .trim()
       .substring(0, 300);
 
-    // Extract countries from original description (before cleaning)
-    const countries = extractCountries(description);
+    // Extract countries from original description (before cleaning) and title
+    const countries = extractCountries(description, title);
 
     if (title && link) {
       items.push({
