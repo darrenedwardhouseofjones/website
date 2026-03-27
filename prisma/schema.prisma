@@ -1,6 +1,3 @@
-// This is your prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
 generator client {
   provider = "prisma-client"
   output   = "../src/generated/prisma"
@@ -10,548 +7,974 @@ datasource db {
   provider = "postgresql"
 }
 
-// ============================================
-// POST STATUS ENUM
-// ============================================
-enum PostStatus {
-  DRAFT       // Work in progress
-  SCHEDULED   // Scheduled for future publish
-  PUBLISHED   // Live and visible
-  ARCHIVED    // Archived, not visible
-}
-
-// ============================================
-// BLOG CATEGORIES
-// ============================================
-model BlogCategory {
-  id          String     @id @default(cuid())
-  name        String
-  slug        String     @unique
-  description String?
-  color       String     @default("#14B8A7")
-  icon        String?
-  sortOrder   Int        @default(0)
-
-  // Relations
-  posts       BlogPost[]
-
-  createdAt   DateTime   @default(now())
-  updatedAt   DateTime   @updatedAt
-
-  @@map("blog_categories")
-}
-
-// ============================================
-// BLOG TAGS
-// ============================================
-model BlogTag {
-  id          String     @id @default(cuid())
-  name        String     @unique
-  slug        String     @unique
-
-  // Relations
-  posts       BlogPostTag[]
-
-  @@map("blog_tags")
-}
-
-// ============================================
-// BLOG POST-TAG RELATION
-// ============================================
-model BlogPostTag {
-  postId    String
-  tagId     String
-
-  post      BlogPost @relation(fields: [postId], references: [id], onDelete: Cascade)
-  tag       BlogTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([postId, tagId])
-  @@map("blog_post_tags")
-}
-
-// ============================================
-// BLOG POSTS
-// ============================================
-model BlogPost {
-  id              String   @id @default(cuid())
-
-  // Content
-  title           String
-  slug            String   @unique
-  excerpt         String?  @db.Text
-  content         String   @db.Text
-
-  // Featured Image
-  coverImage      String?  @map("cover_image")
-  imageAlt        String?
-
-  // Categorization
-  categoryId      String?  @map("category_id")
-  category        BlogCategory? @relation(fields: [categoryId], references: [id])
-
-  // Author (legacy string field for backward compatibility)
-  author          String
-  authorId        String?  @map("author_id")
-  // author          User     @relation(fields: [authorId], references: [id])
-
-  // Publishing
-  status          PostStatus @default(DRAFT)
-  publishedAt     DateTime? @map("published_at")
-
-  // Display
-  featured        Boolean  @default(false)
-  allowComments   Boolean  @default(true)
-  sortOrder       Int      @default(0)
-
-  // SEO
-  metaTitle       String?  @map("meta_title")
-  metaDescription String?  @map("meta_description")
-
-  // Stats
-  views           Int      @default(0)
-  readTime        Int?     // Estimated read time in minutes
-
-  // Relations
-  tags            BlogPostTag[]
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([slug])
-  @@index([status])
-  @@index([publishedAt])
-  @@index([categoryId])
-  @@index([featured])
-  @@map("blog_posts")
-}
-
-// ============================================
-// RESOURCE TYPE ENUM
-// ============================================
-enum ResourceType {
-  DOCUMENT      // PDF, DOC, DOCX, TXT, MD, etc.
-  VIDEO         // MP4, WebM, YouTube/Vimeo embeds
-  AUDIO         // MP3, WAV, podcasts
-  IMAGE         // PNG, JPG, SVG
-  ARTICLE       // Rich text articles
-  EXTERNAL      // External links
-}
-
-// ============================================
-// ACCESS LEVEL ENUM
-// ============================================
-enum AccessLevel {
-  PUBLIC        // Anyone can view/download
-  REGISTERED    // Must be logged in
-  MEMBER        // Paid members only
-  ADMIN         // Admin only (internal)
-}
-
-// ============================================
-// RESOURCE SECTION ENUM
-// ============================================
-enum ResourceSection {
-  DOCUMENTS     // PDFs, legal docs, ordinances
-  MEDIA         // Videos, audio, podcasts, images
-  NEWSLETTERS   // Periodic updates
-  HELP_SUPPORT  // Guides, toolkits, FAQs
-}
-
-// ============================================
-// RESOURCE CATEGORIES
-// ============================================
-model ResourceCategory {
-  id          String         @id @default(cuid())
-  name        String         @unique
-  slug        String         @unique
-  description String?
-  icon        String?        // Lucide icon name
-  color       String?        @default("#14B8A7")
-  section     ResourceSection @default(DOCUMENTS)  // Which section this category belongs to
-  sortOrder   Int            @default(0)
-  isActive    Boolean        @default(true)
-  showInNav   Boolean        @default(true)
-
-  // Relations
-  resources   Resource[]
-
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
-
-  @@index([slug])
-  @@index([isActive])
-  @@index([section])
-  @@map("resource_categories")
-}
-
-// ============================================
-// RESOURCE TAGS
-// ============================================
-model ResourceTag {
-  id          String            @id @default(cuid())
-  name        String            @unique
-  slug        String            @unique
-
-  // Relations
-  resources   ResourceTagRel[]
-
-  @@map("resource_tags")
-}
-
-// ============================================
-// RESOURCE-TAG RELATION
-// ============================================
-model ResourceTagRel {
-  resourceId String
-  tagId      String
-
-  resource   Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
-  tag        ResourceTag @relation(fields: [tagId], references: [id], onDelete: Cascade)
-
-  @@id([resourceId, tagId])
-  @@map("resource_tag_rels")
-}
-
-// ============================================
-// RESOURCES (Documents, Media, Articles)
-// ============================================
-model Resource {
-  id            String       @id @default(cuid())
-  title         String
-  slug          String       @unique
-  description   String?      @db.Text
-  content       String?      @db.Text    // For articles/rich text
-
-  // Type & Category
-  type          ResourceType @default(DOCUMENT)
-  categoryId    String?
-  category      ResourceCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-
-  // File Storage (MinIO)
-  fileName      String?      // Original filename
-  filePath      String?      // MinIO path: "resources/2024/03/abc123.pdf"
-  fileType      String?      // MIME type
-  fileSize      Int?         // Bytes
-  thumbnailPath String?      // Preview image path
-
-  // External Content
-  externalUrl   String?      // YouTube, Vimeo, or external link
-  embedCode     String?      @db.Text // Custom embed code
-
-  // Media Metadata
-  duration      Int?         // Duration in seconds (video/audio)
-  author        String?
-  source        String?      // Original source
-  publishedAt   DateTime?    // When originally published
-
-  // Access Control
-  accessLevel   AccessLevel  @default(PUBLIC)
-  requiresAuth  Boolean      @default(false)
-
-  // Display
-  featured      Boolean      @default(false)
-  sortOrder     Int          @default(0)
-  isActive      Boolean      @default(true)
-
-  // Stats
-  viewCount     Int          @default(0)
-  downloadCount Int          @default(0)
-
-  // Sharing
-  allowSharing  Boolean      @default(true)   // Per-resource sharing toggle
-  shareId       String?      @unique          // Unique ID for share URL (null if sharing disabled)
-  shareCount    Int          @default(0)      // Total share count
-
-  // Tags
-  tags          ResourceTagRel[]
-
-  // Downloads (for masked links)
-  downloads     ResourceDownload[]
-
-  // Share Events (analytics)
-  shareEvents   ResourceShareEvent[]
-
-  // Audit
-  createdBy     String?      // User ID
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-
-  @@index([slug])
-  @@index([type])
-  @@index([categoryId])
-  @@index([accessLevel])
-  @@index([featured])
-  @@index([isActive])
-  @@map("resources")
-}
-
-// ============================================
-// RESOURCE DOWNLOAD (Masked Links)
-// ============================================
-model ResourceDownload {
-  id           String   @id @default(cuid())
-  resourceId   String
-  resource     Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
-
-  // Download Token (masked link)
-  token        String   @unique    // Unique token for masked URL
-  expiresAt    DateTime            // When the download link expires
-
-  // Tracking
-  userId       String?             // If logged in
-  ipAddress    String?
-  userAgent    String?
-  downloadedAt DateTime @default(now())
-
-  @@index([token])
-  @@index([resourceId])
-  @@index([expiresAt])
-  @@map("resource_downloads")
-}
-
-// ============================================
-// RESOURCE SHARE EVENT (Analytics)
-// ============================================
-model ResourceShareEvent {
-  id          String   @id @default(cuid())
-  resourceId  String
-  resource    Resource @relation(fields: [resourceId], references: [id], onDelete: Cascade)
-
-  // Platform where shared
-  platform    String   // "copy", "email", "facebook", "twitter", "linkedin", "whatsapp"
-
-  // Analytics (optional)
-  ipAddress   String?
-  userAgent   String?
-  referrer    String?
-
-  createdAt   DateTime @default(now())
-
-  @@index([resourceId])
-  @@index([platform])
-  @@index([createdAt])
-  @@map("resource_share_events")
-}
-
-// ============================================
-// PROJECT CATEGORY ENUM
-// ============================================
-enum ProjectCategory {
-  FOOD_AID        // Food distribution, farming support
-  MEDICAL         // Healthcare, medical aid
-  EDUCATION       // Schools, training programs
-  SHELTER         // Housing, refugee support
-  CLEAN_WATER     // Water access projects
-  SOLAR_ENERGY    // Solar power, off-grid solutions
-  HUMANITARIAN    // General humanitarian aid
-  DEVELOPMENT     // Community development
-  DISASTER_RELIEF // Emergency disaster response
-  INFRASTRUCTURE  // Roads, bridges, utilities
-}
-
-// ============================================
-// PROJECT STATUS ENUM
-// ============================================
-enum ProjectStatus {
-  PLANNING    // In planning phase
-  ACTIVE      // Currently operating
-  PAUSED      // Temporarily paused
-  COMPLETED   // Successfully completed
-  CANCELLED   // Cancelled
-}
-
-// ============================================
-// PROJECTS
-// ============================================
-model Project {
-  id               String          @id @default(cuid())
-  title            String
-  slug             String          @unique
-  summary          String          @db.Text
-  description      String          @db.Text
-  coverImage       String?
-
-  // Categorization
-  category         ProjectCategory @default(HUMANITARIAN)
-  status           ProjectStatus   @default(ACTIVE)
-  tags             String[]
-
-  // Location
-  country          String          // e.g., "Democratic Republic of Congo"
-  countryCode      String?         // e.g., "CD"
-  region           String?         // e.g., "Katanga Province"
-  city             String?         // e.g., "Lubumbashi"
-  latitude         Float?
-  longitude        Float?
-
-  // Organization
-  organization     String?         // Organization name
-  organizationType String?         // NGO, Non-profit, Government, etc.
-  websiteUrl       String?
-  donateUrl        String?
-
-  // Impact Metrics
-  progress         Int             @default(0)    // Percentage complete
-  goalAmount       Int             @default(0)    // Funding goal in cents
-  raisedAmount     Int             @default(0)    // Amount raised in cents
-  currency         String          @default("USD")
-  donorCount       Int             @default(0)
-  beneficiaryCount Int             @default(0)    // People helped
-  volunteerCount   Int             @default(0)
-  volunteerNeeded  Int             @default(0)
-  staffCount       Int             @default(0)
-
-  // Timeline
-  startDate        DateTime?       @map("start_date")
-  endDate          DateTime?       @map("end_date")
-
-  // Display
-  featured         Boolean         @default(false)
-  sortOrder        Int             @default(0)
-  isActive         Boolean         @default(true)
-
-  // Stats
-  viewCount        Int             @default(0)
-
-  createdAt        DateTime        @default(now())
-  updatedAt        DateTime        @updatedAt
-
-  @@index([slug])
-  @@index([category])
-  @@index([status])
-  @@index([featured])
-  @@index([country])
-  @@index([isActive])
-  @@map("projects")
-}
-
-model SiteStats {
-  id                 String   @id @default(cuid())
-  label              String
-  value              Int
-  suffix             String?
-  displayOrder       Int      @map("display_order")
-  subscriberCount    Int      @default(0)
-  donorCount         Int      @default(0)
-  volunteerCount     Int      @default(0)
-  partnerCount      Int      @default(0)
-  memberCount        Int      @default(0)
-  blogPostPublished  Int      @default(0)
-  resourcesPublished Int      @default(0)
-  projectsActive     Boolean  @default(false)
-
-  @@map("site_stats")
-}
-
 model ContactSubmission {
-  id        String   @id @default(cuid())
+  id        String   @id
   name      String
   email     String
   subject   String?
-  message   String   @db.Text
-  status    String  @default("new") // new, read, replied, archived
+  message   String
+  status    String   @default("new")
   createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  updatedAt DateTime
 
   @@index([email])
   @@index([status])
 }
 
-model SiteSettings {
-  id              String   @id @default(cuid())
-  siteName        String   @default("New World Alliances Foundation")
-  siteTagline     String?
-  siteLogo        String?
-  siteFavicon     String?
-  siteDescription String?   @db.Text
-  footerText      String?   @default("Empowering communities through diplomacy, cooperation, and practical resources for global change.")
+model accounts {
+  id                String   @id
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  createdAt         DateTime @default(now())
+  users             users    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  // Contact Information
-  contactEmail    String?
-  contactPhone    String?
-  contactPhoneSecondary String?
-  contactAddress  String?   @db.Text
-  contactCity     String?
-  contactState    String?
-  contactPostalCode String?
-  contactCountry  String?   @default("New Zealand")
-
-  // Map Coordinates
-  mapLatitude     Float?
-  mapLongitude    Float?
-  mapZoom         Int       @default(15)
-
-  // Working Hours
-  hoursMonday     String?   @default("9:00 AM - 6:00 PM")
-  hoursTuesday    String?   @default("9:00 AM - 6:00 PM")
-  hoursWednesday  String?   @default("9:00 AM - 6:00 PM")
-  hoursThursday   String?   @default("9:00 AM - 6:00 PM")
-  hoursFriday     String?   @default("9:00 AM - 6:00 PM")
-  hoursSaturday   String?   @default("10:00 AM - 2:00 PM")
-  hoursSunday     String?   @default("Closed")
-
-  // Social Media
-  socialFacebook  String?
-  socialTwitter   String?
-  socialLinkedIn   String?
-  socialInstagram String?
-  socialYouTube   String?
-
-  // Theme Colors
-  primaryColor    String?   @default("#14B8A7")
-  accentColor     String?   @default("#F97316")
-
-  updatedAt      DateTime @updatedAt
-
-  @@map("site_settings")
+  @@unique([provider, providerAccountId])
+  @@index([userId])
 }
 
-// ============================================
-// ANALYTICS - PAGE VIEWS
-// ============================================
-model PageView {
-  id          String   @id @default(cuid())
-  path        String   // URL path
-  title       String?  // Page title
-  visitorId   String?  // Anonymous visitor ID (cookie)
+model ambassador_packages {
+  id                       String                     @id
+  name                     String
+  slug                     String                     @unique
+  description              String?
+  price                    Int
+  currency                 String                     @default("USD")
+  adults                   Int                        @default(1)
+  children                 Int                        @default(0)
+  maxChildren              Int?
+  minAge                   Int?
+  maxAge                   Int?
+  isActive                 Boolean                    @default(true)
+  sortOrder                Int                        @default(0)
+  color                    String?
+  createdAt                DateTime                   @default(now())
+  updatedAt                DateTime
+  ambassador_registrations ambassador_registrations[]
+  hardship_applications    hardship_applications[]
+  pay_it_forward_credits   pay_it_forward_credits[]
 
-  // Visitor Info
-  ipAddress   String?
-  userAgent   String?
-  referrer    String?
-  country     String?
-  city        String?
+  @@index([isActive])
+  @@index([slug])
+}
 
-  // Session
-  sessionId   String?
-  duration    Int?    // Seconds on page
-  timestamp   DateTime @default(now())
+model ambassador_registrations {
+  id                     String                   @id
+  orderNumber            String                   @unique
+  packageId              String
+  packageAmount          Int
+  currency               String                   @default("USD")
+  payItForwardQty        Int                      @default(0)
+  payItForwardAmt        Int                      @default(0)
+  totalAmount            Int
+  paymentStatus          AmbassadorPaymentStatus  @default(PENDING)
+  paymentMethod          String?
+  stripePaymentId        String?
+  paypalOrderId          String?
+  stripeSessionId        String?
+  contactEmail           String
+  contactName            String
+  paidAt                 DateTime?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime
+  ambassador_packages    ambassador_packages      @relation(fields: [packageId], references: [id])
+  ambassadors            ambassadors[]
+  pay_it_forward_credits pay_it_forward_credits[]
 
-  @@index([path])
-  @@index([timestamp])
+  @@index([contactEmail])
+  @@index([createdAt])
+  @@index([orderNumber])
+  @@index([paymentStatus])
+}
+
+model ambassadors {
+  id                       String                    @id
+  ambassadorId             String                    @unique
+  registrationId           String?
+  firstName                String
+  lastName                 String
+  email                    String                    @unique
+  emailIv                  String?
+  emailAuthTag             String?
+  dateOfBirth              DateTime
+  country                  String
+  photoPath                String?
+  photoUrl                 String?
+  isVerified               Boolean                   @default(false)
+  status                   AmbassadorStatus          @default(ACTIVE)
+  isHardship               Boolean                   @default(false)
+  hardshipApplicationId    String?                   @unique
+  peaceAmbassadorNumber    String?                   @unique
+  portalUserId             String?                   @unique
+  portalSyncedAt           DateTime?
+  portalSyncStatus         PortalSyncStatus          @default(PENDING)
+  portalSyncError          String?
+  portalSyncRetries        Int                       @default(0)
+  cardIssued               Boolean                   @default(false)
+  cardIssuedAt             DateTime?
+  createdAt                DateTime                  @default(now())
+  updatedAt                DateTime
+  ambassador_registrations ambassador_registrations? @relation(fields: [registrationId], references: [id])
+  hardship_applications    hardship_applications?
+  pay_it_forward_credits   pay_it_forward_credits[]
+
+  @@index([ambassadorId])
   @@index([country])
-  @@map("page_views")
+  @@index([email])
+  @@index([portalSyncStatus])
+  @@index([status])
 }
 
-// ============================================
-// ANALYTICS - DOCUMENT STATS
-// ============================================
-model DocumentStat {
-  id           String   @id @default(cuid())
-  documentId   String
-  eventType    DocumentEventType
-  visitorId    String?
+model approved_devices {
+  id             String       @id
+  userId         String
+  fingerprint    String       @unique
+  nickname       String?
+  browser        String
+  browserVersion String?
+  os             String
+  osVersion      String?
+  deviceType     DeviceType   @default(DESKTOP)
+  screenWidth    Int?
+  screenHeight   Int?
+  ipAddress      String?
+  country        String?
+  city           String?
+  status         DeviceStatus @default(PENDING)
+  approvedAt     DateTime?
+  approvedBy     String?
+  expiresAt      DateTime?
+  lastUsedAt     DateTime     @default(now())
+  usedCount      Int          @default(0)
+  createdAt      DateTime     @default(now())
+  users          users        @relation(fields: [userId], references: [id])
 
-  // Visitor Info
-  ipAddress    String?
-  country      String?
+  @@index([fingerprint])
+  @@index([userId])
+}
 
-  timestamp    DateTime @default(now())
+model audit_logs {
+  id        String   @id
+  userId    String?
+  action    String
+  entity    String?
+  entityId  String?
+  ipAddress String?
+  userAgent String?
+  details   Json?
+  createdAt DateTime @default(now())
+  users     users?   @relation(fields: [userId], references: [id])
+
+  @@index([action])
+  @@index([createdAt])
+  @@index([userId])
+}
+
+model blog_categories {
+  id          String       @id
+  name        String
+  slug        String       @unique
+  description String?
+  color       String       @default("#14B8A7")
+  icon        String?
+  sortOrder   Int          @default(0)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime
+  blog_posts  blog_posts[]
+}
+
+model blog_post_tags {
+  postId     String
+  tagId      String
+  blog_posts blog_posts @relation(fields: [postId], references: [id], onDelete: Cascade)
+  blog_tags  blog_tags  @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([postId, tagId])
+}
+
+model blog_posts {
+  id               String           @id
+  title            String
+  slug             String           @unique
+  excerpt          String?
+  content          String
+  cover_image      String?
+  imageAlt         String?
+  category_id      String?
+  author           String
+  author_id        String?
+  status           PostStatus       @default(DRAFT)
+  published_at     DateTime?
+  featured         Boolean          @default(false)
+  allowComments    Boolean          @default(true)
+  sortOrder        Int              @default(0)
+  meta_title       String?
+  meta_description String?
+  views            Int              @default(0)
+  readTime         Int?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime
+  blog_post_tags   blog_post_tags[]
+  blog_categories  blog_categories? @relation(fields: [category_id], references: [id])
+
+  @@index([category_id])
+  @@index([featured])
+  @@index([published_at])
+  @@index([slug])
+  @@index([status])
+}
+
+model blog_tags {
+  id             String           @id
+  name           String           @unique
+  slug           String           @unique
+  blog_post_tags blog_post_tags[]
+}
+
+model country_stats {
+  id          String   @id
+  countryCode String
+  countryName String
+  date        DateTime @db.Date
+  visitors    Int      @default(0)
+  pageViews   Int      @default(0)
+
+  @@unique([countryCode, date])
+}
+
+model daily_stats {
+  id        String   @id
+  date      DateTime @db.Date
+  type      StatType
+  count     Int      @default(0)
+  metadata  Json?
+  createdAt DateTime @default(now())
+
+  @@unique([date, type])
+}
+
+model device_approval_tokens {
+  id          String                @id
+  userId      String
+  token       String                @unique
+  fingerprint String
+  deviceInfo  Json
+  expiresAt   DateTime
+  usedAt      DateTime?
+  used        Boolean               @default(false)
+  action      DeviceApprovalAction?
+  createdAt   DateTime              @default(now())
+  users       users                 @relation(fields: [userId], references: [id])
+
+  @@index([token])
+  @@index([userId])
+}
+
+model document_stats {
+  id         String            @id
+  documentId String
+  eventType  DocumentEventType
+  visitorId  String?
+  ipAddress  String?
+  country    String?
+  timestamp  DateTime          @default(now())
 
   @@index([documentId])
   @@index([eventType])
   @@index([timestamp])
-  @@map("document_stats")
+}
+
+model donation_campaigns {
+  id            String    @id
+  name          String
+  slug          String    @unique
+  description   String?
+  goalAmount    Int?
+  currency      String    @default("USD")
+  startDate     DateTime?
+  endDate       DateTime?
+  isActive      Boolean   @default(true)
+  showProgress  Boolean   @default(true)
+  featuredImage String?
+  totalRaised   Int       @default(0)
+  donorCount    Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime
+
+  @@index([isActive])
+  @@index([slug])
+}
+
+model globe_markers {
+  id                String             @id
+  markerType        MarkerType
+  title             String
+  slug              String             @unique
+  summary           String
+  description       String?
+  country           String
+  region            String?
+  latitude          Float
+  longitude         Float
+  category          MarkerCategory
+  severity          MarkerSeverity     @default(HIGH)
+  status            MarkerStatus       @default(ACTIVE)
+  imageUrl          String?
+  videoUrl          String?
+  logoUrl           String?
+  websiteUrl        String?
+  donateUrl         String?
+  contactUrl        String?
+  organization      String?
+  organizationType  OrganizationType?
+  organizationLogo  String?
+  contactName       String?
+  contactEmail      String?
+  contactPhone      String?
+  staffCount        Int?
+  volunteerCount    Int?
+  volunteersNeeded  Int?
+  budget            Int?
+  fundingNeeded     Int?
+  currency          String?            @default("USD")
+  startDate         DateTime?
+  endDate           DateTime?
+  peopleHelped      Int?
+  peopleTarget      Int?
+  communitiesServed Int?
+  coverageType      CoverageType?      @default(SINGLE)
+  coverageCountries Json?
+  resourcesNeeded   Json?
+  urgentNeeds       Json?
+  projectManager    String?
+  featured          Boolean            @default(false)
+  sortOrder         Int                @default(0)
+  isActive          Boolean            @default(true)
+  reportedAt        DateTime           @default(now())
+  updatedAt_        DateTime?
+  expiresAt         DateTime?
+  viewCount         Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime
+  project_sponsors  project_sponsors[]
+
+  @@index([category])
+  @@index([country])
+  @@index([featured])
+  @@index([isActive])
+  @@index([markerType])
+  @@index([status])
+}
+
+model hardship_applications {
+  id                     String                  @id
+  applicationNumber      String                  @unique
+  firstName              String
+  lastName               String
+  email                  String
+  dateOfBirth            DateTime
+  country                String
+  photoPath              String?
+  photoUrl               String?
+  reason                 String
+  documents              Json?
+  status                 HardshipStatus          @default(PENDING)
+  reviewedBy             String?
+  reviewedAt             DateTime?
+  reviewNotes            String?
+  assignedCreditId       String?                 @unique
+  profileId              String?                 @unique
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime
+  requestedPackageId     String?
+  pay_it_forward_credits pay_it_forward_credits? @relation(fields: [assignedCreditId], references: [id])
+  ambassadors            ambassadors?            @relation(fields: [profileId], references: [id])
+  ambassador_packages    ambassador_packages?    @relation(fields: [requestedPackageId], references: [id])
+
+  @@index([applicationNumber])
+  @@index([createdAt])
+  @@index([email])
+  @@index([status])
+}
+
+model page_views {
+  id        String   @id
+  path      String
+  title     String?
+  visitorId String?
+  ipAddress String?
+  userAgent String?
+  referrer  String?
+  country   String?
+  city      String?
+  sessionId String?
+  duration  Int?
+  timestamp DateTime @default(now())
+
+  @@index([country])
+  @@index([path])
+  @@index([timestamp])
+}
+
+model password_resets {
+  id        String    @id
+  userId    String
+  token     String    @unique
+  expires   DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  users     users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([token])
+  @@index([userId])
+}
+
+model pay_it_forward_credits {
+  id                       String                   @id
+  registrationId           String
+  amount                   Int
+  currency                 String                   @default("USD")
+  status                   CreditStatus             @default(AVAILABLE)
+  usedById                 String?
+  usedAt                   DateTime?
+  reservedForId            String?
+  reservedAt               DateTime?
+  createdAt                DateTime                 @default(now())
+  updatedAt                DateTime
+  packageId                String
+  hardship_applications    hardship_applications?
+  ambassador_packages      ambassador_packages      @relation(fields: [packageId], references: [id])
+  ambassador_registrations ambassador_registrations @relation(fields: [registrationId], references: [id])
+  ambassadors              ambassadors?             @relation(fields: [usedById], references: [id])
+
+  @@index([packageId])
+  @@index([registrationId])
+  @@index([status])
+}
+
+model payment_settings {
+  id                   String   @id
+  stripeEnabled        Boolean  @default(false)
+  stripeTestMode       Boolean  @default(true)
+  stripePublishableKey String?
+  stripeSecretKey      String?
+  stripeWebhookSecret  String?
+  paypalEnabled        Boolean  @default(false)
+  paypalTestMode       Boolean  @default(true)
+  paypalClientId       String?
+  paypalClientSecret   String?
+  bankTransferEnabled  Boolean  @default(false)
+  bankCountry          String?  @default("NZ")
+  bankName             String?
+  bankAccountName      String?
+  bankAccountNumber    String?
+  bankRoutingNumber    String?
+  bankInstructions     String?
+  defaultCurrency      String   @default("USD")
+  minDonationAmount    Int      @default(100)
+  suggestedAmounts     String   @default("1000,2500,5000,10000")
+  sendReceiptEmails    Boolean  @default(true)
+  receiptFromName      String?
+  receiptFromEmail     String?
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime
+}
+
+model permissions {
+  id               String             @id
+  name             String             @unique
+  slug             String             @unique
+  description      String?
+  module           String
+  action           String
+  createdAt        DateTime           @default(now())
+  role_permissions role_permissions[]
+  user_permissions user_permissions[]
+
+  @@unique([module, action])
+  @@index([slug])
+}
+
+model project_sponsors {
+  id            String        @id
+  projectId     String
+  name          String
+  logoUrl       String?
+  websiteUrl    String?
+  amount        Int?
+  currency      String?       @default("USD")
+  isPublic      Boolean       @default(true)
+  createdAt     DateTime      @default(now())
+  globe_markers globe_markers @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+model projects {
+  id               String          @id
+  title            String
+  slug             String          @unique
+  summary          String
+  description      String
+  coverImage       String?
+  category         ProjectCategory @default(HUMANITARIAN)
+  status           ProjectStatus   @default(ACTIVE)
+  tags             String[]
+  country          String
+  countryCode      String?
+  region           String?
+  city             String?
+  latitude         Float?
+  longitude        Float?
+  organization     String?
+  organizationType String?
+  websiteUrl       String?
+  donateUrl        String?
+  progress         Int             @default(0)
+  goalAmount       Int             @default(0)
+  raisedAmount     Int             @default(0)
+  currency         String          @default("USD")
+  donorCount       Int             @default(0)
+  beneficiaryCount Int             @default(0)
+  volunteerCount   Int             @default(0)
+  volunteerNeeded  Int             @default(0)
+  staffCount       Int             @default(0)
+  start_date       DateTime?
+  end_date         DateTime?
+  featured         Boolean         @default(false)
+  sortOrder        Int             @default(0)
+  isActive         Boolean         @default(true)
+  viewCount        Int             @default(0)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime
+
+  @@index([category])
+  @@index([country])
+  @@index([featured])
+  @@index([isActive])
+  @@index([slug])
+  @@index([status])
+}
+
+model resource_categories {
+  id          String          @id
+  name        String          @unique
+  slug        String          @unique
+  description String?
+  icon        String?
+  color       String?         @default("#14B8A7")
+  sortOrder   Int             @default(0)
+  isActive    Boolean         @default(true)
+  showInNav   Boolean         @default(true)
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime
+  section     ResourceSection @default(DOCUMENTS)
+  resources   resources[]
+
+  @@index([isActive])
+  @@index([section])
+  @@index([slug])
+}
+
+model resource_downloads {
+  id           String    @id
+  resourceId   String
+  token        String    @unique
+  expiresAt    DateTime
+  userId       String?
+  ipAddress    String?
+  userAgent    String?
+  downloadedAt DateTime  @default(now())
+  resources    resources @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([expiresAt])
+  @@index([resourceId])
+  @@index([token])
+}
+
+model resource_share_events {
+  id         String    @id
+  resourceId String
+  platform   String
+  ipAddress  String?
+  userAgent  String?
+  referrer   String?
+  createdAt  DateTime  @default(now())
+  resources  resources @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([platform])
+  @@index([resourceId])
+}
+
+model resource_tag_rels {
+  resourceId    String
+  tagId         String
+  resources     resources     @relation(fields: [resourceId], references: [id], onDelete: Cascade)
+  resource_tags resource_tags @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([resourceId, tagId])
+}
+
+model resource_tags {
+  id                String              @id
+  name              String              @unique
+  slug              String              @unique
+  resource_tag_rels resource_tag_rels[]
+}
+
+model resources {
+  id                    String                  @id
+  title                 String
+  slug                  String                  @unique
+  description           String?
+  content               String?
+  type                  ResourceType            @default(DOCUMENT)
+  categoryId            String?
+  fileName              String?
+  filePath              String?
+  fileType              String?
+  fileSize              Int?
+  thumbnailPath         String?
+  externalUrl           String?
+  embedCode             String?
+  duration              Int?
+  author                String?
+  source                String?
+  publishedAt           DateTime?
+  accessLevel           AccessLevel             @default(PUBLIC)
+  requiresAuth          Boolean                 @default(false)
+  featured              Boolean                 @default(false)
+  sortOrder             Int                     @default(0)
+  isActive              Boolean                 @default(true)
+  viewCount             Int                     @default(0)
+  downloadCount         Int                     @default(0)
+  createdBy             String?
+  createdAt             DateTime                @default(now())
+  updatedAt             DateTime
+  allowSharing          Boolean                 @default(true)
+  shareCount            Int                     @default(0)
+  shareId               String?                 @unique
+  resource_downloads    resource_downloads[]
+  resource_share_events resource_share_events[]
+  resource_tag_rels     resource_tag_rels[]
+  resource_categories   resource_categories?    @relation(fields: [categoryId], references: [id])
+
+  @@index([accessLevel])
+  @@index([categoryId])
+  @@index([featured])
+  @@index([isActive])
+  @@index([slug])
+  @@index([type])
+}
+
+model role_assignments {
+  id          String   @id
+  userId      String
+  roleId      String
+  action      String
+  performedBy String
+  reason      String?
+  createdAt   DateTime @default(now())
+  roles       roles    @relation(fields: [roleId], references: [id])
+  users       users    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+}
+
+model role_permissions {
+  roleId       String
+  permissionId String
+  permissions  permissions @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  roles        roles       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model roles {
+  id               String             @id
+  name             String             @unique
+  slug             String             @unique
+  description      String?
+  isSystem         Boolean            @default(false)
+  priority         Int                @default(0)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime
+  role_assignments role_assignments[]
+  role_permissions role_permissions[]
+  user_roles       user_roles[]
+
+  @@index([slug])
+}
+
+model sessions {
+  id           String   @id
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  lastActivity DateTime @default(now())
+  createdAt    DateTime @default(now())
+  users        users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model site_donations {
+  id                    String              @id
+  amount                Int
+  currency              String              @default("USD")
+  donationType          DonationType        @default(ONE_TIME)
+  paymentMethod         PaymentMethod       @default(STRIPE)
+  stripePaymentIntentId String?             @unique
+  stripeChargeId        String?
+  stripeCustomerId      String?
+  paypalOrderId         String?             @unique
+  paypalCaptureId       String?
+  bankReference         String?
+  bankAccountLast4      String?
+  userId                String?
+  email                 String
+  name                  String?
+  isAnonymous           Boolean             @default(false)
+  country               String?
+  message               String?
+  dedication            String?
+  campaign              String?
+  source                String?
+  projectId             String?
+  status                DonationStatus      @default(PENDING)
+  stripeSubscriptionId  String?
+  paypalSubscriptionId  String?
+  subscriptionStatus    SubscriptionStatus?
+  receiptSent           Boolean             @default(false)
+  receiptSentAt         DateTime?
+  createdAt             DateTime            @default(now())
+  processedAt           DateTime?
+  refundedAt            DateTime?
+
+  @@index([createdAt])
+  @@index([email])
+  @@index([paymentMethod])
+  @@index([projectId])
+  @@index([status])
+  @@index([userId])
+}
+
+model site_settings {
+  id                    String   @id
+  siteName              String   @default("New World Alliances Foundation")
+  siteTagline           String?
+  siteLogo              String?
+  siteFavicon           String?
+  siteDescription       String?
+  footerText            String?  @default("Empowering communities through diplomacy, cooperation, and practical resources for global change.")
+  contactEmail          String?
+  contactPhone          String?
+  contactAddress        String?
+  socialFacebook        String?
+  socialTwitter         String?
+  socialLinkedIn        String?
+  socialInstagram       String?
+  primaryColor          String?  @default("#14B8A7")
+  accentColor           String?  @default("#F97316")
+  updatedAt             DateTime
+  contactCity           String?
+  contactCountry        String?  @default("New Zealand")
+  contactPhoneSecondary String?
+  contactPostalCode     String?
+  contactState          String?
+  hoursFriday           String?  @default("9:00 AM - 6:00 PM")
+  hoursMonday           String?  @default("9:00 AM - 6:00 PM")
+  hoursSaturday         String?  @default("10:00 AM - 2:00 PM")
+  hoursSunday           String?  @default("Closed")
+  hoursThursday         String?  @default("9:00 AM - 6:00 PM")
+  hoursTuesday          String?  @default("9:00 AM - 6:00 PM")
+  hoursWednesday        String?  @default("9:00 AM - 6:00 PM")
+  mapLatitude           Float?
+  mapLongitude          Float?
+  mapZoom               Int      @default(15)
+  socialYouTube         String?
+}
+
+model site_stats {
+  id                 String  @id
+  label              String
+  value              Int
+  suffix             String?
+  display_order      Int
+  subscriberCount    Int     @default(0)
+  donorCount         Int     @default(0)
+  volunteerCount     Int     @default(0)
+  partnerCount       Int     @default(0)
+  memberCount        Int     @default(0)
+  blogPostPublished  Int     @default(0)
+  resourcesPublished Int     @default(0)
+  projectsActive     Boolean @default(false)
+}
+
+model user_permissions {
+  id           String      @id
+  userId       String
+  permissionId String
+  granted      Boolean     @default(true)
+  assignedBy   String?
+  assignedAt   DateTime    @default(now())
+  expiresAt    DateTime?
+  permissions  permissions @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  users        users       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permissionId])
+  @@index([userId])
+}
+
+model user_roles {
+  id         String    @id
+  userId     String
+  roleId     String
+  assignedBy String?
+  assignedAt DateTime  @default(now())
+  expiresAt  DateTime?
+  roles      roles     @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  users      users     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roleId])
+  @@index([userId])
+}
+
+model users {
+  id                     String                   @id
+  email                  String                   @unique
+  emailVerified          DateTime?
+  passwordHash           String
+  name                   String?
+  image                  String?
+  slug                   String                   @unique
+  status                 UserStatus               @default(PENDING)
+  membershipType         MembershipType           @default(FREE)
+  membershipExpires      DateTime?
+  twoFactorEnabled       Boolean                  @default(false)
+  twoFactorSecret        String?
+  lastLoginAt            DateTime?
+  lastLoginIp            String?
+  failedLoginAttempts    Int                      @default(0)
+  lockedUntil            DateTime?
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime
+  deletedAt              DateTime?
+  requireDeviceApproval  Boolean                  @default(true)
+  accounts               accounts[]
+  approved_devices       approved_devices[]
+  audit_logs             audit_logs[]
+  device_approval_tokens device_approval_tokens[]
+  password_resets        password_resets[]
+  role_assignments       role_assignments[]
+  sessions               sessions[]
+  user_permissions       user_permissions[]
+  user_roles             user_roles[]
+  verification_tokens    verification_tokens[]
+
+  @@index([email])
+  @@index([slug])
+  @@index([status])
+}
+
+model verification_tokens {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+  userId     String
+  createdAt  DateTime @default(now())
+  users      users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([identifier, token])
+}
+
+model visitor_sessions {
+  id          String    @id
+  visitorId   String
+  landingPage String?
+  exitPage    String?
+  duration    Int?
+  pageCount   Int       @default(0)
+  ipAddress   String?
+  userAgent   String?
+  country     String?
+  city        String?
+  device      String?
+  browser     String?
+  os          String?
+  referrer    String?
+  utmSource   String?
+  utmMedium   String?
+  utmCampaign String?
+  startedAt   DateTime  @default(now())
+  endedAt     DateTime?
+
+  @@index([startedAt])
+  @@index([visitorId])
+}
+
+enum AccessLevel {
+  PUBLIC
+  REGISTERED
+  MEMBER
+  ADMIN
+}
+
+enum AmbassadorPaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  REFUNDED
+}
+
+enum AmbassadorStatus {
+  ACTIVE
+  EXPIRED
+  SUSPENDED
+  CANCELLED
+}
+
+enum CoverageType {
+  SINGLE
+  REGIONAL
+  GLOBAL
+}
+
+enum CreditStatus {
+  AVAILABLE
+  RESERVED
+  USED
+  EXPIRED
+}
+
+enum DeviceApprovalAction {
+  APPROVED
+  DENIED
+}
+
+enum DeviceStatus {
+  PENDING
+  APPROVED
+  BLOCKED
+  EXPIRED
+}
+
+enum DeviceType {
+  DESKTOP
+  LAPTOP
+  TABLET
+  MOBILE
+  UNKNOWN
 }
 
 enum DocumentEventType {
@@ -560,22 +983,146 @@ enum DocumentEventType {
   PREVIEW
 }
 
-// ============================================
-// ANALYTICS - DAILY AGGREGATES
-// ============================================
-model DailyStat {
-  id          String   @id @default(cuid())
-  date        DateTime @db.Date
-  type        StatType
+enum DonationStatus {
+  PENDING
+  PROCESSING
+  SUCCEEDED
+  FAILED
+  CANCELLED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
 
-  // Metrics
-  count       Int      @default(0)
-  metadata    Json?    // Additional data
+enum DonationType {
+  ONE_TIME
+  MONTHLY
+  YEARLY
+}
 
-  createdAt   DateTime @default(now())
+enum HardshipStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  CREDIT_ASSIGNED
+  COMPLETED
+  DECLINED
+  MORE_INFO
+}
 
-  @@unique([date, type])
-  @@map("daily_stats")
+enum MarkerCategory {
+  CONFLICT
+  FAMINE
+  DISASTER
+  DISPLACEMENT
+  HEALTH
+  CLIMATE
+  HUMAN_RIGHTS
+  POVERTY
+  FOOD_AID
+  MEDICAL
+  EDUCATION
+  SHELTER
+  CLEAN_WATER
+  HUMANITARIAN
+  DEVELOPMENT
+  ADVOCACY
+}
+
+enum MarkerSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+}
+
+enum MarkerStatus {
+  ACTIVE
+  ESCALATING
+  IMPROVING
+  COMPLETED
+  PAUSED
+  RESOLVED
+  ARCHIVED
+}
+
+enum MarkerType {
+  CRISIS
+  PROJECT
+}
+
+enum MembershipType {
+  FREE
+  BASIC
+  PREMIUM
+  LIFETIME
+}
+
+enum OrganizationType {
+  NGO
+  NON_PROFIT
+  GOVERNMENT
+  UN_AGENCY
+  FAITH_BASED
+  COMMUNITY
+  CORPORATE
+  OTHER
+}
+
+enum PaymentMethod {
+  STRIPE
+  PAYPAL
+  BANK_TRANSFER
+}
+
+enum PortalSyncStatus {
+  PENDING
+  SYNCING
+  SYNCED
+  FAILED
+}
+
+enum PostStatus {
+  DRAFT
+  SCHEDULED
+  PUBLISHED
+  ARCHIVED
+}
+
+enum ProjectCategory {
+  FOOD_AID
+  MEDICAL
+  EDUCATION
+  SHELTER
+  CLEAN_WATER
+  SOLAR_ENERGY
+  HUMANITARIAN
+  DEVELOPMENT
+  DISASTER_RELIEF
+  INFRASTRUCTURE
+}
+
+enum ProjectStatus {
+  PLANNING
+  ACTIVE
+  PAUSED
+  COMPLETED
+  CANCELLED
+}
+
+enum ResourceSection {
+  DOCUMENTS
+  MEDIA
+  NEWSLETTERS
+  HELP_SUPPORT
+}
+
+enum ResourceType {
+  DOCUMENT
+  VIDEO
+  AUDIO
+  IMAGE
+  ARTICLE
+  EXTERNAL
 }
 
 enum StatType {
@@ -590,1130 +1137,17 @@ enum StatType {
   PAY_IT_FORWARD_PURCHASES
 }
 
-// ============================================
-// ANALYTICS - COUNTRY STATS
-// ============================================
-model CountryStat {
-  id          String   @id @default(cuid())
-  countryCode String   // ISO country code
-  countryName String
-  date        DateTime @db.Date
-
-  visitors    Int      @default(0)
-  pageViews   Int      @default(0)
-
-  @@unique([countryCode, date])
-  @@map("country_stats")
-}
-
-// ============================================
-// VISITOR SESSIONS
-// ============================================
-model VisitorSession {
-  id          String   @id @default(cuid())
-  visitorId   String   // Persistent visitor ID (cookie)
-
-  // Session Info
-  landingPage String?
-  exitPage    String?
-  duration    Int?    // Total session duration
-  pageCount   Int      @default(0)
-
-  // Visitor Info
-  ipAddress   String?
-  userAgent   String?
-  country     String?
-  city        String?
-  device      String?    // mobile, tablet, desktop
-  browser     String?
-  os          String?
-
-  // Attribution
-  referrer    String?
-  utmSource   String?
-  utmMedium   String?
-  utmCampaign String?
-
-  startedAt   DateTime @default(now())
-  endedAt     DateTime?
-
-  @@index([visitorId])
-  @@index([startedAt])
-  @@map("visitor_sessions")
-}
-
-// ============================================
-// APPROVED DEVICES (Trust & Security)
-// ============================================
-model ApprovedDevice {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-
-  // Device Identification
-  fingerprint String   @unique  // Hash of device characteristics
-  nickname    String?           // "My MacBook", "Office PC"
-
-  // Device Info
-  browser     String            // Chrome, Firefox, Safari
-  browserVersion String?
-  os          String            // Windows, macOS, iOS, Android
-  osVersion   String?
-  deviceType  DeviceType        @default(DESKTOP)
-
-  // Screen Info
-  screenWidth   Int?
-  screenHeight  Int?
-
-  // Location (from IP at time of approval)
-  ipAddress   String?
-  country     String?
-  city        String?
-
-  // Status
-  status      DeviceStatus @default(PENDING)
-  approvedAt  DateTime?
-  approvedBy  String?      // IP or session that approved
-  expiresAt   DateTime?    // Optional expiration
-
-  // Activity Tracking
-  lastUsedAt  DateTime @default(now())
-  usedCount   Int      @default(0)
-
-  // Metadata
-  createdAt   DateTime @default(now())
-
-  @@index([userId])
-  @@index([fingerprint])
-  @@map("approved_devices")
-}
-
-enum DeviceType {
-  DESKTOP
-  LAPTOP
-  TABLET
-  MOBILE
-  UNKNOWN
-}
-
-enum DeviceStatus {
-  PENDING     // Awaiting approval
-  APPROVED    // User approved
-  BLOCKED     // User blocked this device
-  EXPIRED     // Approval expired
-}
-
-// ============================================
-// DEVICE APPROVAL TOKENS
-// ============================================
-model DeviceApprovalToken {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-
-  // Token
-  token       String   @unique
-  fingerprint String           // Device being approved
-
-  // Device info at request time
-  deviceInfo  Json              // Full DeviceInfo object
-
-  // Expiry
-  expiresAt   DateTime
-  usedAt      DateTime?
-  used        Boolean  @default(false)
-
-  // Action taken
-  action      DeviceApprovalAction?
-
-  createdAt   DateTime @default(now())
-
-  @@index([token])
-  @@index([userId])
-  @@map("device_approval_tokens")
-}
-
-enum DeviceApprovalAction {
-  APPROVED
-  DENIED
-}
-
-// ============================================
-// ENUMS
-// ============================================
-enum UserStatus {
-  PENDING   // Awaiting email verification
-  ACTIVE    // Fully active
-  SUSPENDED // Temporarily suspended
-  BANNED    // Permanently banned
-  INACTIVE  // Haven't logged in for 90+ days
-}
-
-enum MembershipType {
-  FREE
-  BASIC
-  PREMIUM
-  LIFETIME
-}
-
-// ============================================
-// USER
-// ============================================
-model User {
-  id                String    @id @default(cuid())
-  email             String    @unique
-  emailVerified     DateTime?
-  passwordHash      String
-  name              String?
-  image             String?
-  slug              String    @unique
-
-  // Account Status
-  status            UserStatus @default(PENDING)
-  membershipType    MembershipType @default(FREE)
-  membershipExpires DateTime?
-
-  // Security
-  twoFactorEnabled  Boolean   @default(false)
-  twoFactorSecret   String?
-  lastLoginAt       DateTime?
-  lastLoginIp       String?
-  failedLoginAttempts Int     @default(0)
-  lockedUntil       DateTime?
-
-  // Sessions & Tokens
-  sessions          Session[]
-  accounts          Account[]
-  verificationTokens VerificationToken[]
-  passwordResets    PasswordReset[]
-
-  // RBAC
-  roles             UserRole[]
-  permissions       UserPermission[]
-  roleAssignments   RoleAssignment[]
-
-
-  // Audit
-  auditLogs         AuditLog[]
-
-  // Security - Device Trust
-  devices              ApprovedDevice[]
-  deviceApprovalTokens DeviceApprovalToken[]
-
-  // Settings
-  requireDeviceApproval Boolean @default(true)
-
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  deletedAt         DateTime? // Soft delete
-
-  @@index([email])
-  @@index([slug])
-  @@index([status])
-  @@map("users")
-}
-
-// ============================================
-// SESSION (NextAuth)
-// ============================================
-model Session {
-  id           String   @id @default(cuid())
-  sessionToken String   @unique
-  userId       String
-  expires      DateTime
-  lastActivity DateTime @default(now())
-  createdAt    DateTime @default(now())
-
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@map("sessions")
-}
-
-// ============================================
-// ACCOUNT (OAuth providers)
-// ============================================
-model Account {
-  id                String  @id @default(cuid())
-  userId            String
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String? @db.Text
-  session_state     String?
-  createdAt         DateTime @default(now())
-
-  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([provider, providerAccountId])
-  @@index([userId])
-  @@map("accounts")
-}
-
-// ============================================
-// VERIFICATION TOKEN
-// ============================================
-model VerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-  userId     String
-  createdAt  DateTime @default(now())
-
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([identifier, token])
-  @@map("verification_tokens")
-}
-
-// ============================================
-// PASSWORD RESET
-// ============================================
-model PasswordReset {
-  id        String   @id @default(cuid())
-  userId    String
-  token     String   @unique
-  expires   DateTime
-  usedAt    DateTime?
-  createdAt DateTime @default(now())
-
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId])
-  @@index([token])
-  @@map("password_resets")
-}
-
-// ============================================
-// ROLES
-// ============================================
-model Role {
-  id          String    @id @default(cuid())
-  name        String    @unique // e.g., "Admin", "Editor", "Member"
-  slug        String    @unique // e.g., "admin", "editor", "member"
-  description String?
-  isSystem    Boolean   @default(false) // Cannot be deleted
-  priority    Int       @default(0) // Higher = more permissions
-
-  // Relations
-  permissions RolePermission[]
-  users       UserRole[]
-  assignments RoleAssignment[]
-
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-
-  @@index([slug])
-  @@map("roles")
-}
-
-// ============================================
-// PERMISSIONS
-// ============================================
-model Permission {
-  id          String    @id @default(cuid())
-  name        String    @unique // e.g., "documents.create"
-  slug        String    @unique
-  description String?
-  module      String // e.g., "documents", "users", "settings"
-  action      String // e.g., "create", "read", "update", "delete"
-
-  // Relations
-  roles       RolePermission[]
-  users       UserPermission[]
-
-  createdAt   DateTime  @default(now())
-
-  @@unique([module, action])
-  @@index([slug])
-  @@map("permissions")
-}
-
-// ============================================
-// ROLE-PERMISSION RELATION
-// ============================================
-model RolePermission {
-  roleId       String
-  permissionId String
-
-  role         Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@id([roleId, permissionId])
-  @@map("role_permissions")
-}
-
-// ============================================
-// USER-ROLE RELATION
-// ============================================
-model UserRole {
-  id        String   @id @default(cuid())
-  userId    String
-  roleId    String
-  assignedBy String?
-  assignedAt DateTime @default(now())
-  expiresAt DateTime? // Optional expiration
-
-  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role      Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, roleId])
-  @@index([userId])
-  @@map("user_roles")
-}
-
-// ============================================
-// USER-PERMISSION RELATION (Individual Overrides)
-// ============================================
-model UserPermission {
-  id           String   @id @default(cuid())
-  userId       String
-  permissionId String
-  granted      Boolean  @default(true) // true = grant, false = deny
-  assignedBy   String?
-  assignedAt   DateTime @default(now())
-  expiresAt    DateTime?
-
-  user         User @relation(fields: [userId], references: [id], onDelete: Cascade)
-  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, permissionId])
-  @@index([userId])
-  @@map("user_permissions")
-}
-
-// ============================================
-// ROLE ASSIGNMENT LOG (Audit)
-// ============================================
-model RoleAssignment {
-  id          String   @id @default(cuid())
-  userId      String
-  roleId      String
-  action      String // "assigned", "removed"
-  performedBy String
-  reason      String?
-  createdAt   DateTime @default(now())
-
-  user        User @relation(fields: [userId], references: [id])
-  role        Role @relation(fields: [roleId], references: [id])
-
-  @@index([userId])
-  @@map("role_assignments")
-}
-
-// ============================================
-// AUDIT LOG
-// ============================================
-model AuditLog {
-  id          String   @id @default(cuid())
-  userId      String?
-  action      String // e.g., "user.login", "document.create"
-  entity      String? // e.g., "User", "Document"
-  entityId    String?
-  ipAddress   String?
-  userAgent   String?
-  details     Json? // Additional context
-  createdAt   DateTime @default(now())
-
-  user        User? @relation(fields: [userId], references: [id])
-
-  @@index([userId])
-  @@index([action])
-  @@index([createdAt])
-  @@map("audit_logs")
-}
-
-// ============================================
-// DONATION TYPE ENUM
-// ============================================
-enum DonationType {
-  ONE_TIME        // Single donation
-  MONTHLY         // Monthly recurring
-  YEARLY          // Yearly recurring
-}
-
-// ============================================
-// DONATION STATUS ENUM
-// ============================================
-enum DonationStatus {
-  PENDING         // Created, awaiting payment
-  PROCESSING      // Payment in progress
-  SUCCEEDED       // Payment successful
-  FAILED          // Payment failed
-  CANCELLED       // Cancelled by user
-  REFUNDED        // Fully refunded
-  PARTIALLY_REFUNDED // Partially refunded
-}
-
-// ============================================
-// PAYMENT METHOD ENUM
-// ============================================
-enum PaymentMethod {
-  STRIPE          // Credit/Debit cards via Stripe
-  PAYPAL          // PayPal
-  BANK_TRANSFER   // Direct bank transfer
-}
-
-// ============================================
-// SUBSCRIPTION STATUS ENUM
-// ============================================
 enum SubscriptionStatus {
-  ACTIVE          // Active subscription
-  PAST_DUE        // Payment failed
-  CANCELLED       // Cancelled
-  EXPIRED         // Ended
-}
-
-// ============================================
-// SITE DONATIONS (Koha)
-// ============================================
-model SiteDonation {
-  id              String   @id @default(cuid())
-
-  // Amount (stored in cents for precision)
-  amount          Int              // Amount in cents
-  currency        String           @default("USD")
-
-  // Donation Type
-  donationType    DonationType     @default(ONE_TIME)
-
-  // Payment Method
-  paymentMethod   PaymentMethod    @default(STRIPE)
-
-  // Stripe
-  stripePaymentIntentId String?    @unique
-  stripeChargeId        String?
-  stripeCustomerId      String?
-
-  // PayPal
-  paypalOrderId         String?    @unique
-  paypalCaptureId       String?
-
-  // Bank Transfer
-  bankReference         String?    // Reference number for tracking
-  bankAccountLast4      String?    // Last 4 digits of account (for verification)
-
-  // Donor Info
-  userId          String?          // If logged in
-  email           String
-  name            String?
-  isAnonymous     Boolean          @default(false)
-
-  // Optional Info
-  country         String?
-  message         String?          @db.Text
-  dedication      String?          @db.Text // In honor/memory of
-
-  // Campaign/Source
-  campaign        String?          // e.g., "homepage", "appeal-2024"
-  source          String?          // e.g., "header-button", "footer"
-  projectId       String?          // If donating to specific project
-
-  // Status
-  status          DonationStatus   @default(PENDING)
-
-  // Recurring (if subscription)
-  stripeSubscriptionId String?
-  paypalSubscriptionId String?
-  subscriptionStatus   SubscriptionStatus?
-
-  // Receipt
-  receiptSent     Boolean          @default(false)
-  receiptSentAt   DateTime?
-
-  // Timestamps
-  createdAt       DateTime         @default(now())
-  processedAt     DateTime?
-  refundedAt      DateTime?
-
-  @@index([email])
-  @@index([userId])
-  @@index([status])
-  @@index([createdAt])
-  @@index([paymentMethod])
-  @@index([projectId])
-  @@map("site_donations")
-}
-
-// ============================================
-// DONATION CAMPAIGNS
-// ============================================
-model DonationCampaign {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?  @db.Text
-
-  // Goal
-  goalAmount      Int?     // Goal in cents
-  currency        String   @default("USD")
-  startDate       DateTime?
-  endDate         DateTime?
-
-  // Display
-  isActive        Boolean  @default(true)
-  showProgress    Boolean  @default(true)
-  featuredImage   String?
-
-  // Stats
-  totalRaised     Int      @default(0) // In cents
-  donorCount      Int      @default(0)
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@index([slug])
-  @@index([isActive])
-  @@map("donation_campaigns")
-}
-
-// ============================================
-// PAYMENT SETTINGS
-// ============================================
-model PaymentSettings {
-  id              String   @id @default(cuid())
-
-  // Stripe
-  stripeEnabled       Boolean  @default(false)
-  stripeTestMode      Boolean  @default(true)
-  stripePublishableKey String?
-  stripeSecretKey     String?
-  stripeWebhookSecret String?
-
-  // PayPal
-  paypalEnabled       Boolean  @default(false)
-  paypalTestMode      Boolean  @default(true)
-  paypalClientId      String?
-  paypalClientSecret  String?
-
-  // Bank Transfer
-  bankTransferEnabled Boolean  @default(false)
-  bankCountry         String?  @default("NZ") // Country where bank transfer is available
-  bankName            String?
-  bankAccountName     String?
-  bankAccountNumber   String?
-  bankRoutingNumber   String?  // SWIFT/BIC for international
-  bankInstructions    String?  @db.Text
-
-  // General
-  defaultCurrency     String   @default("USD")
-  minDonationAmount   Int      @default(100) // Minimum in cents ($1)
-  suggestedAmounts    String   @default("1000,2500,5000,10000") // Comma-separated cents
-
-  // Receipts
-  sendReceiptEmails   Boolean  @default(true)
-  receiptFromName     String?
-  receiptFromEmail    String?
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  @@map("payment_settings")
-}
-
-// ============================================
-// AMBASSADOR PAYMENT STATUS
-// ============================================
-enum AmbassadorPaymentStatus {
-  PENDING
-  PROCESSING
-  COMPLETED
-  FAILED
-  REFUNDED
-}
-
-// ============================================
-// AMBASSADOR STATUS
-// ============================================
-enum AmbassadorStatus {
   ACTIVE
-  EXPIRED
-  SUSPENDED
+  PAST_DUE
   CANCELLED
+  EXPIRED
 }
 
-enum PortalSyncStatus {
-  PENDING    // Waiting to be synced
-  SYNCING    // Currently syncing
-  SYNCED     // Successfully synced
-  FAILED     // Sync failed
-}
-
-// ============================================
-// PAY IT FORWARD CREDIT STATUS
-// ============================================
-enum CreditStatus {
-  AVAILABLE    // Ready to be assigned
-  RESERVED     // Held for approved hardship applicant
-  USED         // Assigned to someone
-  EXPIRED      // No longer valid
-}
-
-// ============================================
-// HARDSHIP APPLICATION STATUS
-// ============================================
-enum HardshipStatus {
-  PENDING          // Awaiting review
-  UNDER_REVIEW     // Admin is reviewing
-  APPROVED         // Approved, awaiting credit assignment
-  CREDIT_ASSIGNED  // Credit assigned, ready to complete
-  COMPLETED        // Ambassador profile created
-  DECLINED         // Application declined
-  MORE_INFO        // More information requested
-}
-
-// ============================================
-// AMBASSADOR PACKAGES
-// ============================================
-model AmbassadorPackage {
-  id          String   @id @default(cuid())
-  name        String
-  slug        String   @unique
-  description String?  @db.Text
-
-  // Pricing
-  price       Int      // Price in cents
-  currency    String   @default("USD")
-
-  // Composition
-  adults      Int      @default(1)
-  children    Int      @default(0)
-  maxChildren Int?
-
-  // Age restrictions
-  minAge      Int?     // Minimum age (e.g., 0 for child, 18 for adult)
-  maxAge      Int?     // Maximum age (e.g., 64 for adult, null for senior)
-
-  // Display
-  isActive    Boolean  @default(true)
-  sortOrder   Int      @default(0)
-  color       String?  // Hex color for display
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  registrations AmbassadorRegistration[]
-  payItForwardCredits PayItForwardCredit[]
-  hardshipApplications HardshipApplication[]
-
-  @@index([slug])
-  @@index([isActive])
-  @@map("ambassador_packages")
-}
-
-// ============================================
-// AMBASSADOR REGISTRATIONS
-// ============================================
-model AmbassadorRegistration {
-  id               String   @id @default(cuid())
-  orderNumber      String   @unique
-
-  // Package
-  packageId        String
-  package          AmbassadorPackage @relation(fields: [packageId], references: [id])
-
-  // Pricing
-  packageAmount    Int      // Package price in cents
-  currency         String   @default("USD")
-
-  // Pay It Forward
-  payItForwardQty  Int      @default(0)  // Number of spots purchased for others
-  payItForwardAmt  Int      @default(0)  // Total PIF amount in cents
-
-  // Totals
-  totalAmount      Int      // Total amount in cents
-
-  // Payment
-  paymentStatus    AmbassadorPaymentStatus @default(PENDING)
-  paymentMethod    String?  // "stripe", "paypal", "apple_pay", "google_pay"
-  stripePaymentId  String?
-  paypalOrderId    String?
-  stripeSessionId  String?
-
-  // Contact (for the purchaser)
-  contactEmail     String
-  contactName      String
-
-  // Timestamps
-  paidAt           DateTime?
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  // Relations
-  members          Ambassador[]
-  payItForwardCredits PayItForwardCredit[]
-
-  @@index([orderNumber])
-  @@index([contactEmail])
-  @@index([paymentStatus])
-  @@index([createdAt])
-  @@map("ambassador_registrations")
-}
-
-// ============================================
-// AMBASSADORS (Peace Ambassador List)
-// ============================================
-// Note: Ambassadors are NOT website users. They are Peace Ambassadors
-// managed in the portal. This table is a local cache for display purposes.
-// Full details are in the portal, website only stores minimal info.
-model Ambassador {
-  id               String   @id @default(cuid())
-  ambassadorId     String   @unique // Unique Ambassador ID (e.g., "AMB-2024-0001")
-
-  // Registration (null if hardship)
-  registrationId   String?
-  registration     AmbassadorRegistration? @relation(fields: [registrationId], references: [id], onDelete: SetNull)
-
-  // Personal Details (minimal - portal has full details)
-  firstName        String
-  lastName         String
-  email            String   @unique
-  emailIv          String?  // Encryption IV for email
-  emailAuthTag     String?  // Encryption auth tag for email
-  dateOfBirth      DateTime
-  country          String
-
-  // Photo
-  photoPath        String?  // MinIO path
-  photoUrl         String?  // Public URL
-
-  // Status
-  isVerified       Boolean  @default(false)
-  status           AmbassadorStatus @default(ACTIVE)
-
-  // Hardship tracking
-  isHardship       Boolean  @default(false)
-  hardshipApplicationId String? @unique
-
-  // Portal Integration (populated AFTER portal sync)
-  peaceAmbassadorNumber String? @unique // PA number from portal (e.g., "PAMB-2026-XXXXXX")
-  portalUserId           String? @unique // User ID from portal
-  portalSyncedAt         DateTime?       // When portal sync completed
-  portalSyncStatus       PortalSyncStatus @default(PENDING)
-  portalSyncError        String? @db.Text
-  portalSyncRetries      Int     @default(0)
-
-  // Ambassador Card
-  cardIssued       Boolean  @default(false)
-  cardIssuedAt     DateTime?
-
-  // Timestamps
-  createdAt        DateTime @default(now())
-  updatedAt        DateTime @updatedAt
-
-  // Relations
-  usedCredits      PayItForwardCredit[]  @relation("CreditUsedBy")
-  hardshipApplication HardshipApplication?
-
-  @@index([email])
-  @@index([ambassadorId])
-  @@index([country])
-  @@index([status])
-  @@index([portalSyncStatus])
-  @@map("ambassadors")
-}
-
-// ============================================
-// PAY IT FORWARD CREDITS
-// ============================================
-model PayItForwardCredit {
-  id             String   @id @default(cuid())
-
-  // Who purchased this credit
-  registrationId String
-  registration   AmbassadorRegistration @relation(fields: [registrationId], references: [id])
-
-  // Package being sponsored
-  packageId      String
-  package        AmbassadorPackage @relation(fields: [packageId], references: [id])
-
-  // Value
-  amount         Int      // Amount in cents
-  currency       String   @default("USD")
-
-  // Status
-  status         CreditStatus @default(AVAILABLE)
-
-  // Assignment (when used by hardship applicant)
-  usedById       String?   // Ambassador that used this credit
-  usedBy         Ambassador? @relation("CreditUsedBy", fields: [usedById], references: [id])
-  usedAt         DateTime?
-
-  // Reservation (when held for approved applicant)
-  reservedForId  String?   // HardshipApplication ID
-  reservedAt     DateTime?
-
-  // Relations
-  hardshipAssignment HardshipApplication?
-
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
-
-  @@index([status])
-  @@index([registrationId])
-  @@index([packageId])
-  @@map("pay_it_forward_credits")
-}
-
-// ============================================
-// HARDSHIP APPLICATIONS
-// ============================================
-model HardshipApplication {
-  id          String   @id @default(cuid())
-  applicationNumber String @unique
-
-  // Applicant Details
-  firstName   String
-  lastName    String
-  email       String
-  dateOfBirth DateTime
-  country     String
-  photoPath   String?
-  photoUrl    String?
-
-  // Requested Package (what they need)
-  requestedPackageId String?
-  requestedPackage   AmbassadorPackage? @relation(fields: [requestedPackageId], references: [id])
-
-  // Application
-  reason      String   @db.Text  // Why they need hardship assistance
-  documents   Json?    // Array of supporting document paths
-
-  // Status
-  status      HardshipStatus @default(PENDING)
-  reviewedBy  String?  // Admin user ID
-  reviewedAt  DateTime?
-  reviewNotes String?  @db.Text
-
-  // Credit Assignment
-  assignedCreditId String?  @unique
-  assignedCredit   PayItForwardCredit? @relation(fields: [assignedCreditId], references: [id])
-
-  // Profile (created after approval)
-  profileId       String?  @unique
-  profile         Ambassador? @relation(fields: [profileId], references: [id])
-
-  // Timestamps
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([applicationNumber])
-  @@index([email])
-  @@index([status])
-  @@index([createdAt])
-  @@map("hardship_applications")
-}
-
-// ============================================
-// GLOBE MARKER TYPE ENUM
-// ============================================
-enum MarkerType {
-  CRISIS    // Problems/issues needing attention
-  PROJECT   // Organizations/initiatives helping
-}
-
-// ============================================
-// GLOBE MARKER CATEGORY ENUM
-// ============================================
-enum MarkerCategory {
-  // Crisis Categories
-  CONFLICT        // War, armed conflict
-  FAMINE          // Food insecurity, hunger
-  DISASTER        // Natural disasters
-  DISPLACEMENT    // Refugees, IDPs
-  HEALTH          // Disease outbreaks, healthcare
-  CLIMATE         // Climate-related crises
-  HUMAN_RIGHTS    // Human rights violations
-  POVERTY         // Extreme poverty
-
-  // Project Categories
-  FOOD_AID        // Food distribution, farming support
-  MEDICAL         // Healthcare, medical aid
-  EDUCATION       // Schools, training programs
-  SHELTER         // Housing, refugee support
-  CLEAN_WATER     // Water access projects
-  HUMANITARIAN    // General humanitarian aid
-  DEVELOPMENT     // Community development
-  ADVOCACY        // Human rights, policy work
-}
-
-// ============================================
-// GLOBE MARKER SEVERITY ENUM
-// ============================================
-enum MarkerSeverity {
-  CRITICAL  // Immediate life-threatening / Major impact
-  HIGH      // Severe impact
-  MEDIUM    // Moderate impact
-  LOW       // Ongoing concern
-}
-
-// ============================================
-// GLOBE MARKER STATUS ENUM
-// ============================================
-enum MarkerStatus {
-  ACTIVE      // Currently happening / Operating
-  ESCALATING  // Getting worse
-  IMPROVING   // Situation improving
-  COMPLETED   // Project completed
-  PAUSED      // Temporarily paused
-  RESOLVED    // No longer active
-  ARCHIVED    // Historical record
-}
-
-// ============================================
-// ORGANIZATION TYPE ENUM
-// ============================================
-enum OrganizationType {
-  NGO           // Non-governmental organization
-  NON_PROFIT    // Non-profit organization
-  GOVERNMENT    // Government agency
-  UN_AGENCY     // UN agency (UNICEF, WHO, etc.)
-  FAITH_BASED   // Religious/faith-based organization
-  COMMUNITY     // Community-based organization
-  CORPORATE     // Corporate CSR initiative
-  OTHER         // Other type
-}
-
-// ============================================
-// COVERAGE TYPE ENUM
-// ============================================
-enum CoverageType {
-  SINGLE    // Single country/location
-  REGIONAL  // Multiple countries in a region
-  GLOBAL    // Worldwide operation
-}
-
-// ============================================
-// GLOBE MARKERS (Unified model for crises and projects)
-// ============================================
-model GlobeMarker {
-  id          String   @id @default(cuid())
-
-  // Marker Type
-  markerType  MarkerType // CRISIS or PROJECT
-
-  // Basic Info
-  title       String
-  slug        String   @unique
-  summary     String   @db.Text
-  description String?  @db.Text
-
-  // Location
-  country     String   // e.g., "Ukraine", "Yemen"
-  region      String?  // e.g., "Eastern Europe", "Middle East"
-  latitude    Float    // Decimal coordinates
-  longitude   Float
-
-  // Categorization
-  category    MarkerCategory
-  severity    MarkerSeverity @default(HIGH)
-  status      MarkerStatus @default(ACTIVE)
-
-  // Media
-  imageUrl    String?  // Optional image
-  videoUrl    String?  // Optional video link
-  logoUrl     String?  // For projects - organization logo
-
-  // Links
-  websiteUrl  String?  // Project website or source
-  donateUrl   String?  // Donation link
-  contactUrl  String?  // Contact for projects
-
-  // ==========================================
-  // PROJECT-SPECIFIC FIELDS
-  // ==========================================
-
-  // Organization Info
-  organization      String?  // Organization name
-  organizationType  OrganizationType? // NGO, Non-profit, Government, etc.
-  organizationLogo  String?  // Organization logo URL
-
-  // Contact Info
-  contactName       String?  // Primary contact name
-  contactEmail      String?  // Contact email
-  contactPhone      String?  // Contact phone
-
-  // People
-  staffCount        Int?     // Number of paid staff
-  volunteerCount    Int?     // Number of volunteers
-  volunteersNeeded  Int?     // Volunteers they need
-
-  // Funding
-  budget            Int?     // Budget in cents
-  fundingNeeded     Int?     // Funding needed in cents
-  currency          String?  @default("USD")
-
-  // Timeline
-  startDate         DateTime? // When project started
-  endDate           DateTime? // Expected/actual end date
-
-  // Impact Metrics
-  peopleHelped      Int?     // Number of people helped
-  peopleTarget      Int?     // Target number to help
-  communitiesServed Int?     // Number of communities
-
-  // Coverage
-  coverageType      CoverageType? @default(SINGLE)
-  coverageCountries Json?    // Array of country codes for multi-country
-
-  // Resources Needed (JSON array)
-  resourcesNeeded   Json?    // [{ name, quantity, urgency }]
-  urgentNeeds       Json?    // Array of urgent need descriptions
-
-  // Admin
-  projectManager    String?  // User ID managing this project
-
-  // Display
-  featured    Boolean  @default(false)
-  sortOrder   Int      @default(0)
-  isActive    Boolean  @default(true)
-
-  // Dates
-  reportedAt  DateTime @default(now())
-  updatedAt_  DateTime?
-  expiresAt   DateTime? // Optional expiration
-
-  // Stats
-  viewCount   Int      @default(0)
-
-  // Relations
-  sponsors    ProjectSponsor[]
-
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@index([country])
-  @@index([category])
-  @@index([markerType])
-  @@index([status])
-  @@index([featured])
-  @@index([isActive])
-  @@map("globe_markers")
-}
-
-// ============================================
-// PROJECT SPONSORS
-// ============================================
-model ProjectSponsor {
-  id          String   @id @default(cuid())
-  projectId   String
-  project     GlobeMarker @relation(fields: [projectId], references: [id], onDelete: Cascade)
-
-  // Sponsor Info
-  name        String   // Sponsor name
-  logoUrl     String?  // Sponsor logo
-  websiteUrl  String?  // Sponsor website
-  amount      Int?     // Amount in cents
-  currency    String?  @default("USD")
-  isPublic    Boolean  @default(true) // Show publicly?
-
-  createdAt   DateTime @default(now())
-
-  @@index([projectId])
-  @@map("project_sponsors")
+enum UserStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+  BANNED
+  INACTIVE
 }

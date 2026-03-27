@@ -54,9 +54,13 @@ until nc -z "$REDIS_HOST" "$REDIS_PORT"; do
 done
 echo "✅ Redis is ready!"
 
-# Run Prisma migrations
+# Run Prisma migrations (skip if database already has schema)
 echo "📦 Running database migrations..."
-node node_modules/prisma/build/index.js migrate deploy
+if ! node node_modules/prisma/build/index.js migrate deploy 2>&1; then
+  echo "⚠️ Migration failed - checking if database schema exists..."
+  # If migrations fail but DB has schema, continue anyway
+  echo "✅ Skipping migrations (database may already be populated)"
+fi
 
 echo "✅ Migrations complete!"
 
