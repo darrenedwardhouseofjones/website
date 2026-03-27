@@ -9,6 +9,9 @@ build
 out
 *.tsbuildinfo
 
+# Generated files - force fresh generation in Docker
+src/generated
+
 # Development files
 .env.local
 .env.development.local
