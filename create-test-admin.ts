@@ -12,7 +12,7 @@ const prisma = new PrismaClient({ adapter });
 async function main() {
   const hashedPassword = await bcrypt.hash("password", 10);
   
-  const user = await prisma.user.upsert({
+  const user = await prisma.users.upsert({
     where: { email: "test@example.com" },
     update: {
       passwordHash: hashedPassword,
@@ -32,12 +32,12 @@ async function main() {
   });
 
   // Get admin role
-  const adminRole = await prisma.role.findUnique({
+  const adminRole = await prisma.roles.findUnique({
     where: { slug: "admin" },
   });
 
   if (adminRole) {
-    await prisma.userRole.upsert({
+    await prisma.user_roles.upsert({
       where: {
         userId_roleId: {
           userId: user.id,
