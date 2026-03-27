@@ -362,6 +362,14 @@ export function validateFileSignature(file: File): boolean {
 ### Phase 4.7: Additional Admin Query Validation
 - [x] 4.7.1 Implement Zod in `/api/admin/donations/route.ts` (query params)
 - [x] 4.7.2 Implement Zod in `/api/admin/ambassadors/registrations/route.ts` (query params)
+- [x] 4.7.3 Implement Zod in `/api/admin/analytics/engagement/route.ts` (days param)
+- [x] 4.7.4 Implement Zod in `/api/admin/analytics/traffic/route.ts` (days param)
+- [x] 4.7.5 Implement Zod in `/api/admin/ambassadors/hardship/route.ts` (status, search params)
+
+### Phase 4.8: Routes NOT Needing Validation
+- `/api/webhooks/stripe/route.ts` - Uses Stripe signature verification (secure by design)
+- `/api/world-events/route.ts` - Reads from env vars only, no user input
+- `/api/admin/settings/world-events/route.ts` - Placeholder, doesn't use body data
 
 ### Phase 5: Client-Side Forms
 - [ ] 5.1 Add Zod validation to ambassador registration form
