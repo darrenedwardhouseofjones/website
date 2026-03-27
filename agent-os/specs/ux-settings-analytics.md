@@ -1042,10 +1042,504 @@ GET    /api/settings/public                       → Get public settings
 
 ---
 
+---
+
+## Ambassador Analytics
+
+### Dashboard Overview
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  AMBASSADOR ANALYTICS                          [Last 30 days ▼] │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐           │
+│  │ TOTAL    │ │ NEW THIS │ │ PENDING  │ │ ACTIVE   │           │
+│  │ AMBASS.  │ │ MONTH    │ │ REGISTR. │ │ STATUS   │           │
+│  │   1,247  │ │    89    │ │    12    │ │  1,198   │           │
+│  │  ↑ 15%   │ │  ↑ 23%   │ │          │ │  96%     │           │
+│  └──────────┘ └──────────┘ └──────────┘ └──────────┘           │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ REGISTRATIONS OVER TIME                                     ││
+│  │ ─────────────────────────────────────────────────────────── ││
+│  │                                                              ││
+│  │     [Line/Bar chart showing registrations per day/week]     ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌──────────────────────────┐ ┌──────────────────────────┐      │
+│  │ AMBASSADORS BY COUNTRY   │ │ PACKAGE DISTRIBUTION     │      │
+│  │ ──────────────────────── │ │ ────────────────────     │      │
+│  │                          │ │                          │      │
+│  │ 🇺🇸 United States  423   │ │ Individual      45%      │      │
+│  │ 🇬🇧 United Kingdom 234   │ │ Senior          12%      │      │
+│  │ 🇦🇺 Australia      189   │ │ Family - Basic  28%      │      │
+│  │ 🇨🇦 Canada         145   │ │ Family - Extended 15%    │      │
+│  │ 🇩🇪 Germany        98    │ │                          │      │
+│  │ Other            158     │ │                          │      │
+│  │                          │ │                          │      │
+│  │ [View on Globe →]        │ │                          │      │
+│  └──────────────────────────┘ └──────────────────────────┘      │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ PAY IT FORWARD METRICS                                      ││
+│  │ ─────────────────────────────────────────────────────────── ││
+│  │                                                              ││
+│  │  Pool Size          Sponsored    Waitlist    Sponsor Rate   ││
+│  │  ─────────          ─────────    ─────────   ─────────────  ││
+│  │    45 spots          234 total      12        18% of reg    ││
+│  │                                                              ││
+│  │  HARDSHIP APPLICATIONS                                       ││
+│  │  ───────────────────────                                     ││
+│  │  Pending: 5  │  Approved: 234  │  Denied: 12  │  Rate: 95%  ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ REVENUE ANALYTICS                                           ││
+│  │ ─────────────────────────────────────────────────────────── ││
+│  │                                                              ││
+│  │  Total Revenue      This Month    Avg Order    MRR Trend   ││
+│  │  $124,500           $8,920        $99           ↑ 12%      ││
+│  │                                                              ││
+│  │  BY PACKAGE                                                  ││
+│  │  ──────────                                                  ││
+│  │  Individual: $56,100 (45%)                                  ││
+│  │  Family Basic: $34,860 (28%)                                ││
+│  │  Family Extended: $27,975 (22%)                             ││
+│  │  Senior: $5,565 (5%)                                        ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Ambassador Metrics API
+
+```typescript
+// GET /api/admin/analytics/ambassadors
+interface AmbassadorAnalytics {
+  overview: {
+    total: number;
+    newThisMonth: number;
+    pendingRegistrations: number;
+    activeRate: number;
+  };
+  registrationsOverTime: Array<{
+    date: string;
+    count: number;
+  }>;
+  byCountry: Array<{
+    countryCode: string;
+    countryName: string;
+    count: number;
+    percentage: number;
+  }>;
+  byPackage: Array<{
+    packageId: string;
+    packageName: string;
+    count: number;
+    percentage: number;
+    revenue: number;
+  }>;
+  payItForward: {
+    poolSize: number;
+    totalSponsored: number;
+    waitlistSize: number;
+    sponsorRate: number;
+    hardship: {
+      pending: number;
+      approved: number;
+      denied: number;
+      approvalRate: number;
+    };
+  };
+  revenue: {
+    total: number;
+    thisMonth: number;
+    averageOrderValue: number;
+    trend: number;
+    byPackage: Array<{
+      packageName: string;
+      revenue: number;
+      percentage: number;
+    }>;
+  };
+}
+```
+
+---
+
+## Approved Devices (Device Trust)
+
+### Overview
+
+A security feature that requires users to approve new devices via email before accessing their account. Similar to banking security - if a user logs in from an unrecognized device, they must verify it through an email link.
+
+### User Flow
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  DEVICE APPROVAL FLOW                                            │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  1. USER LOGS IN                                                 │
+│     ─────────────                                                │
+│     - Email + Password submitted                                 │
+│     - System checks device fingerprint                           │
+│                                                                  │
+│  2. DEVICE CHECK                                                 │
+│     ─────────────                                                │
+│     ┌─────────────────┐    ┌─────────────────┐                  │
+│     │ Known Device?   │───▶│ Allow Login     │                  │
+│     │     YES         │    │ Continue to     │                  │
+│     └─────────────────┘    │ Dashboard       │                  │
+│            │               └─────────────────┘                  │
+│            NO                                                    │
+│            ▼                                                     │
+│     ┌─────────────────┐                                          │
+│     │ Block Login     │                                          │
+│     │ Send Approval   │                                          │
+│     │ Email           │                                          │
+│     └─────────────────┘                                          │
+│            │                                                     │
+│            ▼                                                     │
+│  3. APPROVAL EMAIL                                               │
+│     ────────────────                                             │
+│     ┌─────────────────────────────────────────────────┐         │
+│     │ New Device Login Detected                        │         │
+│     │ ─────────────────────────────                    │         │
+│     │                                                  │         │
+│     │ A login attempt was made from a new device:      │         │
+│     │                                                  │         │
+│     │ 🖥️ Device: Chrome on Windows                     │         │
+│     │ 📍 Location: Sydney, Australia                   │         │
+│     │ 🕐 Time: March 27, 2026 at 2:34 PM              │         │
+│     │                                                  │         │
+│     │ Was this you?                                    │         │
+│     │                                                  │         │
+│     │ [✅ Yes, Approve This Device]                    │         │
+│     │                                                  │         │
+│     │ [❌ No, This Wasn't Me]                          │         │
+│     │                                                  │         │
+│     │ This link expires in 15 minutes.                 │         │
+│     └─────────────────────────────────────────────────┘         │
+│                                                                  │
+│  4. USER CLICKS "APPROVE"                                        │
+│     ──────────────────────                                       │
+│     - Device added to trusted list                              │
+│     - User redirected to login (auto-complete)                  │
+│     - Email notification sent: "Device approved"                │
+│                                                                  │
+│  5. USER CLICKS "NOT ME"                                         │
+│     ────────────────────                                         │
+│     - Login blocked                                              │
+│     - Account flagged for review                                │
+│     - Security alert email sent                                 │
+│     - All devices require re-approval (optional)                │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### Device Fingerprinting
+
+```typescript
+// Device information collected
+interface DeviceInfo {
+  // Browser fingerprint
+  userAgent: string;        // Full UA string
+  browser: string;          // Chrome, Firefox, Safari, etc.
+  browserVersion: string;   // 122.0.0
+  os: string;               // Windows, macOS, Linux, iOS, Android
+  osVersion: string;        // 11, 14, etc.
+
+  // Screen info
+  screenWidth: number;
+  screenHeight: number;
+  colorDepth: number;
+  pixelRatio: number;
+
+  // Timezone
+  timezone: string;         // Australia/Sydney
+  language: string;         // en-AU
+
+  // Hardware (if available)
+  cores: number;            // CPU cores
+  memory: number;           // RAM in GB (if available)
+
+  // Generated hash
+  fingerprint: string;      // SHA-256 hash of above
+}
+```
+
+### Database Schema
+
+```prisma
+// ============================================
+// APPROVED DEVICES
+// ============================================
+model ApprovedDevice {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  // Device Identification
+  fingerprint String   @unique  // Hash of device characteristics
+  nickname    String?           // "My MacBook", "Office PC"
+
+  // Device Info
+  browser     String            // Chrome, Firefox, Safari
+  browserVersion String?
+  os          String            // Windows, macOS, iOS, Android
+  osVersion   String?
+  deviceType  DeviceType        @default(DESKTOP)
+
+  // Screen Info
+  screenWidth   Int?
+  screenHeight  Int?
+
+  // Location (from IP at time of approval)
+  ipAddress   String?
+  country     String?
+  city        String?
+
+  // Status
+  status      DeviceStatus @default(PENDING)
+  approvedAt  DateTime?
+  approvedBy  String?      // IP or session that approved
+  expiresAt   DateTime?    // Optional expiration
+
+  // Activity Tracking
+  lastUsedAt  DateTime @default(now())
+  usedCount   Int      @default(0)
+
+  // Metadata
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([fingerprint])
+  @@map("approved_devices")
+}
+
+enum DeviceType {
+  DESKTOP
+  LAPTOP
+  TABLET
+  MOBILE
+  UNKNOWN
+}
+
+enum DeviceStatus {
+  PENDING     // Awaiting approval
+  APPROVED    // User approved
+  BLOCKED     // User blocked this device
+  EXPIRED     // Approval expired
+}
+
+// ============================================
+// DEVICE APPROVAL TOKENS
+// ============================================
+model DeviceApprovalToken {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+
+  // Token
+  token       String   @unique
+  fingerprint String           // Device being approved
+
+  // Device info at request time
+  deviceInfo  Json              // Full DeviceInfo object
+
+  // Expiry
+  expiresAt   DateTime
+  usedAt      DateTime?
+  used        Boolean  @default(false)
+
+  // Action taken
+  action      DeviceApprovalAction?
+
+  createdAt   DateTime @default(now())
+
+  @@index([token])
+  @@index([userId])
+  @@map("device_approval_tokens")
+}
+
+enum DeviceApprovalAction {
+  APPROVED
+  DENIED
+}
+
+// Add to User model
+model User {
+  // ... existing fields
+
+  devices              ApprovedDevice[]
+  deviceApprovalTokens DeviceApprovalToken[]
+
+  // Settings
+  requireDeviceApproval Boolean @default(true)
+}
+```
+
+### Settings
+
+```typescript
+// Security settings for device approval
+const deviceSecuritySettings = {
+  require_device_approval: {
+    type: 'BOOLEAN',
+    label: 'Require Device Approval',
+    value: true,
+    description: 'Users must approve new devices via email'
+  },
+  device_approval_expiry_minutes: {
+    type: 'NUMBER',
+    label: 'Approval Link Expiry (minutes)',
+    value: 15,
+    description: 'How long approval links remain valid'
+  },
+  max_approved_devices: {
+    type: 'NUMBER',
+    label: 'Maximum Approved Devices',
+    value: 10,
+    description: 'Maximum devices per user (0 = unlimited)'
+  },
+  device_reapproval_on_password_change: {
+    type: 'BOOLEAN',
+    label: 'Require Re-approval on Password Change',
+    value: true,
+    description: 'Clear approved devices when password changes'
+  },
+  notify_new_device_login: {
+    type: 'BOOLEAN',
+    label: 'Notify on New Device Login',
+    value: true,
+    description: 'Send email when login from approved device'
+  }
+}
+```
+
+### Admin Interface
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  USER DEVICES - John Smith (john@example.com)                    │
+├─────────────────────────────────────────────────────────────────┤
+│                                                                  │
+│  Device Approval: [ENABLED]                                     │
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ APPROVED DEVICES (3)                              [Add New] ││
+│  ├─────────────────────────────────────────────────────────────┤│
+│  │                                                              ││
+│  │ 🖥️ My MacBook Pro                          [Approved]       ││
+│  │    Chrome 122 · macOS 14 · Sydney, AU                       ││
+│  │    Last used: 2 hours ago · 45 logins                       ││
+│  │    [Block] [Remove]                                         ││
+│  │                                                              ││
+│  │ 📱 iPhone 15                                [Approved]       ││
+│  │    Safari · iOS 17 · Sydney, AU                             ││
+│  │    Last used: 1 day ago · 23 logins                         ││
+│  │    [Block] [Remove]                                         ││
+│  │                                                              ││
+│  │ 💻 Office PC                                [Approved]       ││
+│  │    Firefox · Windows 11 · Melbourne, AU                     ││
+│  │    Last used: 5 days ago · 12 logins                        ││
+│  │    [Block] [Remove]                                         ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ PENDING APPROVALS (1)                                       ││
+│  ├─────────────────────────────────────────────────────────────┤│
+│  │                                                              ││
+│  │ 🖥️ Unknown Device                           [Pending]       ││
+│  │    Chrome · Windows 10 · Brisbane, AU                       ││
+│  │    Requested: 5 minutes ago                                  ││
+│  │    [Approve] [Deny]                                         ││
+│  │                                                              ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │ BLOCKED DEVICES (0)                                         ││
+│  └─────────────────────────────────────────────────────────────┘│
+│                                                                  │
+│  [Revoke All Devices] [Export Device Log]                       │
+│                                                                  │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+### API Endpoints
+
+```
+# Device Management
+GET    /api/user/devices                     → List user's devices
+DELETE /api/user/devices/[id]                → Remove a device
+POST   /api/user/devices/[id]/block          → Block a device
+POST   /api/user/devices/revoke-all          → Revoke all devices
+
+# Device Approval
+GET    /api/device/approve?token=xxx         → Approve device (from email)
+GET    /api/device/deny?token=xxx            → Deny device (from email)
+POST   /api/admin/users/[id]/devices/approve → Admin approve device
+POST   /api/admin/users/[id]/devices/block   → Admin block device
+
+# Admin
+GET    /api/admin/users/[id]/devices         → Get user's devices
+```
+
+### Email Templates
+
+```typescript
+// 1. Device Approval Request
+const deviceApprovalEmail = {
+  subject: 'Approve Your New Device - New World Alliances',
+  template: 'device-approval',
+  data: {
+    deviceName: 'Chrome on Windows',
+    location: 'Sydney, Australia',
+    time: 'March 27, 2026 at 2:34 PM',
+    approveUrl: 'https://.../api/device/approve?token=xxx',
+    denyUrl: 'https://.../api/device/deny?token=xxx',
+    expiresIn: '15 minutes'
+  }
+}
+
+// 2. Device Approved Confirmation
+const deviceApprovedEmail = {
+  subject: 'Device Approved - New World Alliances',
+  template: 'device-approved',
+  data: {
+    deviceName: 'Chrome on Windows',
+    approvedAt: 'March 27, 2026 at 2:35 PM'
+  }
+}
+
+// 3. Security Alert (Denied Device)
+const securityAlertEmail = {
+  subject: 'Security Alert - Unrecognized Device Denied',
+  template: 'security-alert',
+  data: {
+    deviceName: 'Chrome on Windows',
+    location: 'Brisbane, Australia',
+    time: 'March 27, 2026 at 2:34 PM',
+    action: 'denied',
+    reviewDevicesUrl: 'https://.../account/devices'
+  }
+}
+```
+
+---
+
 ## Tasks
 
 ### Phase 1: Database
 - [ ] Create Prisma schema for settings and analytics
+- [ ] Add ambassador analytics models
+- [ ] Add approved device models
 - [ ] Run migration
 - [ ] Seed default settings
 
@@ -1058,18 +1552,30 @@ GET    /api/settings/public                       → Get public settings
 - [ ] Create AnalyticsService
 - [ ] Implement page view tracking
 - [ ] Implement document event tracking
+- [ ] Implement ambassador metrics tracking
 - [ ] Set up daily aggregation
 
-### Phase 4: Admin Interface
+### Phase 4: Device Approval System
+- [ ] Create device fingerprinting utility
+- [ ] Create DeviceApprovalService
+- [ ] Implement login device check middleware
+- [ ] Create approval email templates
+- [ ] Create approval/denial endpoints
+- [ ] Create user device management page
+
+### Phase 5: Admin Interface
 - [ ] Create settings pages by category
 - [ ] Create analytics dashboard
+- [ ] Create ambassador analytics section
+- [ ] Create device management admin view
 - [ ] Add charts and visualizations
 - [ ] Implement export functionality
 
-### Phase 5: Frontend Integration
+### Phase 6: Frontend Integration
 - [ ] Create settings hooks
 - [ ] Integrate public settings
 - [ ] Add analytics tracking to pages
+- [ ] Add device fingerprinting to login flow
 
 ---
 
@@ -1080,3 +1586,4 @@ GET    /api/settings/public                       → Get public settings
 - Contact Form & UX Settings
 - Payment Integration (Stripe)
 - Humanitarian Globe
+- Email Templates System
