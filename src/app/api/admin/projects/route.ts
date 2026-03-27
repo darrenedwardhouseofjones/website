@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { NextRequest, NextResponse } from "next/server";
+import { validateBody, validateSearchParams } from "@/lib/validations";
+import { projectCreateSchema, projectQuerySchema } from "@/lib/validations/schemas";
+import { generateSlug } from "@/lib/validations/sanitize";
 
 // GET - List all projects (admin)
 export async function GET(request: NextRequest) {
@@ -12,17 +15,18 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
-    const status = searchParams.get("status");
-    const category = searchParams.get("category");
-    const search = searchParams.get("search");
+    const validation = validateSearchParams(searchParams, projectQuerySchema);
 
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const { page, limit, status, category, search } = validation.data;
     const skip = (page - 1) * limit;
 
     const where = {
-      ...(status && { status: status as any }),
-      ...(category && { category: category as any }),
+      ...(status && { status }),
+      ...(category && { category }),
       ...(search && {
         OR: [
           { title: { contains: search, mode: "insensitive" as const } },
@@ -73,21 +77,17 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const data = await request.json();
+    // Validate request body with Zod
+    const validation = await validateBody(request, projectCreateSchema);
 
-    // Validate required fields
-    if (!data.title || !data.summary || !data.description || !data.country) {
-      return NextResponse.json(
-        { error: "Title, summary, description, and country are required" },
-        { status: 400 }
-      );
+    if ('error' in validation) {
+      return validation.error;
     }
 
-    // Generate slug from title
-    const slug = data.slug || data.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
+    const data = validation.data;
+
+    // Generate slug from title if not provided
+    const slug = data.slug || generateSlug(data.title);
 
     // Check slug uniqueness
     const existing = await prisma.project.findUnique({ where: { slug } });
@@ -98,9 +98,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Convert amounts to cents
-    const goalAmount = data.goalAmount ? Math.round(parseFloat(data.goalAmount) * 100) : 0;
-    const raisedAmount = data.raisedAmount ? Math.round(parseFloat(data.raisedAmount) * 100) : 0;
+    // Convert amounts to cents (already validated as number by Zod)
+    const goalAmount = data.goalAmount ? Math.round(data.goalAmount * 100) : 0;
 
     const project = await prisma.project.create({
       data: {
@@ -109,33 +108,33 @@ export async function POST(request: NextRequest) {
         summary: data.summary,
         description: data.description,
         coverImage: data.coverImage || null,
-        category: data.category || "HUMANITARIAN",
-        status: data.status || "ACTIVE",
+        category: data.category,
+        status: data.status,
         tags: data.tags || [],
         country: data.country,
-        countryCode: data.countryCode || null,
-        region: data.region || null,
-        city: data.city || null,
-        latitude: data.latitude ? parseFloat(data.latitude) : null,
-        longitude: data.longitude ? parseFloat(data.longitude) : null,
+        countryCode: data.country,
+        region: null,
+        city: null,
+        latitude: null,
+        longitude: null,
         organization: data.organization || null,
-        organizationType: data.organizationType || null,
+        organizationType: null,
         websiteUrl: data.websiteUrl || null,
-        donateUrl: data.donateUrl || null,
-        progress: data.progress || 0,
+        donateUrl: null,
+        progress: 0,
         goalAmount,
-        raisedAmount,
-        currency: data.currency || "USD",
-        donorCount: data.donorCount || 0,
-        beneficiaryCount: data.beneficiaryCount || 0,
-        volunteerCount: data.volunteerCount || 0,
-        volunteerNeeded: data.volunteerNeeded || 0,
-        staffCount: data.staffCount || 0,
+        raisedAmount: 0,
+        currency: "USD",
+        donorCount: 0,
+        beneficiaryCount: 0,
+        volunteerCount: 0,
+        volunteerNeeded: 0,
+        staffCount: 0,
         startDate: data.startDate ? new Date(data.startDate) : null,
         endDate: data.endDate ? new Date(data.endDate) : null,
         featured: data.featured || false,
-        sortOrder: data.sortOrder || 0,
-        isActive: data.isActive ?? true,
+        sortOrder: 0,
+        isActive: data.status === 'ACTIVE',
       },
     });
 

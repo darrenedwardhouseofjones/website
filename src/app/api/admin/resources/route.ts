@@ -5,6 +5,21 @@ import { prisma } from "@/lib/prisma";
 import { ResourceService, ResourceCategoryService } from "@/lib/services/resources/resource-service";
 import { uploadFile } from "@/lib/storage/minio";
 import { generateThumbnail } from "@/lib/services/thumbnail-service";
+import { validateFormData } from "@/lib/validations";
+import { resourceCreateSchema } from "@/lib/validations/schemas";
+import { generateSlug } from "@/lib/validations/sanitize";
+import { z } from "zod";
+
+// Query params schema
+const resourceQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  type: z.enum(["DOCUMENT", "VIDEO", "AUDIO", "IMAGE", "ARTICLE", "EXTERNAL"]).optional(),
+  category: z.string().max(100).optional(),
+  accessLevel: z.enum(["PUBLIC", "REGISTERED", "MEMBER", "ADMIN"]).optional(),
+  search: z.string().max(200).optional(),
+  isActive: z.enum(["true", "false"]).optional(),
+});
 
 // GET /api/admin/resources - List all resources (admin)
 export async function GET(request: NextRequest) {
@@ -26,13 +41,25 @@ export async function GET(request: NextRequest) {
     }
 
     const { searchParams } = new URL(request.url);
-    const type = searchParams.get("type") as "DOCUMENT" | "VIDEO" | "AUDIO" | "IMAGE" | "ARTICLE" | "EXTERNAL" | null;
-    const category = searchParams.get("category");
-    const accessLevel = searchParams.get("accessLevel") as "PUBLIC" | "REGISTERED" | "MEMBER" | "ADMIN" | null;
-    const search = searchParams.get("search");
-    const isActive = searchParams.get("isActive");
-    const page = parseInt(searchParams.get("page") || "1");
-    const limit = parseInt(searchParams.get("limit") || "20");
+
+    // Validate query params
+    const queryParams = Object.fromEntries(searchParams.entries());
+    const queryValidation = resourceQuerySchema.safeParse(queryParams);
+
+    if (!queryValidation.success) {
+      return NextResponse.json(
+        {
+          error: "Invalid query parameters",
+          details: queryValidation.error.issues.map(i => ({
+            field: i.path.join('.'),
+            message: i.message,
+          })),
+        },
+        { status: 400 }
+      );
+    }
+
+    const { page, limit, type, category, accessLevel, search, isActive } = queryValidation.data;
 
     const filter = {
       type: type || undefined,
@@ -99,20 +126,42 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
 
-    const title = formData.get("title") as string;
-    const slug = formData.get("slug") as string;
-    const description = formData.get("description") as string;
-    const content = formData.get("content") as string;
-    const type = formData.get("type") as "DOCUMENT" | "VIDEO" | "AUDIO" | "IMAGE" | "ARTICLE" | "EXTERNAL";
-    const categoryId = formData.get("categoryId") as string;
-    const accessLevel = (formData.get("accessLevel") as "PUBLIC" | "REGISTERED" | "MEMBER" | "ADMIN") || "PUBLIC";
-    const featured = formData.get("featured") === "true";
-    const requiresAuth = formData.get("requiresAuth") === "true";
-    const author = formData.get("author") as string;
-    const source = formData.get("source") as string;
-    const externalUrl = formData.get("externalUrl") as string;
-    const embedCode = formData.get("embedCode") as string;
-    const tags = formData.get("tags") ? JSON.parse(formData.get("tags") as string) : [];
+    // Extract and validate form data
+    const rawData: Record<string, unknown> = {
+      title: formData.get("title"),
+      slug: formData.get("slug") || undefined,
+      description: formData.get("description") || undefined,
+      content: formData.get("content") || undefined,
+      type: formData.get("type"),
+      categoryId: formData.get("categoryId") || undefined,
+      accessLevel: formData.get("accessLevel") || "PUBLIC",
+      featured: formData.get("featured") === "true",
+      requiresAuth: formData.get("requiresAuth") === "true",
+      author: formData.get("author") || undefined,
+      source: formData.get("source") || undefined,
+      externalUrl: formData.get("externalUrl") || undefined,
+      tags: formData.get("tags") ? JSON.parse(formData.get("tags") as string) : [],
+    };
+
+    const validation = resourceCreateSchema.safeParse(rawData);
+
+    if (!validation.success) {
+      return NextResponse.json(
+        {
+          error: "Validation failed",
+          details: validation.error.issues.map(i => ({
+            field: i.path.join('.'),
+            message: i.message,
+          })),
+        },
+        { status: 400 }
+      );
+    }
+
+    const data = validation.data;
+
+    // Generate slug if not provided
+    const slug = data.slug || generateSlug(data.title);
 
     // Handle file upload
     const file = formData.get("file") as File | null;
@@ -123,44 +172,69 @@ export async function POST(request: NextRequest) {
     let thumbnailPath: string | undefined;
 
     if (file && file.size > 0) {
+      // Validate file type
+      const allowedTypes: Record<string, string[]> = {
+        DOCUMENT: ["application/pdf", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"],
+        VIDEO: ["video/mp4", "video/webm"],
+        AUDIO: ["audio/mpeg", "audio/wav", "audio/ogg"],
+        IMAGE: ["image/jpeg", "image/png", "image/webp", "image/gif"],
+        ARTICLE: [],
+        EXTERNAL: [],
+      };
+
+      const typeAllowed = allowedTypes[data.type];
+      if (typeAllowed && typeAllowed.length > 0 && !typeAllowed.includes(file.type)) {
+        return NextResponse.json(
+          { error: `Invalid file type for ${data.type}. Allowed: ${allowedTypes[data.type].join(', ') || 'None'}` },
+          { status: 400 }
+        );
+      }
+
+      // Sanitize file name
+      const sanitizedName = file.name
+        .replace(/\.\./g, '')
+        .replace(/[\/\\]/g, '_')
+        .replace(/[^\w\s\-\.]/g, '')
+        .trim();
+
       const buffer = Buffer.from(await file.arrayBuffer());
-      const upload = await uploadFile(buffer, file.name, file.type, type.toLowerCase() + "s");
+      const upload = await uploadFile(buffer, sanitizedName, file.type, data.type.toLowerCase() + "s");
       filePath = upload.path;
-      fileName = file.name;
+      fileName = sanitizedName;
       fileType = upload.mimeType;
       fileSize = upload.size;
 
       // Generate thumbnail for images
-      if (type === "IMAGE" && buffer) {
+      if (data.type === "IMAGE" && buffer) {
         const tempResourceId = crypto.randomUUID();
-        const thumbnail = await generateThumbnail(buffer, tempResourceId, fileType, type);
+        const thumbnail = await generateThumbnail(buffer, tempResourceId, fileType, data.type);
         if (thumbnail) {
           thumbnailPath = thumbnail;
         }
       }
     }
 
-    // Create resource
+    // Create resource (data is already sanitized by Zod)
     const resource = await ResourceService.create({
-      title,
-      slug: slug || undefined,
-      description,
-      content,
-      type: type || "DOCUMENT",
-      categoryId: categoryId || undefined,
+      title: data.title,
+      slug,
+      description: data.description,
+      content: data.content,
+      type: data.type,
+      categoryId: data.categoryId,
       fileName,
       filePath,
       fileType,
       fileSize,
       thumbnailPath,
-      externalUrl,
-      embedCode,
-      accessLevel,
-      featured,
-      requiresAuth,
-      author,
-      source,
-      tags,
+      externalUrl: data.externalUrl,
+      embedCode: undefined,
+      accessLevel: data.accessLevel,
+      featured: data.featured,
+      requiresAuth: data.requiresAuth,
+      author: data.author,
+      source: data.source,
+      tags: data.tags,
       createdBy: session.user.id,
     });
 

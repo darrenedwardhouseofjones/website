@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
+import { validateBody } from "@/lib/validations";
+import { paymentSettingsSchema } from "@/lib/validations/schemas";
 
 // GET /api/admin/donations/settings - Get payment settings
 export async function GET() {
@@ -62,62 +64,44 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const body = await request.json();
-    const {
-      // Stripe
-      stripeEnabled,
-      stripeTestMode,
-      stripePublishableKey,
-      stripeSecretKey,
-      stripeWebhookSecret,
-      // PayPal
-      paypalEnabled,
-      paypalTestMode,
-      paypalClientId,
-      paypalClientSecret,
-      // Bank Transfer
-      bankTransferEnabled,
-      bankCountry,
-      bankName,
-      bankAccountName,
-      bankAccountNumber,
-      bankRoutingNumber,
-      bankInstructions,
-      // General
-      defaultCurrency,
-      minDonationAmount,
-      suggestedAmounts,
-      // Receipts
-      sendReceiptEmails,
-      receiptFromName,
-      receiptFromEmail,
-    } = body;
+    // Validate request body with Zod
+    const validation = await validateBody(request, paymentSettingsSchema);
 
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
+
+    // Update settings with validated data
     const settings = await PaymentSettingsService.updateSettings({
-      stripeEnabled,
-      stripeTestMode,
-      stripePublishableKey,
-      stripeSecretKey,
-      stripeWebhookSecret,
-      paypalEnabled,
-      paypalTestMode,
-      paypalClientId,
-      paypalClientSecret,
-      bankTransferEnabled,
-      bankCountry,
-      bankName,
-      bankAccountName,
-      bankAccountNumber,
-      bankRoutingNumber,
-      bankInstructions,
-      defaultCurrency,
-      minDonationAmount,
-      suggestedAmounts: Array.isArray(suggestedAmounts)
-        ? suggestedAmounts.join(",")
-        : suggestedAmounts,
-      sendReceiptEmails,
-      receiptFromName,
-      receiptFromEmail,
+      // Stripe
+      stripeEnabled: data.stripeEnabled,
+      stripeTestMode: data.stripeTestMode,
+      stripePublishableKey: data.stripePublishableKey,
+      stripeSecretKey: data.stripeSecretKey,
+      stripeWebhookSecret: data.stripeWebhookSecret,
+      // PayPal
+      paypalEnabled: data.paypalEnabled,
+      paypalTestMode: data.paypalTestMode,
+      paypalClientId: data.paypalClientId,
+      paypalClientSecret: data.paypalClientSecret,
+      // Bank Transfer
+      bankTransferEnabled: data.bankTransferEnabled,
+      bankCountry: data.bankCountry,
+      bankName: data.bankName,
+      bankAccountName: data.bankAccountName,
+      bankAccountNumber: data.bankAccountNumber,
+      bankRoutingNumber: data.bankRoutingNumber,
+      bankInstructions: data.bankInstructions,
+      // General
+      defaultCurrency: data.defaultCurrency,
+      minDonationAmount: data.minDonationAmount,
+      suggestedAmounts: data.suggestedAmounts?.join(","),
+      // Receipts
+      sendReceiptEmails: data.sendReceiptEmails,
+      receiptFromName: data.receiptFromName,
+      receiptFromEmail: data.receiptFromEmail,
     });
 
     return NextResponse.json({ settings });

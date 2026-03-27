@@ -1,6 +1,9 @@
 import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { validateBody } from "@/lib/validations";
+import { blogPostCreateSchema } from "@/lib/validations/schemas";
+import { generateSlug } from "@/lib/validations/sanitize";
 
 export async function GET() {
   try {
@@ -50,19 +53,21 @@ export async function POST(request: Request) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const data = await request.json();
+    // Validate request body with Zod
+    const validation = await validateBody(request, blogPostCreateSchema);
 
-    // Validate required fields
-    if (!data.title || !data.content) {
-      return Response.json(
-        { error: "Title and content are required" },
-        { status: 400 }
-      );
+    if ('error' in validation) {
+      return validation.error;
     }
+
+    const data = validation.data;
+
+    // Generate slug if not provided
+    const slug = data.slug || generateSlug(data.title);
 
     // Check if slug is unique
     const existingPost = await prisma.blogPost.findUnique({
-      where: { slug: data.slug },
+      where: { slug },
     });
 
     if (existingPost) {
@@ -72,24 +77,24 @@ export async function POST(request: Request) {
       );
     }
 
-    // Create the post
+    // Create the post (data is already sanitized by Zod)
     const post = await prisma.blogPost.create({
       data: {
         title: data.title,
-        slug: data.slug,
+        slug,
         excerpt: data.excerpt || null,
         content: data.content,
         coverImage: data.coverImage || null,
-        imageAlt: data.imageAlt || null,
+        imageAlt: null,
         categoryId: data.categoryId || null,
         author: data.author || session.user.name || "Anonymous",
         authorId: session.user.id,
         status: data.status || "DRAFT",
         publishedAt: data.publishedAt ? new Date(data.publishedAt) : null,
         featured: data.featured || false,
-        allowComments: data.allowComments ?? true,
-        metaTitle: data.metaTitle || data.title,
-        metaDescription: data.metaDescription || data.excerpt || null,
+        allowComments: true,
+        metaTitle: data.title,
+        metaDescription: data.excerpt || null,
         readTime: calculateReadTime(data.content),
       },
     });
@@ -97,15 +102,15 @@ export async function POST(request: Request) {
     // Create tag connections if tags provided
     if (data.tags && data.tags.length > 0) {
       for (const tagName of data.tags) {
+        // Sanitize tag name and generate slug
+        const sanitizedTagName = tagName.toLowerCase().trim();
+
         // Find or create the tag
         const tag = await prisma.blogTag.upsert({
-          where: { name: tagName },
+          where: { name: sanitizedTagName },
           create: {
-            name: tagName,
-            slug: tagName
-              .toLowerCase()
-              .replace(/[^a-z0-9]+/g, "-")
-              .replace(/(^-|-$)/g, ""),
+            name: sanitizedTagName,
+            slug: generateSlug(sanitizedTagName),
           },
           update: {},
         });

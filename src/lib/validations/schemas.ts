@@ -221,16 +221,25 @@ export const projectCreateSchema = z.object({
   description: z.string().min(1),
   country: countryCodeSchema,
   slug: slugSchema.optional(),
-  category: z.enum(['HUMANITARIAN', 'EDUCATION', 'ENVIRONMENT', 'HEALTH', 'COMMUNITY']),
-  status: z.enum(['ACTIVE', 'COMPLETED', 'PAUSED', 'ARCHIVED']).default('ACTIVE'),
+  category: z.enum(['FOOD_AID', 'MEDICAL', 'EDUCATION', 'SHELTER', 'CLEAN_WATER']).default('FOOD_AID'),
+  status: z.enum(['PLANNING', 'ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED']).default('PLANNING'),
   goalAmount: z.number().min(0).optional(),
   tags: z.array(z.string().max(50)).optional(),
-  coverImage: urlSchema.optional(),
+  coverImage: z.string().max(500).optional(),
   organization: z.string().max(200).optional(),
-  websiteUrl: urlSchema.optional(),
-  startDate: datetimeSchema.optional(),
-  endDate: datetimeSchema.optional(),
+  websiteUrl: z.string().max(500).optional(),
+  startDate: z.string().datetime().optional(),
+  endDate: z.string().datetime().optional(),
   featured: z.boolean().default(false),
+});
+
+// Project query schema for filtering
+export const projectQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  status: z.enum(['PLANNING', 'ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED']).optional(),
+  category: z.enum(['FOOD_AID', 'MEDICAL', 'EDUCATION', 'SHELTER', 'CLEAN_WATER']).optional(),
+  search: z.string().max(200).optional(),
 });
 
 export const projectUpdateSchema = projectCreateSchema.partial();
@@ -362,3 +371,43 @@ export const checkDuplicateSchema = z.object({
 });
 
 export type CheckDuplicateInput = z.infer<typeof checkDuplicateSchema>;
+
+// ============================================
+// Site Settings Schema
+// ============================================
+
+export const siteSettingsSchema = z.object({
+  siteName: z.string().min(1).max(100).transform(sanitizeString).optional(),
+  siteTagline: z.string().max(200).transform(sanitizeString).optional(),
+  siteLogo: z.string().max(500).optional(),
+  siteFavicon: z.string().max(500).optional(),
+  siteDescription: z.string().max(1000).transform(sanitizeString).optional(),
+  footerText: z.string().max(500).transform(sanitizeString).optional(),
+  contactEmail: emailSchema.optional(),
+  contactPhone: z.string().max(30).optional(),
+  contactPhoneSecondary: z.string().max(30).optional(),
+  contactAddress: z.string().max(500).transform(sanitizeString).optional(),
+  contactCity: z.string().max(100).transform(sanitizeString).optional(),
+  contactState: z.string().max(100).transform(sanitizeString).optional(),
+  contactPostalCode: z.string().max(20).optional(),
+  contactCountry: z.string().max(100).transform(sanitizeString).optional(),
+  mapLatitude: z.coerce.number().min(-90).max(90).optional(),
+  mapLongitude: z.coerce.number().min(-180).max(180).optional(),
+  mapZoom: z.coerce.number().int().min(1).max(20).optional(),
+  hoursMonday: z.string().max(50).optional(),
+  hoursTuesday: z.string().max(50).optional(),
+  hoursWednesday: z.string().max(50).optional(),
+  hoursThursday: z.string().max(50).optional(),
+  hoursFriday: z.string().max(50).optional(),
+  hoursSaturday: z.string().max(50).optional(),
+  hoursSunday: z.string().max(50).optional(),
+  socialFacebook: urlSchema.optional().or(z.literal("")),
+  socialTwitter: urlSchema.optional().or(z.literal("")),
+  socialLinkedIn: urlSchema.optional().or(z.literal("")),
+  socialInstagram: urlSchema.optional().or(z.literal("")),
+  socialYouTube: urlSchema.optional().or(z.literal("")),
+  primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#14B8A7"),
+  accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default("#F97316"),
+});
+
+export type SiteSettingsInput = z.infer<typeof siteSettingsSchema>;

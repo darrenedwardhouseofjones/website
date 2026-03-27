@@ -2,6 +2,8 @@ import { prisma } from "@/lib/prisma";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { revalidateTag } from "next/cache";
+import { validateBody } from "@/lib/validations";
+import { siteSettingsSchema } from "@/lib/validations/schemas";
 
 export async function PUT(request: Request) {
   try {
@@ -11,14 +13,21 @@ export async function PUT(request: Request) {
       return Response.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const data = await request.json();
+    // Validate request body with Zod
+    const validation = await validateBody(request, siteSettingsSchema);
+
+    if ('error' in validation) {
+      return validation.error;
+    }
+
+    const data = validation.data;
 
     // Check if settings exist
     const existingSettings = await prisma.siteSettings.findFirst();
 
     let settings;
     if (existingSettings) {
-      // Update existing settings
+      // Update existing settings (data is already sanitized by Zod)
       settings = await prisma.siteSettings.update({
         where: { id: existingSettings.id },
         data: {
@@ -36,9 +45,9 @@ export async function PUT(request: Request) {
           contactState: data.contactState || null,
           contactPostalCode: data.contactPostalCode || null,
           contactCountry: data.contactCountry || null,
-          mapLatitude: data.mapLatitude ? parseFloat(data.mapLatitude) : null,
-          mapLongitude: data.mapLongitude ? parseFloat(data.mapLongitude) : null,
-          mapZoom: data.mapZoom ? parseInt(data.mapZoom) : 15,
+          mapLatitude: data.mapLatitude || null,
+          mapLongitude: data.mapLongitude || null,
+          mapZoom: data.mapZoom || 15,
           hoursMonday: data.hoursMonday || null,
           hoursTuesday: data.hoursTuesday || null,
           hoursWednesday: data.hoursWednesday || null,
@@ -51,8 +60,8 @@ export async function PUT(request: Request) {
           socialLinkedIn: data.socialLinkedIn || null,
           socialInstagram: data.socialInstagram || null,
           socialYouTube: data.socialYouTube || null,
-          primaryColor: data.primaryColor || "#14B8A7",
-          accentColor: data.accentColor || "#F97316",
+          primaryColor: data.primaryColor,
+          accentColor: data.accentColor,
         },
       });
     } else {
@@ -73,9 +82,9 @@ export async function PUT(request: Request) {
           contactState: data.contactState || null,
           contactPostalCode: data.contactPostalCode || null,
           contactCountry: data.contactCountry || null,
-          mapLatitude: data.mapLatitude ? parseFloat(data.mapLatitude) : null,
-          mapLongitude: data.mapLongitude ? parseFloat(data.mapLongitude) : null,
-          mapZoom: data.mapZoom ? parseInt(data.mapZoom) : 15,
+          mapLatitude: data.mapLatitude || null,
+          mapLongitude: data.mapLongitude || null,
+          mapZoom: data.mapZoom || 15,
           hoursMonday: data.hoursMonday || null,
           hoursTuesday: data.hoursTuesday || null,
           hoursWednesday: data.hoursWednesday || null,
@@ -88,8 +97,8 @@ export async function PUT(request: Request) {
           socialLinkedIn: data.socialLinkedIn || null,
           socialInstagram: data.socialInstagram || null,
           socialYouTube: data.socialYouTube || null,
-          primaryColor: data.primaryColor || "#14B8A7",
-          accentColor: data.accentColor || "#F97316",
+          primaryColor: data.primaryColor,
+          accentColor: data.accentColor,
         },
       });
     }
