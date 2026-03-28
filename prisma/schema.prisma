@@ -75,6 +75,10 @@ model ambassador_registrations {
   payItForwardQty        Int                      @default(0)
   payItForwardAmt        Int                      @default(0)
   totalAmount            Int
+  promoCodeId            String?
+  acceptedTerms          Boolean                  @default(false)
+  acceptedTermsAt        DateTime?
+  acceptedTermsVersion   String?
   paymentStatus          AmbassadorPaymentStatus  @default(PENDING)
   paymentMethod          String?
   stripePaymentId        String?
@@ -88,6 +92,7 @@ model ambassador_registrations {
   ambassador_packages    ambassador_packages      @relation(fields: [packageId], references: [id])
   ambassadors            ambassadors[]
   pay_it_forward_credits pay_it_forward_credits[]
+  promo_redemptions      promo_redemptions[]
 
   @@index([contactEmail])
   @@index([createdAt])
@@ -108,6 +113,7 @@ model ambassadors {
   country                  String
   photoPath                String?
   photoUrl                 String?
+  phone                    String?
   isVerified               Boolean                   @default(false)
   status                   AmbassadorStatus          @default(ACTIVE)
   isHardship               Boolean                   @default(false)
@@ -375,26 +381,58 @@ model globe_markers {
 }
 
 model hardship_applications {
-  id                     String                  @id
-  applicationNumber      String                  @unique
-  firstName              String
-  lastName               String
-  email                  String
-  dateOfBirth            DateTime
-  country                String
-  photoPath              String?
-  photoUrl               String?
-  reason                 String
-  documents              Json?
-  status                 HardshipStatus          @default(PENDING)
-  reviewedBy             String?
-  reviewedAt             DateTime?
-  reviewNotes            String?
-  assignedCreditId       String?                 @unique
-  profileId              String?                 @unique
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime
-  requestedPackageId     String?
+  id                String   @id
+  applicationNumber String   @unique
+
+  // Applicant Details (entered by nominating admin)
+  firstName         String
+  lastName          String
+  email             String
+  dateOfBirth       DateTime
+  country           String
+  photoPath         String?
+  photoUrl          String?
+  phone             String?
+
+  // Package awarded (stored here, not in URL)
+  requestedPackageId String?
+
+  // Application
+  reason            String?  @db.Text
+  documents         Json?
+
+  // Dual Approval (Nominate + Verify)
+  nominatedBy       String?  // Admin who nominated (first approval)
+  nominatedAt       DateTime?
+  verifiedBy        String?  // Second admin who verified (second approval)
+  verifiedAt        DateTime?
+
+  // Legacy fields (kept for backwards compatibility)
+  reviewedBy        String?
+  reviewedAt        DateTime?
+  reviewNotes       String?  @db.Text
+  assignedCreditId  String?  @unique
+  profileId         String?  @unique
+
+  // Magic Link & Promo Code (generated on verification)
+  promoCode         String?  @unique  // e.g. "HARD-2026-032324"
+  magicLinkSentAt   DateTime?
+  magicLinkExpiresAt DateTime?
+  magicLinkUsed     Boolean  @default(false)
+
+  // Status
+  status            HardshipStatus @default(PENDING)
+  declinedReason    String?  @db.Text
+  declinedBy        String?
+
+  // Completion tracking
+  completedAt       DateTime?
+  registrationId    String?  // Link to ambassador_registrations when completed
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime
+
+  // Relations
   pay_it_forward_credits pay_it_forward_credits? @relation(fields: [assignedCreditId], references: [id])
   ambassadors            ambassadors?            @relation(fields: [profileId], references: [id])
   ambassador_packages    ambassador_packages?    @relation(fields: [requestedPackageId], references: [id])
@@ -922,6 +960,78 @@ model visitor_sessions {
   @@index([visitorId])
 }
 
+model promo_codes {
+  id              String   @id @default(cuid())
+  code            String   @unique  // e.g. "HARD-2026-032324", "WELCOME50"
+  name            String?
+  description     String?
+
+  // Discount
+  discountType    String   // "FULL" | "PERCENTAGE" | "FIXED"
+  discountValue   Int      // Amount in cents (10000 = $100) or percentage (50 = 50%)
+
+  // Usage
+  maxUses         Int?     // null = unlimited
+  currentUses     Int      @default(0)
+  singleUse       Boolean  @default(true)
+
+  // Locking (for hardship codes - ensures only the approved person can use it)
+  lockedEmail     String?
+  lockedFirstName String?
+  lockedLastName  String?
+  lockedDob       DateTime?
+
+  // Validity
+  expiresAt       DateTime?
+  isActive        Boolean  @default(true)
+
+  // Source
+  sourceType      String   // "HARDSHIP" | "PROMOTION"
+  sourceId        String?  // Link to hardship application if applicable
+
+  // Optional package restriction
+  packageId       String?
+
+  // Tracking
+  createdBy       String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  redemptions     promo_redemptions[]
+
+  @@index([code])
+  @@index([isActive])
+  @@index([sourceType])
+}
+
+model promo_redemptions {
+  id              String   @id @default(cuid())
+  promoCodeId     String
+  registrationId  String
+  discountApplied Int      // Amount saved in cents
+  redeemedAt      DateTime @default(now())
+
+  promo_code      promo_codes              @relation(fields: [promoCodeId], references: [id])
+  registration    ambassador_registrations @relation(fields: [registrationId], references: [id])
+
+  @@index([promoCodeId])
+  @@index([registrationId])
+}
+
+model email_templates {
+  id          String   @id @default(cuid())
+  slug        String   @unique  // "hardship-approved", "welcome", etc.
+  name        String            // "Hardship Approved Email"
+  subject     String            // Email subject line
+  bodyHtml    String   @db.Text // HTML body with {{variables}}
+  variables   String   @db.Text // JSON array of available variables
+  isActive    Boolean  @default(true)
+  updatedAt   DateTime @updatedAt
+  updatedBy   String?
+
+  @@index([slug])
+}
+
 enum AccessLevel {
   PUBLIC
   REGISTERED
@@ -1001,6 +1111,7 @@ enum DonationType {
 
 enum HardshipStatus {
   PENDING
+  NOMINATED
   UNDER_REVIEW
   APPROVED
   CREDIT_ASSIGNED
