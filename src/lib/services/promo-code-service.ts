@@ -165,7 +165,7 @@ export async function validateCode(
 }
 
 /**
- * Redeem a promo code atomically with row locking
+ * Redeem a promo code atomically with race-condition protection
  */
 export async function redeemCode(
   promoCodeId: string,
@@ -173,29 +173,18 @@ export async function redeemCode(
   discountApplied: number
 ): Promise<void> {
   await prisma.$transaction(async (tx) => {
-    // Lock the row for atomic update
-    const code = await tx.promo_codes.findUnique({
-      where: { id: promoCodeId },
-    });
+    // Use raw SQL for atomic check-and-increment to prevent race conditions
+    const result = await tx.$executeRaw`
+      UPDATE promo_codes
+      SET current_uses = current_uses + 1, updated_at = NOW()
+      WHERE id = ${promoCodeId}
+        AND is_active = true
+        AND (max_uses IS NULL OR current_uses < max_uses)
+    `;
 
-    if (!code) {
+    if (result === 0) {
       throw new Error(GENERIC_ERROR);
     }
-
-    // Double-check within transaction
-    if (code.maxUses !== null && code.currentUses >= code.maxUses) {
-      throw new Error(GENERIC_ERROR);
-    }
-
-    if (!code.isActive) {
-      throw new Error(GENERIC_ERROR);
-    }
-
-    // Increment usage atomically
-    await tx.promo_codes.update({
-      where: { id: promoCodeId },
-      data: { currentUses: { increment: 1 } },
-    });
 
     // Create redemption record
     await tx.promo_redemptions.create({
