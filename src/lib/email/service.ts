@@ -239,7 +239,7 @@ export function generateHardshipStatusEmail(params: {
 
   return {
     subject: isApproved
-      ? "🎉 Your Peace Ambassador Application is Approved!"
+      ? "Update on Your Peace Ambassador Application"
       : "Update on Your Peace Ambassador Application",
     html: `
       <!DOCTYPE html>
@@ -248,32 +248,91 @@ export function generateHardshipStatusEmail(params: {
           <meta charset="utf-8">
         </head>
         <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="background: ${isApproved ? 'linear-gradient(135deg, #14B8A7, #0D9485)' : '#6B7280'}; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
-            <h1 style="color: white; margin: 0;">${isApproved ? '🎉 Congratulations!' : 'Application Update'}</h1>
+          <div style="background: #6B7280; padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+            <h1 style="color: white; margin: 0;">Application Update</h1>
           </div>
 
           <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
             <p>Dear ${firstName} ${lastName},</p>
 
-            ${isApproved ? `
-              <p>We are delighted to inform you that your hardship application has been <strong>approved</strong>!</p>
-              <p>A sponsored Peace Ambassador spot has been assigned to you through our Pay It Forward program.</p>
-              <p>Your Ambassador ID and welcome details will follow in a separate email.</p>
-            ` : `
-              <p>Thank you for your interest in becoming a Peace Ambassador.</p>
-              <p>After careful review, we are unable to approve your hardship application at this time.</p>
-              <p>We encourage you to apply again in the future or explore our standard registration options.</p>
-            `}
+            <p>Thank you for your interest in becoming a Peace Ambassador.</p>
+            <p>After careful review, we are unable to approve your hardship application at this time.</p>
+            <p>We encourage you to apply again in the future or explore our standard registration options.</p>
 
             ${notes ? `
-              <div style="background: white; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid ${isApproved ? '#14B8A7' : '#6B7280'};">
+              <div style="background: white; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #6B7280;">
                 <p style="margin: 0;"><strong>Notes:</strong></p>
                 <p style="margin: 10px 0 0 0;">${notes}</p>
               </div>
             ` : ''}
 
             <p style="margin-top: 30px;">
-              ${isApproved ? 'Welcome to our community!' : 'Thank you for your understanding.'}<br>
+              Thank you for your understanding.<br>
+              <strong>The New World Alliances Team</strong>
+            </p>
+          </div>
+        </body>
+      </html>
+    `,
+  };
+}
+
+export function generateHardshipApprovedEmail(params: {
+  firstName: string;
+  lastName: string;
+  magicLink: string;
+  promoCode: string;
+  expiryDate: string;
+}) {
+  const { firstName, lastName, magicLink, promoCode, expiryDate } = params;
+
+  return {
+    subject: "Your Peace Ambassador Application is Approved!",
+    html: `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        </head>
+        <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="background: linear-gradient(135deg, #14B8A7, #0D9485); padding: 30px; text-align: center; border-radius: 10px 10px 0 0;">
+            <h1 style="color: white; margin: 0;">Congratulations!</h1>
+          </div>
+
+          <div style="background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px;">
+            <p>Dear ${firstName} ${lastName},</p>
+
+            <p>We are delighted to inform you that your hardship application for the Peace Ambassador program has been <strong>approved</strong>!</p>
+
+            <p>To complete your registration, please follow these steps:</p>
+
+            <ol>
+              <li>Click the link below to access your registration form</li>
+              <li>Upload your photo (required) and enter your phone number (optional)</li>
+              <li>Accept the Terms & Conditions</li>
+              <li>On the payment screen, enter your promo code</li>
+              <li>Click "Pay Now" to complete your registration</li>
+            </ol>
+
+            <div style="text-align: center; margin: 30px 0;">
+              <a href="${magicLink}" style="background: #14B8A7; color: white; padding: 14px 28px; text-decoration: none; border-radius: 8px; font-size: 16px; display: inline-block;">
+                Complete Your Registration
+              </a>
+            </div>
+
+            <div style="background: white; padding: 20px; border-radius: 8px; margin: 20px 0; border: 2px dashed #14B8A7;">
+              <p style="margin: 0; text-align: center; color: #666;">Your Promo Code:</p>
+              <p style="margin: 10px 0 0 0; text-align: center; font-size: 24px; color: #14B8A7; font-weight: bold; letter-spacing: 2px;">${promoCode}</p>
+              <p style="margin: 5px 0 0 0; text-align: center; color: #999; font-size: 12px;">Enter this code on the payment screen</p>
+            </div>
+
+            <div style="background: #FEF3C7; padding: 15px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #F59E0B;">
+              <p style="margin: 0; color: #92400E;"><strong>Note:</strong> This link expires on ${expiryDate}. Please complete your registration before then.</p>
+            </div>
+
+            <p style="margin-top: 30px;">
+              Welcome to our community!<br>
               <strong>The New World Alliances Team</strong>
             </p>
           </div>
