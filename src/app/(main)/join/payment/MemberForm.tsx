@@ -10,6 +10,7 @@ interface MemberFormData {
   email: string;
   dateOfBirth: string;
   country: string;
+  phone?: string;
   photoPath: string | null;
   photoPreview: string | null;
 }
@@ -23,6 +24,7 @@ interface MemberFormProps {
   canRemove: boolean;
   minAge?: number | null;
   maxAge?: number | null;
+  lockedFields?: Partial<Record<keyof MemberFormData, boolean>>;
 }
 
 export function MemberForm({
@@ -34,6 +36,7 @@ export function MemberForm({
   canRemove,
   minAge,
   maxAge,
+  lockedFields,
 }: MemberFormProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
@@ -170,7 +173,8 @@ export function MemberForm({
             type="text"
             value={data.firstName}
             onChange={(e) => handleChange("firstName", e.target.value)}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent ${
+            disabled={lockedFields?.firstName}
+            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500 ${
               errors.firstName ? "border-red-500" : "border-gray-300"
             }`}
             placeholder="Enter first name"
@@ -187,7 +191,8 @@ export function MemberForm({
             type="text"
             value={data.lastName}
             onChange={(e) => handleChange("lastName", e.target.value)}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent ${
+            disabled={lockedFields?.lastName}
+            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500 ${
               errors.lastName ? "border-red-500" : "border-gray-300"
             }`}
             placeholder="Enter last name"
@@ -204,7 +209,8 @@ export function MemberForm({
             type="email"
             value={data.email}
             onChange={(e) => handleChange("email", e.target.value)}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent ${
+            disabled={lockedFields?.email}
+            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500 ${
               errors.email ? "border-red-500" : "border-gray-300"
             }`}
             placeholder="Enter email address"
@@ -249,7 +255,8 @@ export function MemberForm({
           <select
             value={data.country}
             onChange={(e) => handleChange("country", e.target.value)}
-            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent ${
+            disabled={lockedFields?.country}
+            className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent disabled:bg-gray-100 disabled:text-gray-500 ${
               errors.country ? "border-red-500" : "border-gray-300"
             }`}
             required
@@ -261,6 +268,20 @@ export function MemberForm({
               </option>
             ))}
           </select>
+        </div>
+
+        {/* Phone */}
+        <div className="md:col-span-1">
+          <label className="block text-sm font-medium text-gray-700 mb-1">
+            Phone <span className="text-gray-400">(optional)</span>
+          </label>
+          <input
+            type="tel"
+            value={data.phone || ""}
+            onChange={(e) => handleChange("phone", e.target.value)}
+            className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#14B8A7] focus:border-transparent"
+            placeholder="+1 (555) 123-4567"
+          />
         </div>
 
         {/* Photo Upload */}
