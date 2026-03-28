@@ -1,16 +1,41 @@
-import type { Metadata } from "next";
+"use client";
 
-export const metadata: Metadata = {
-  title: "Privacy Policy | New World Alliances",
-};
+import { useEffect, useState } from "react";
+import DOMPurify from "dompurify";
 
 export default function PrivacyPage() {
+  const [content, setContent] = useState<string | null>(null);
+  const [version, setVersion] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/content-pages?type=privacy")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.content) {
+          setContent(data.content);
+          setVersion(data.version);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const sanitizedContent = content ? DOMPurify.sanitize(content) : null;
+
   return (
     <main className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-16 max-w-4xl">
-        <h1 className="text-3xl font-bold text-gray-900 mb-8">Privacy Policy</h1>
+        <h1 className="text-3xl font-bold text-gray-900 mb-2">Privacy Policy</h1>
+        <p className="text-sm text-gray-500 mb-8">
+          {version ? `Version: ${version}` : "Last updated: March 2026"}
+        </p>
+
+        {sanitizedContent ? (
+          <div
+            className="bg-white rounded-xl border border-gray-200 p-8 prose prose-gray max-w-none"
+            dangerouslySetInnerHTML={{ __html: sanitizedContent }}
+          />
+        ) : (
         <div className="bg-white rounded-xl border border-gray-200 p-8 prose prose-gray max-w-none">
-          <p className="text-sm text-gray-500 mb-8">Last updated: March 2026</p>
 
           <h2 className="text-xl font-semibold text-gray-900 mt-8 mb-4">1. Information We Collect</h2>
           <p>We collect the following personal information when you register as a Peace Ambassador:</p>
@@ -68,6 +93,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-semibold text-gray-900 mt-8 mb-4">10. Contact</h2>
           <p>For privacy-related inquiries, contact our Data Protection Officer at <a href="mailto:privacy@newworldalliances.org" className="text-[#14B8A7] hover:underline">privacy@newworldalliances.org</a>.</p>
         </div>
+        )}
       </div>
     </main>
   );

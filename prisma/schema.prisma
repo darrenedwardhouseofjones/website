@@ -840,6 +840,10 @@ model site_settings {
   mapLongitude          Float?
   mapZoom               Int      @default(15)
   socialYouTube         String?
+  termsContent          String?  @db.Text
+  privacyContent        String?  @db.Text
+  termsVersion          String?
+  privacyVersion        String?
 }
 
 model site_stats {
