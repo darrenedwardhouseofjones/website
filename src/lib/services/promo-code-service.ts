@@ -203,17 +203,23 @@ export async function redeemCode(
  */
 export async function trackFailedAttempt(code: string): Promise<void> {
   try {
-    // Increment failed attempts using Redis or DB
-    // For now, we'll check the code and deactivate after 10 attempts
-    const promoCode = await prisma.promo_codes.findUnique({
-      where: { code: code.toUpperCase() },
-    });
+    const { getRedisClient } = await import("@/lib/redis");
+    const client = await getRedisClient();
+    const key = `promo-fail:${code.toUpperCase()}`;
 
-    if (!promoCode) return;
+    // Increment counter with 24-hour expiry
+    const count = await client.incr(key);
+    if (count === 1) {
+      await client.expire(key, 86400); // 24 hours
+    }
 
-    // If this is a hardship code with many failures, deactivate it
-    // We'll use a simple approach: store failed attempt count in description temporarily
-    // In production, use Redis counter
+    // Auto-expire the code after 10 failed attempts
+    if (count >= 10) {
+      await prisma.promo_codes.updateMany({
+        where: { code: code.toUpperCase(), isActive: true },
+        data: { isActive: false, updatedAt: new Date() },
+      });
+    }
   } catch {
     // Silently ignore - don't leak info
   }
