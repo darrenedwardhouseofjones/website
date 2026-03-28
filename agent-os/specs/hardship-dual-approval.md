@@ -721,7 +721,7 @@ const result = await prisma.$transaction(async (tx) => {
 - [x] 1.6 Add phone field to `ambassadors` model
 - [x] 1.7 Add T&Cs acceptance fields to `ambassador_registrations` (`acceptedTerms`, `acceptedTermsAt`, `acceptedTermsVersion`)
 - [x] 1.8 Run migration
-- [ ] 1.9 Seed default email templates
+- [x] 1.9 Seed default email templates
 
 ### Phase 2: Portal Sync Fix
 - [x] 2.1 Create shared `completeRegistration()` function
@@ -766,7 +766,7 @@ const result = await prisma.$transaction(async (tx) => {
 - [x] 6.2 Create email template editor UI in settings
 - [x] 6.3 Migrate hardcoded templates to database
 - [x] 6.4 Add template preview functionality
-- [ ] 6.5 Seed default templates
+- [x] 6.5 Seed default templates
 
 ### Phase 7: Admin UI
 - [x] 7.1 Update hardship management page with nomination modal (separate menu item)
