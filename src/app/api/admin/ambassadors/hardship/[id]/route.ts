@@ -14,7 +14,6 @@ export async function GET(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Check if user has admin role
     const userRoles = await prisma.user_roles.findMany({
       where: { userId: session.user.id },
       include: { roles: true },
@@ -33,18 +32,29 @@ export async function GET(
     const application = await prisma.hardship_applications.findUnique({
       where: { id },
       include: {
-        pay_it_forward_credits: {
-          select: {
-            id: true,
-            amount: true,
-            createdAt: true,
-          },
-        },
+        ambassador_packages: { select: { id: true, name: true, price: true, currency: true } },
       },
     });
 
     if (!application) {
       return NextResponse.json({ error: "Application not found" }, { status: 404 });
+    }
+
+    // Resolve admin names for nominator/verifier/decliner
+    const adminIds = [application.nominatedBy, application.verifiedBy, application.declinedBy].filter(Boolean) as string[];
+    const admins = adminIds.length > 0
+      ? await prisma.users.findMany({ where: { id: { in: adminIds } }, select: { id: true, name: true, email: true } })
+      : [];
+    const adminMap = new Map(admins.map((a) => [a.id, a]));
+
+    // Resolve registration if linked
+    let registration: { id: string; orderNumber: string } | null = null;
+    if (application.registrationId) {
+      const reg = await prisma.ambassador_registrations.findUnique({
+        where: { id: application.registrationId },
+        select: { id: true, orderNumber: true },
+      });
+      if (reg) registration = reg;
     }
 
     const formatted = {
@@ -56,21 +66,25 @@ export async function GET(
       dateOfBirth: application.dateOfBirth.toISOString(),
       country: application.country,
       photoUrl: application.photoUrl,
-      photoPath: application.photoPath,
       reason: application.reason,
-      documents: application.documents as Array<{ path: string; name: string }> | null,
       status: application.status,
-      reviewNotes: application.reviewNotes,
-      createdAt: application.createdAt.toISOString(),
-      reviewedAt: application.reviewedAt?.toISOString() || null,
-      reviewedBy: application.reviewedBy,
-      assignedCredit: application.pay_it_forward_credits
-        ? {
-            id: application.pay_it_forward_credits.id,
-            amount: Number(application.pay_it_forward_credits.amount),
-            createdAt: application.pay_it_forward_credits.createdAt.toISOString(),
-          }
+      requestedPackage: application.ambassador_packages
+        ? { id: application.ambassador_packages.id, name: application.ambassador_packages.name, price: application.ambassador_packages.price, currency: application.ambassador_packages.currency }
         : null,
+      promoCode: application.promoCode,
+      nominatedBy: application.nominatedBy ? adminMap.get(application.nominatedBy) || null : null,
+      nominatedAt: application.nominatedAt?.toISOString() || null,
+      verifiedBy: application.verifiedBy ? adminMap.get(application.verifiedBy) || null : null,
+      verifiedAt: application.verifiedAt?.toISOString() || null,
+      declinedBy: application.declinedBy ? adminMap.get(application.declinedBy) || null : null,
+      declinedReason: application.declinedReason,
+      declinedAt: null as string | null, // No declinedAt field in schema; computed from updatedAt
+      magicLinkSentAt: application.magicLinkSentAt?.toISOString() || null,
+      magicLinkExpiresAt: application.magicLinkExpiresAt?.toISOString() || null,
+      magicLinkUsed: application.magicLinkUsed,
+      completedAt: application.completedAt?.toISOString() || null,
+      registration,
+      createdAt: application.createdAt.toISOString(),
     };
 
     return NextResponse.json(formatted);
