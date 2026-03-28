@@ -1,2 +1,85 @@
-# Agent OS Standards Index
+# New World Alliances - Project Standards
 
+## Coding Standards
+
+### File Organization
+- max_lines: 500
+- naming: kebab-case for files, PascalCase for components
+- structure: "Create directories with meaningful structure for complex features"
+- tabs: "Use tab-based refactoring for complex pages: users/manage/personaldetails.tsx|contactdetails.tsx"
+
+### TypeScript
+- strict: true
+- no_any: "Avoid `any` - use unknown or specific types"
+- zod_validation: "All API inputs validated with Zod schemas"
+- schemas_location: "src/lib/validations/schemas.ts"
+
+### API Routes
+- pattern: "RESTful with Next.js App Router"
+- validation: "validateBody() helper with Zod"
+- error_format: "{ error: string } with appropriate HTTP status"
+- auth_check: "getServerSession(authOptions) for protected routes"
+
+### Database
+- orm: "Prisma 7 with PostgreSQL"
+- migrations: "Run npx prisma migrate dev after schema changes"
+- seeding: "Run npm tsx prisma/seed.ts for database seeding"
+- naming: "snake_case for database tables, camelCase for Prisma models"
+
+### Component Patterns
+- client_components: "'use client' directive for interactive components"
+- server_components: "Default for data-fetching pages"
+- forms: "Controlled components with useState"
+- animations: "Framer Motion for page transitions and UI feedback"
+- icons: "Lucide React icon library"
+
+### Security
+- csrf: "Built-in Next.js CSRF protection"
+- sanitization: "DOMPurify for user HTML content, schema sanitization for all inputs"
+- encryption: "AES-256-GCM for sensitive data (emails)"
+- rate_limiting: "rate-limiter-flexible for API protection"
+- auth: "NextAuth.js with role-based access control"
+
+### Git Workflow
+- auto_stage: "git add . after every change"
+- commit_style: "Relative to changes made"
+- no_force: "Never force push to main/master"
+- before_remove: "Investigate use case and purpose before removing code"
+
+## UI Standards
+
+### Design System - Humanite Theme
+- primary: "#14B8A7"
+- accent: "#F97316"
+- warm_gold: "#D4A574"
+- dark_bg: "#1F2937"
+- darker_bg: "#0A0A1F"
+
+### Responsive Design
+- breakpoints: "Mobile-first, test at 375px, 768px, 1024px, 1440px"
+- verification: "Chrome DevTools MCP resize_page for responsive testing"
+
+### Accessibility
+- testing: "Lighthouse audit for accessibility"
+- labels: "All form inputs must have associated labels"
+- contrast: "Minimum AA contrast ratio"
+- keyboard: "All interactive elements keyboard accessible"
+
+## Verification Requirements
+- chrome_devtools: "Always use Chrome DevTools MCP to verify work"
+- web_search: "Use Web Search Prime for up-to-date patterns"
+- console_errors: "Check for JavaScript errors before committing"
+- screenshots: "Visually verify layouts after changes"
+
+## Tech Stack
+- framework: "Next.js 16.2.1 with App Router and Turbopack"
+- ui: "React 19.2.4"
+- language: "TypeScript 5"
+- styling: "Tailwind CSS v4"
+- database: "Prisma 7 with PostgreSQL"
+- animations: "Framer Motion"
+- cache: "Redis for caching and sessions"
+- storage: "MinIO for object storage"
+- payments: "Stripe"
+- email: "Resend"
+- auth: "NextAuth.js"
