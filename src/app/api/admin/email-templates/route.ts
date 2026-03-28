@@ -25,7 +25,7 @@ export async function GET() {
       slug: t.slug,
       name: t.name,
       subject: t.subject,
-      variables: t.variables,
+      variables: JSON.parse(t.variables || "[]"),
       isActive: t.isActive,
       updatedAt: t.updatedAt.toISOString(),
     }));

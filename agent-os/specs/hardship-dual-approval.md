@@ -747,7 +747,7 @@ const result = await prisma.$transaction(async (tx) => {
 - [x] 4.5.3 Return generic error messages for all validation failures
 - [x] 4.5.4 Server-side price recalculation (never trust client amounts)
 - [x] 4.5.5 Email locking validation for hardship codes
-- [ ] 4.5.6 Auto-expire codes after 10 failed attempts
+- [x] 4.5.6 Auto-expire codes after 10 failed attempts
 - [x] 4.5.7 Audit logging for all admin actions
 
 ### Phase 5: Magic Link & Checkout
@@ -794,7 +794,7 @@ const result = await prisma.$transaction(async (tx) => {
 - [ ] 8.6 Test email template editing and preview
 - [ ] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
 - [ ] 8.8 Test magic link sharing protection (locked to email)
-- [ ] 8.9 Chrome DevTools verification of all UI changes
+- [x] 8.9 Chrome DevTools verification of all UI changes
 
 ---
 

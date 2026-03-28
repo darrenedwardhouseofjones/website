@@ -29,7 +29,7 @@ export async function GET(
       name: template.name,
       subject: template.subject,
       bodyHtml: template.bodyHtml,
-      variables: template.variables,
+      variables: JSON.parse(template.variables || "[]"),
       isActive: template.isActive,
       updatedAt: template.updatedAt.toISOString(),
     });
