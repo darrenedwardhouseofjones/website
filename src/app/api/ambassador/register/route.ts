@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
 import { StripeService } from "@/lib/services/stripe-service";
 import { completeRegistration } from "@/lib/services/registration-completion";
+import { validateCode, redeemCode } from "@/lib/services/promo-code-service";
 import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-client-service";
 import { nanoid } from "nanoid";
 import { validateBody } from "@/lib/validations";
@@ -11,23 +12,53 @@ import { ambassadorRegisterSchema } from "@/lib/validations/schemas";
 // POST /api/ambassador/register - Create ambassador registration
 export async function POST(request: NextRequest) {
   try {
-    // Validate request body with Zod
     const validation = await validateBody(request, ambassadorRegisterSchema);
 
-    if ('error' in validation) {
+    if ("error" in validation) {
       return validation.error;
     }
 
-    const { packageId, members, payItForwardSelections = [] } = validation.data;
+    const {
+      packageId,
+      members,
+      payItForwardSelections = [],
+      promoCode,
+      hardshipId,
+      acceptedTerms,
+    } = validation.data;
 
-    // Extract validated emails (already normalized to lowercase by schema)
     const emails = members.map((m) => m.email);
 
-    // Check if any emails are already registered locally
+    // --- Hardship magic link validation ---
+    let hardshipApplication = null;
+    if (hardshipId) {
+      hardshipApplication = await prisma.hardship_applications.findUnique({
+        where: { id: hardshipId },
+        include: { ambassador_packages: true },
+      });
+
+      if (!hardshipApplication) {
+        return NextResponse.json({ error: "Invalid link" }, { status: 400 });
+      }
+      if (hardshipApplication.status !== "APPROVED") {
+        return NextResponse.json({ error: "Application not approved" }, { status: 400 });
+      }
+      if (hardshipApplication.magicLinkExpiresAt && hardshipApplication.magicLinkExpiresAt < new Date()) {
+        return NextResponse.json({ error: "Link expired" }, { status: 400 });
+      }
+      if (hardshipApplication.magicLinkUsed) {
+        return NextResponse.json({ error: "Link already used" }, { status: 400 });
+      }
+
+      // Verify hardship package matches request package
+      if (hardshipApplication.requestedPackageId && hardshipApplication.requestedPackageId !== packageId) {
+        return NextResponse.json({ error: "Invalid package selection" }, { status: 400 });
+      }
+    }
+
+    // Check if emails already registered
     const existingProfiles = await prisma.ambassadors.findMany({
-      where: {
-        email: { in: emails },
-      },
+      where: { email: { in: emails } },
     });
 
     if (existingProfiles.length > 0) {
@@ -38,7 +69,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check if any emails exist in the portal (if configured)
+    // Check portal duplicates
     if (isPortalConfigured()) {
       const portalDuplicates: Array<{
         email: string;
@@ -58,9 +89,8 @@ export async function POST(request: NextRequest) {
       }
 
       if (portalDuplicates.length > 0) {
-        // Return information about existing users
         const duplicateInfo = portalDuplicates.map(d =>
-          `${d.email}${d.peaceAmbassadorNumber ? ` (PA# ${d.peaceAmbassadorNumber})` : ''}`
+          `${d.email}${d.peaceAmbassadorNumber ? ` (PA# ${d.peaceAmbassadorNumber})` : ""}`
         ).join(", ");
 
         return NextResponse.json(
@@ -77,28 +107,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Get package details
+    // Get package details - server-side price (never trust client)
     const pkg = await prisma.ambassador_packages.findUnique({
       where: { id: packageId, isActive: true },
     });
 
     if (!pkg) {
-      return NextResponse.json(
-        { error: "Package not found or inactive" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Package not found or inactive" }, { status: 400 });
     }
 
-    // Validate member count against package (already validated by Zod for max 10)
+    // Validate member count
     const adultCount = members.length;
     if (adultCount > pkg.adults + (pkg.maxChildren || 0)) {
-      return NextResponse.json(
-        { error: "Too many members for this package" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Too many members for this package" }, { status: 400 });
     }
 
-    // Validate and calculate Pay It Forward amounts
+    // Validate Pay It Forward (server-side price lookup)
     let payItForwardAmount = 0;
     let payItForwardQty = 0;
     const validatedSelections: Array<{ packageId: string; quantity: number; price: number; name: string }> = [];
@@ -126,20 +150,40 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const totalAmount = pkg.price + payItForwardAmount;
+    // --- Server-side price calculation (never trust client amounts) ---
+    let baseAmount = pkg.price;
+    let discountAmount = 0;
+    let promoCodeId: string | null = null;
 
-    // Get payment settings
-    const settings = await PaymentSettingsService.getSettings();
+    // Validate promo code if provided
+    if (promoCode) {
+      const firstMember = members[0];
+      try {
+        const promoResult = await validateCode(
+          promoCode,
+          packageId,
+          firstMember.email,
+          firstMember.firstName,
+          firstMember.lastName
+        );
+        discountAmount = promoResult.discountAmount;
+        promoCodeId = promoResult.promoCodeId;
+      } catch {
+        return NextResponse.json(
+          { error: "Invalid or expired promo code" },
+          { status: 400 }
+        );
+      }
+    }
 
-    // Generate order number
-    const orderNumber = `NWA-${nanoid(8).toUpperCase()}`;
-
-    // Check if this is a $0 registration (free)
+    const totalAmount = Math.max(0, baseAmount + payItForwardAmount - discountAmount);
     const isFreeRegistration = totalAmount === 0;
 
-    // Create registration with members in a transaction
+    const settings = await PaymentSettingsService.getSettings();
+    const orderNumber = `NWA-${nanoid(8).toUpperCase()}`;
+
+    // Create registration with members
     const registration = await prisma.$transaction(async (tx) => {
-      // Create the registration
       const reg = await tx.ambassador_registrations.create({
         data: {
           id: crypto.randomUUID(),
@@ -151,41 +195,61 @@ export async function POST(request: NextRequest) {
           paymentStatus: isFreeRegistration ? "COMPLETED" : "PENDING",
           payItForwardQty,
           payItForwardAmt: payItForwardAmount,
-          contactEmail: members[0].email, // Already lowercase from schema
+          promoCodeId,
+          acceptedTerms: true,
+          acceptedTermsAt: new Date(),
+          acceptedTermsVersion: "1.0",
+          contactEmail: members[0].email,
           contactName: `${members[0].firstName} ${members[0].lastName}`,
           updatedAt: new Date(),
           ambassadors: {
-            create: members.map((member) => {
-              // Generate unique ambassador ID for each member
-              const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-              return {
-                id: crypto.randomUUID(),
-                ambassadorId,
-                firstName: member.firstName, // Already sanitized by schema
-                lastName: member.lastName, // Already sanitized by schema
-                email: member.email, // Already lowercase from schema
-                dateOfBirth: new Date(member.dateOfBirth),
-                country: member.country, // Already normalized to uppercase by schema
-                photoPath: member.photoPath || null,
-                status: "ACTIVE",
-                isVerified: false,
-                isHardship: false,
-                updatedAt: new Date(),
-              };
-            }),
+            create: members.map((member) => ({
+              id: crypto.randomUUID(),
+              ambassadorId: `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
+              firstName: member.firstName,
+              lastName: member.lastName,
+              email: member.email,
+              dateOfBirth: new Date(member.dateOfBirth),
+              country: member.country,
+              photoPath: member.photoPath || null,
+              phone: member.phone || null,
+              status: "ACTIVE",
+              isVerified: false,
+              isHardship: !!hardshipId,
+              hardshipApplicationId: hardshipId || null,
+              updatedAt: new Date(),
+            })),
           },
         },
-        include: {
-          ambassadors: true,
-        },
+        include: { ambassadors: true },
       });
+
+      // Redeem promo code atomically if used
+      if (promoCodeId && discountAmount > 0) {
+        await redeemCode(promoCodeId, reg.id, discountAmount);
+      }
 
       return reg;
     });
 
-    // Handle free registrations ($0 balance) - complete immediately with portal sync
+    // Mark hardship magic link as used
+    if (hardshipId && hardshipApplication) {
+      await prisma.hardship_applications.update({
+        where: { id: hardshipId },
+        data: {
+          magicLinkUsed: true,
+          completedAt: new Date(),
+          registrationId: registration.id,
+          status: "COMPLETED",
+        },
+      });
+    }
+
+    // Handle free registrations ($0 balance) - complete with portal sync
     if (isFreeRegistration) {
-      await completeRegistration(registration.id);
+      await completeRegistration(registration.id, {
+        payItForwardSelections: validatedSelections.length > 0 ? validatedSelections : undefined,
+      });
 
       return NextResponse.json({
         success: true,
@@ -205,7 +269,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Create Stripe payment intent
+    // Create Stripe payment intent for the remaining balance
     const paymentIntent = await StripeService.createPaymentIntent({
       amount: totalAmount,
       currency: pkg.currency,
@@ -221,10 +285,11 @@ export async function POST(request: NextRequest) {
         memberCount: members.length.toString(),
         payItForwardQty: payItForwardQty.toString(),
         payItForwardSelections: JSON.stringify(validatedSelections),
+        promoCodeId: promoCodeId || "",
+        discountAmount: discountAmount.toString(),
       },
     });
 
-    // Update registration with Stripe ID
     await prisma.ambassador_registrations.update({
       where: { id: registration.id },
       data: {
