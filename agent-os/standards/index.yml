@@ -39,6 +39,17 @@
 - encryption: "AES-256-GCM for sensitive data (emails)"
 - rate_limiting: "rate-limiter-flexible for API protection"
 - auth: "NextAuth.js with role-based access control"
+- zero_trust: |
+    Assume every user at every level could be a threat - visitors, members, admins alike.
+    Anyone can become disgruntled, compromised, or curious. Treat all input as hostile.
+    Rules:
+    - NEVER trust client-side data - revalidate and recalculate everything server-side
+    - NEVER trust role-based access alone - add business logic constraints (e.g., admin cannot verify own nomination)
+    - NEVER expose internal IDs, states, or error details to the client
+    - ALWAYS rate limit public endpoints - brute force, scraping, and abuse come from anyone
+    - ALWAYS use atomic database operations for financial/state changes (promo codes, payments, approvals)
+    - ALWAYS log admin actions with who, what, when, and from where
+    - ALWAYS return generic error messages - never leak whether something exists or not
 
 ### Git Workflow
 - auto_stage: "git add . after every change"
