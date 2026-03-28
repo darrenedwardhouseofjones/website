@@ -580,35 +580,133 @@ New "Email Templates" tab in `/admin/settings`:
 
 ## Security Considerations
 
-### Dual Approval
-- Two different admin IDs required (nominator + verifier)
-- Nomination IS the first approval - admin vouches for the person
-- Verification is the second approval - different admin confirms
-- Prevents single admin from creating fake hardship grants
-- Audit trail of who nominated and who verified
+### 1. Promo Code Brute Forcing
+**Attack:** Script tries `HARD-2026-000001`, `HARD-2026-000002`... until one works.
 
-### Magic Link Security
-- 128-bit UUID (unguessable)
-- Locked to applicant's email address
-- One-time use (marked as used after registration)
-- Expires after 30 days
-- No package info in URL (looked up server-side)
-- Pre-filled fields are read-only (cannot change name/email/dob)
+**Defense:**
+- Rate limit `/api/promo-codes/validate` to **5 attempts per session, then 30-min lockout**
+- Exponential backoff per IP address
+- Redis-based rate limiter
+- After 10 failed attempts on a single code, **auto-expire the code** and alert admin
 
-### Promo Code Security
-- User receives promo code in approval email (e.g., `HARD-2026-032324`)
-- User manually enters code on payment screen
-- Code validated against applicant's email (locked to specific person)
-- If email doesn't match: code rejected with "This code is not valid for your account"
-- One-time use (marked as used after successful registration)
-- Expires after 30 days
-- Tracks which hardship application it came from
-- Even if code is shared, it only works for the approved applicant's email
+### 2. Code Enumeration
+**Attack:** Error messages leak info - "expired" vs "invalid" tells attacker the code exists.
 
-### Rate Limiting
-- Nomination: 10 per admin per hour
-- Approval: 20 per admin per hour
-- Magic link validation: 5 attempts per link
+**Defense:**
+- Return **one generic message** for ALL failures: `"Invalid or expired promo code"`
+- Don't distinguish between: wrong code, expired, wrong email, already used, max reached
+- Same HTTP status (400) for every failure type
+
+### 3. Race Condition (Double Redemption)
+**Attack:** Two people submit the same single-use code simultaneously. Both get through.
+
+**Defense:**
+- Database transaction with row locking (`SELECT FOR UPDATE`)
+- Atomic check-and-increment in a single Prisma interactive transaction:
+```typescript
+const result = await prisma.$transaction(async (tx) => {
+  const code = await tx.promo_codes.findUnique({ where: { code } });
+  if (code.currentUses >= code.maxUses) throw new Error("Max uses reached");
+  await tx.promo_codes.update({
+    where: { id: code.id },
+    data: { currentUses: { increment: 1 } }
+  });
+  await tx.promo_redemptions.create({ data: { ... } });
+  return code;
+});
+```
+
+### 4. Price Manipulation
+**Attack:** Attacker modifies API request to change discount amount or total.
+
+**Defense:**
+- **NEVER trust client-side price calculations**
+- Client sends ONLY: `promoCode` string, `packageId`, `members[]`
+- Server recalculates EVERYTHING: package price, promo discount, final amount
+- Registration API ignores any `amount`, `discount`, or `total` from client
+- Final amount verified server-side before creating registration
+
+### 5. Email Spoofing (Hardship Code Theft)
+**Attack:** Someone gets a hardship code from a leaked email and uses it with their own email.
+
+**Defense:**
+- Hardship codes **locked to approved email** in database
+- Server validates: `member.email === promoCode.lockedEmail`
+- Case-insensitive, normalized to lowercase
+- If mismatch: generic "Invalid promo code" (no info leakage)
+
+### 6. Magic Link Security
+**Attack:** Guessing UUIDs or timing attacks.
+
+**Defense:**
+- UUID v4 = 122 bits of entropy = 5.3 × 10^36 combinations (impossible)
+- **Constant-time comparison** for UUID validation
+- 30-day expiry
+- One-time use - marked `magicLinkUsed: true` after redemption
+- Rate limit magic link page loads (10 per minute per IP)
+
+### 7. Admin Impersonation
+**Attack:** Gaining admin access to create fake hardship grants.
+
+**Defense:**
+- Two different admins required (nominator ≠ verifier)
+- Every action logged with: admin ID, timestamp, IP address
+- Full audit trail visible to all admins
+- Session-based auth via NextAuth
+- Role check on every admin endpoint (`admin` or `super_admin`)
+
+### 8. SQL Injection / XSS
+**Attack:** Entering `'; DROP TABLE promo_codes; --` or `<script>` as promo code.
+
+**Defense:**
+- Zod schema validation - promo code must match regex pattern
+- Prisma parameterized queries prevent SQL injection
+- React auto-escapes rendered content
+
+### 9. Parameter Tampering
+**Attack:** Changing `hardshipId`, `packageId` in request to get a more expensive package free.
+
+**Defense:**
+- `hardshipId` validated server-side: must exist, must be APPROVED
+- `packageId` validated against hardship record - can't upgrade
+- Promo code checked against specific package restriction
+
+### 10. Promotion Abuse (Multi-Account)
+**Attack:** Creating 100 fake emails to use a limited promo code 100 times.
+
+**Defense:**
+- Track usage per email in `promo_redemptions`
+- For hardship: already locked to one email
+- Optional: email verification before code redemption
+- Optional: per-IP limits for anonymous public codes
+
+### 11. API Abuse
+**Attack:** Hitting validation endpoint thousands of times.
+
+**Defense:**
+- Redis rate limiting: 5 requests/min per IP for promo validation
+- 20 requests/min per IP for general API
+- Same response time for valid/invalid (no timing difference)
+- Log all validation attempts
+
+### Security Implementation Checklist
+
+| # | Measure | Where | Priority |
+|---|---------|-------|----------|
+| 1 | Server-side price calculation | Register API | Critical |
+| 2 | Atomic promo code redemption (transaction) | Register API | Critical |
+| 3 | Rate limiting on promo validation | API middleware | Critical |
+| 4 | Generic error messages | Validate API | Critical |
+| 5 | Email locking for hardship codes | Validate API | Critical |
+| 6 | Zod validation on all inputs | All APIs | Critical |
+| 7 | Admin role checks | All admin APIs | Critical |
+| 8 | Different admin for verify | Verify API | High |
+| 9 | Audit logging | All admin actions | High |
+| 10 | Magic link expiry + one-time use | Payment page | High |
+| 11 | Constant-time UUID comparison | Payment page | Medium |
+| 12 | HTTPS only, secure cookies | Infrastructure | Medium |
+| 13 | Auto-expire code after 10 failed attempts | Validate API | Medium |
+| 14 | Per-email redemption tracking | Promotions | Low |
 
 ---
 
@@ -621,8 +719,9 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 1.4 Create `email_templates` model
 - [ ] 1.5 Add promo code relation to `ambassador_registrations`
 - [ ] 1.6 Add phone field to `ambassadors` model
-- [ ] 1.7 Run migration
-- [ ] 1.8 Seed default email templates
+- [ ] 1.7 Add T&Cs acceptance fields to `ambassador_registrations` (`acceptedTerms`, `acceptedTermsAt`, `acceptedTermsVersion`)
+- [ ] 1.8 Run migration
+- [ ] 1.9 Seed default email templates
 
 ### Phase 2: Portal Sync Fix
 - [ ] 2.1 Create shared `completeRegistration()` function
@@ -642,15 +741,25 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 4.3 Create promo code redemption tracking
 - [ ] 4.4 Add promo code creation on hardship approval
 
+### Phase 4.5: Security Hardening
+- [ ] 4.5.1 Add rate limiting to promo code validation endpoint (Redis)
+- [ ] 4.5.2 Implement atomic promo code redemption with row locking
+- [ ] 4.5.3 Return generic error messages for all validation failures
+- [ ] 4.5.4 Server-side price recalculation (never trust client amounts)
+- [ ] 4.5.5 Email locking validation for hardship codes
+- [ ] 4.5.6 Auto-expire codes after 10 failed attempts
+- [ ] 4.5.7 Audit logging for all admin actions
+
 ### Phase 5: Magic Link & Checkout
 - [ ] 5.1 Update payment page to accept `hs_id` parameter
 - [ ] 5.2 Server-side validation of magic link
 - [ ] 5.3 Pre-fill form with locked fields (name, email, dob, country)
-- [ ] 5.4 Add photo upload + phone (optional) field to details form
-- [ ] 5.5 Add "Promo Code" input to payment screen
-- [ ] 5.6 Validate promo code on Apply, update total dynamically
-- [ ] 5.7 Handle $0 balance - skip Stripe, complete registration
-- [ ] 5.8 Mark magic link as used on completion
+- [ ] 5.4 Add photo upload (required) + phone (optional) to details form
+- [ ] 5.5 Add T&Cs checkbox to details form (required before continuing)
+- [ ] 5.6 Add "Promo Code" input to payment screen
+- [ ] 5.7 Validate promo code on Apply, update total dynamically
+- [ ] 5.8 Handle $0 balance - skip Stripe, complete registration
+- [ ] 5.9 Mark magic link as used on completion
 
 ### Phase 6: Email Templates
 - [ ] 6.1 Create email template CRUD API
@@ -669,6 +778,13 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 7.7 Add email templates tab to settings page
 - [ ] 7.8 Update hardship detail page with full audit trail
 
+### Phase 7.5: Terms & Conditions Pages
+- [ ] 7.9 Create `/terms` public page (Terms & Conditions)
+- [ ] 7.10 Create `/privacy` public page (Privacy Policy)
+- [ ] 7.11 Make T&Cs content editable via admin settings
+- [ ] 7.12 Add T&Cs checkbox to join/payment details form
+- [ ] 7.13 Server-side validation of T&Cs acceptance in register API
+
 ### Phase 8: Testing
 - [ ] 8.1 Test nomination → verify → magic link flow
 - [ ] 8.2 Test magic link validation (expired, used, invalid)
@@ -679,6 +795,47 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
 - [ ] 8.8 Test magic link sharing protection (locked to email)
 - [ ] 8.9 Chrome DevTools verification of all UI changes
+
+---
+
+## Terms & Conditions Acceptance
+
+All membership registrations (paid, hardship, and promotional) must accept Terms & Conditions before completing.
+
+### Where T&Cs Appear
+- **Details form** (Step 1): Checkbox at bottom of member details form
+- **Required before continuing** to payment step
+- Stored with registration: `acceptedTerms: true`, `acceptedTermsAt: timestamp`
+
+### Database Field
+```prisma
+// Add to ambassador_registrations model:
+acceptedTerms     Boolean  @default(false)
+acceptedTermsAt   DateTime?
+acceptedTermsVersion String?  // Version of T&Cs accepted (for future updates)
+```
+
+### UI Placement
+On the details form, below the last member and before the "Continue" button:
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  ☐ I agree to the Terms & Conditions and Privacy Policy            │
+│                                                                      │
+│  [Continue to Payment]  ← Disabled until checkbox is checked        │
+└─────────────────────────────────────────────────────────────────────┘
+```
+
+### Terms & Conditions Content
+- T&Cs page at `/terms` (public page)
+- Privacy Policy page at `/privacy` (public page)
+- Content editable by admin via CMS or settings
+- Versioned - if T&Cs updated, existing registrations keep the version they agreed to
+- Link opens in new tab so user doesn't lose form progress
+
+### Validation
+- Server-side validation: `acceptedTerms` must be `true` in request body
+- If not accepted: registration rejected with `"You must accept the Terms & Conditions"`
+- Zod schema validates the field exists and is `true`
 
 ---
 
