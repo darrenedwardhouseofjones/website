@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
 import { StripeService } from "@/lib/services/stripe-service";
+import { completeRegistration } from "@/lib/services/registration-completion";
 import { checkPortalDuplicate, isPortalConfigured } from "@/lib/services/portal-client-service";
 import { nanoid } from "nanoid";
 import { validateBody } from "@/lib/validations";
@@ -182,8 +183,10 @@ export async function POST(request: NextRequest) {
       return reg;
     });
 
-    // Handle free registrations ($0 balance) - bypass payment systems
+    // Handle free registrations ($0 balance) - complete immediately with portal sync
     if (isFreeRegistration) {
+      await completeRegistration(registration.id);
+
       return NextResponse.json({
         success: true,
         registrationId: registration.id,

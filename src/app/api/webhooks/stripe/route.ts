@@ -1,20 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { StripeService } from "@/lib/services/stripe-service";
-import { getPortalSyncService } from "@/lib/services/portal-sync-service";
-import { isPortalConfigured } from "@/lib/services/portal-client-service";
+import { completeRegistration } from "@/lib/services/registration-completion";
 import type Stripe from "stripe";
-
-// Helper to check if portal is configured
-function isPortalSyncEnabled(): boolean {
-  return isPortalConfigured();
-}
-
-// Get the portal sync service safely
-function getPortalSync() {
-  if (!isPortalConfigured()) return null;
-  return getPortalSyncService();
-}
 
 // POST /api/webhooks/stripe - Handle Stripe webhooks
 export async function POST(request: NextRequest) {
@@ -143,97 +131,13 @@ async function handleAmbassadorPaymentSucceeded(
     selections = [];
   }
 
-  // Update registration status and create Pay It Forward credits
-  const registration = await prisma.$transaction(async (tx) => {
-    // Update registration
-    const reg = await tx.ambassador_registrations.update({
-      where: { id: registrationId },
-      data: {
-        paymentStatus: "COMPLETED",
-        stripePaymentId: paymentIntent.id,
-        paidAt: new Date(),
-      },
-      include: {
-        ambassadors: true,
-        ambassador_packages: true,
-      },
-    });
-
-    // Generate ambassador IDs for members
-    for (const member of reg.ambassadors) {
-      const ambassadorId = `AMB-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-      await tx.ambassadors.update({
-        where: { id: member.id },
-        data: {
-          ambassadorId,
-          isVerified: true,
-        },
-      });
-    }
-
-    // Create Pay It Forward credits with package information
-    if (selections.length > 0) {
-      const creditPromises = [];
-      for (const selection of selections) {
-        for (let i = 0; i < selection.quantity; i++) {
-          creditPromises.push(
-            tx.pay_it_forward_credits.create({
-              data: {
-                id: crypto.randomUUID(),
-                registrationId: reg.id,
-                packageId: selection.packageId,
-                amount: selection.price,
-                currency: reg.currency,
-                status: "AVAILABLE",
-                updatedAt: new Date(),
-              },
-            })
-          );
-        }
-      }
-      await Promise.all(creditPromises);
-    }
-
-    return reg;
+  // Use shared completion function
+  await completeRegistration(registrationId, {
+    stripePaymentId: paymentIntent.id,
+    payItForwardSelections: selections,
   });
 
   console.log(`Ambassador registration ${registrationId} payment succeeded`);
-
-  // Sync members to portal (after transaction completes)
-  if (isPortalConfigured()) {
-    const portalSyncService = getPortalSyncService();
-
-    for (const member of registration.ambassadors) {
-      try {
-        // Get photo base64 if available
-        let photoBase64: string | undefined;
-        if (member.photoUrl) {
-          try {
-            const photoResponse = await fetch(member.photoUrl);
-            const photoBuffer = await photoResponse.arrayBuffer();
-            const base64 = Buffer.from(photoBuffer).toString('base64');
-            photoBase64 = `data:image/jpeg;base64,${base64}`;
-          } catch (photoError) {
-            console.error(`Failed to fetch photo for member ${member.id}:`, photoError);
-          }
-        }
-
-        // Sync to portal
-        const syncResult = await portalSyncService.syncToPortal(member.id, photoBase64);
-
-        if (syncResult.success) {
-          console.log(`Member ${member.id} synced to portal. PA#: ${syncResult.peaceAmbassadorNumber}`);
-        } else {
-          console.error(`Failed to sync member ${member.id} to portal:`, syncResult.error);
-        }
-      } catch (error) {
-        console.error(`Portal sync error for member ${member.id}:`, error);
-        // Don't fail the whole process - sync will be retried
-      }
-    }
-  } else {
-    console.log(`Portal not configured - skipping sync for registration ${registrationId}`);
-  }
 }
 
 async function handlePaymentIntentFailed(paymentIntent: Stripe.PaymentIntent) {
