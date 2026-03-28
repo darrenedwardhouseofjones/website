@@ -3,11 +3,11 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { validateBody, validationError } from "@/lib/validations";
-import { cuidSchema, hardshipReviewSchema } from "@/lib/validations/schemas";
+import { uuidSchema, hardshipReviewSchema } from "@/lib/validations/schemas";
 
 // Helper to validate ID parameter
 function validateId(id: string): { success: true; data: string } | { success: false; error: NextResponse } {
-  const result = cuidSchema.safeParse(id);
+  const result = uuidSchema.safeParse(id);
   if (!result.success) {
     return {
       success: false,

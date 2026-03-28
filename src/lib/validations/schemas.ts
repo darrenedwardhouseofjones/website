@@ -40,6 +40,8 @@ export const currencySchema = z.string()
 
 export const cuidSchema = z.string().cuid('Invalid ID format');
 
+export const uuidSchema = z.string().uuid('Invalid ID format');
+
 export const slugSchema = z.string()
   .min(1, 'Slug is required')
   .max(100, 'Slug must be less than 100 characters')
@@ -447,7 +449,7 @@ export const adminEmailSendSchema = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('hardship-status'),
-    hardshipId: cuidSchema,
+    hardshipId: uuidSchema,
     email: emailSchema,
     status: z.enum(['approved', 'declined']),
     notes: z.string().max(1000).transform(sanitizeString).optional(),

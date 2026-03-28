@@ -88,7 +88,7 @@ export default function HardshipQueuePage() {
 
   const fetchPackages = async () => {
     try {
-      const response = await fetch("/api/ambassador/packages");
+      const response = await fetch("/api/admin/ambassadors/packages");
       if (response.ok) {
         const data = await response.json();
         setPackages(data.packages || []);

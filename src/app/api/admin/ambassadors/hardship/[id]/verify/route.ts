@@ -3,13 +3,13 @@ import { getServerSession } from "next-auth";
 import { prisma } from "@/lib/prisma";
 import { authOptions } from "@/lib/auth";
 import { validateBody, validationError } from "@/lib/validations";
-import { cuidSchema, hardshipVerifySchema } from "@/lib/validations/schemas";
+import { uuidSchema, hardshipVerifySchema } from "@/lib/validations/schemas";
 import { generateHardshipCode } from "@/lib/services/promo-code-service";
 import { sendEmail } from "@/lib/email/service";
 import { generateHardshipApprovedEmail } from "@/lib/email/service";
 
 function validateId(id: string) {
-  const result = cuidSchema.safeParse(id);
+  const result = uuidSchema.safeParse(id);
   if (!result.success) {
     return { success: false as const, error: validationError("Invalid application ID format") };
   }
