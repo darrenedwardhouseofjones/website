@@ -2,7 +2,7 @@
 
 ## Overview
 
-A secure hardship grant system for Peace Ambassador membership. Admins nominate individuals for hardship grants, requiring **two separate admin approvals** before the applicant receives a magic link to complete their free registration. The system ensures portal sync occurs regardless of payment amount.
+A secure hardship grant system for Peace Ambassador membership. Admins nominate individuals for hardship grants (first approval), requiring a **second admin to verify** before the applicant receives a magic link and promo code. The user goes through the same checkout flow, manually entering their promo code on the payment screen. The system ensures portal sync occurs regardless of payment amount.
 
 ---
 
@@ -13,7 +13,7 @@ A secure hardship grant system for Peace Ambassador membership. Admins nominate 
 2. **Single admin approval** - One admin can approve hardship without oversight
 3. **No user-facing checkout** - Hardship approval auto-creates ambassadors, bypassing the checkout flow
 4. **Hardcoded email templates** - Admins cannot edit email content without code changes
-5. **No gift/voucher system** - No mechanism for free or discounted registrations
+5. **No promo code system** - No mechanism for free or discounted registrations
 6. **No phone field** - Phone is not collected during registration
 
 ---
@@ -22,41 +22,43 @@ A secure hardship grant system for Peace Ambassador membership. Admins nominate 
 
 ```
 ┌─────────────────────────────────────────────────────────────────────┐
-│                         ADMIN NOMINATION                            │
-│  Admin 1 creates hardship application                              │
+│                      ADMIN 1 - NOMINATE (First Approval)            │
+│  Admin creates hardship application                                │
 │  (enters: firstName, lastName, email, dob, country, package)       │
-│  Status: PENDING                                                    │
+│  This IS the first approval - admin is vouching for the person     │
+│  Status: NOMINATED                                                  │
 └─────────────────────────────┬───────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                      FIRST ADMIN APPROVAL                           │
-│  Admin 2 (different from nominator) reviews application            │
-│  Status: FIRST_APPROVED                                             │
-└─────────────────────────────┬───────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────────────┐
-│                     SECOND ADMIN APPROVAL                           │
-│  Admin 3 (different from both above) gives final approval          │
-│  System generates magic link + gift code                            │
+│                    ADMIN 2 - VERIFY (Second Approval)               │
+│  Second admin (different from nominator) verifies the nomination   │
+│  System generates magic link + promo code                           │
 │  Status: APPROVED                                                   │
-│  Email sent to applicant with magic link                            │
+│  Email sent to applicant with magic link + promo code               │
 └─────────────────────────────┬───────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
-│                    APPLICANT COMPLETES FORM                         │
+│                    APPLICANT COMPLETES DETAILS                      │
 │  Clicks magic link → /join/payment?hs_id=UUID                      │
-│  Form pre-filled with locked details                               │
+│  Form pre-filled with locked details (name, email, dob, country)   │
 │  User adds: photo (required) + phone (optional)                    │
-│  Clicks "Complete Registration"                                     │
+│  Clicks "Continue" to proceed to payment                           │
+│  Clicks "Continue"                                                  │
+└─────────────────────────────┬───────────────────────────────────────┘
+                              │
+                              ▼
+┌─────────────────────────────────────────────────────────────────────┐
+│                    PAYMENT SCREEN - PROMO CODE                      │
+│  User enters promo code: HARD-2026-032324                           │
+│  Balance: $99.00 → $0.00                                           │
+│  Clicks "Pay Now"                                                   │
 └─────────────────────────────┬───────────────────────────────────────┘
                               │
                               ▼
 ┌─────────────────────────────────────────────────────────────────────┐
 │                     REGISTRATION COMPLETE                           │
-│  Gift code auto-applied → $0 balance                               │
 │  paymentStatus: COMPLETED                                          │
 │  Portal sync triggered (same as paid registrations)                │
 │  Ambassador created in portal + local DB                            │
@@ -91,21 +93,20 @@ model hardship_applications {
   // Application
   reason            String?  @db.Text
 
-  // Dual Approval
-  nominatedBy       String?  // Admin user ID who created
-  firstApprovedBy   String?  // Second admin who approved
-  secondApprovedBy  String?  // Third admin who gave final approval
-  firstApprovedAt   DateTime?
-  secondApprovedAt  DateTime?
+  // Dual Approval (Nominate + Verify)
+  nominatedBy       String?  // Admin who nominated (first approval)
+  nominatedAt       DateTime?
+  verifiedBy        String?  // Second admin who verified (second approval)
+  verifiedAt        DateTime?
 
-  // Magic Link & Gift Code (generated on second approval)
-  giftCode          String?  @unique  // Internal code, user never sees
+  // Magic Link & Promo Code (generated on second approval)
+  promoCode         String?  @unique  // e.g. "HARD-2026-032324" - user enters at checkout
   magicLinkSentAt   DateTime?
   magicLinkExpiresAt DateTime?
   magicLinkUsed     Boolean  @default(false)
 
   // Status
-  status            String   @default("PENDING")  // PENDING → FIRST_APPROVED → APPROVED → COMPLETED
+  status            String   @default("NOMINATED")  // NOMINATED → APPROVED → COMPLETED
   reviewNotes       String?  @db.Text
   declinedReason    String?  @db.Text
   declinedBy        String?
@@ -122,12 +123,12 @@ model hardship_applications {
 }
 ```
 
-### New Gift Codes Table
+### New Promo Codes Table
 
 ```prisma
-model gift_codes {
+model promo_codes {
   id              String   @id @default(cuid())
-  code            String   @unique
+  code            String   @unique  // e.g. "HARD-2026-032324", "WELCOME50"
   name            String?
   description     String?
 
@@ -140,7 +141,7 @@ model gift_codes {
   currentUses     Int      @default(0)
   singleUse       Boolean  @default(true)
 
-  // Locking (for hardship codes)
+  // Locking (for hardship codes - ensures only the approved person can use it)
   lockedEmail     String?
   lockedFirstName String?
   lockedLastName  String?
@@ -162,21 +163,21 @@ model gift_codes {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  redemptions     gift_redemptions[]
+  redemptions     promo_redemptions[]
 }
 ```
 
-### New Gift Redemptions Table
+### New Promo Redemptions Table
 
 ```prisma
-model gift_redemptions {
+model promo_redemptions {
   id              String   @id @default(cuid())
-  giftCodeId      String
+  promoCodeId     String
   registrationId  String
   discountApplied Int      // Amount saved in cents
   redeemedAt      DateTime @default(now())
 
-  gift_code       gift_codes                @relation(fields: [giftCodeId], references: [id])
+  promo_code      promo_codes               @relation(fields: [promoCodeId], references: [id])
   registration    ambassador_registrations  @relation(fields: [registrationId], references: [id])
 }
 ```
@@ -197,12 +198,12 @@ model email_templates {
 }
 ```
 
-### Ambassador Registrations - Add gift code relation
+### Ambassador Registrations - Add promo code relation
 
 ```prisma
 // Add to existing ambassador_registrations model:
-giftCodeId       String?
-giftRedemptions  gift_redemptions[]
+promoCodeId      String?
+promoRedemptions promo_redemptions[]
 ```
 
 ---
@@ -212,7 +213,7 @@ giftRedemptions  gift_redemptions[]
 ### Admin Nomination
 
 #### POST /api/admin/ambassadors/hardship/nominate
-Admin creates a hardship nomination:
+Admin nominates someone for hardship (this IS the first approval):
 ```json
 {
   "firstName": "John",
@@ -229,10 +230,10 @@ Admin creates a hardship nomination:
 - Admin must have `admin` or `super_admin` role
 - Email not already registered as ambassador
 - No existing pending hardship application for this email
-- Creates with status: `PENDING`
+- Creates with status: `NOMINATED` (admin vouching = first approval)
 
-#### POST /api/admin/ambassadors/hardship/[id]/first-approve
-First approval (must be different admin from nominator):
+#### POST /api/admin/ambassadors/hardship/[id]/verify
+Second admin verifies the nomination (second approval):
 ```json
 {
   "reviewNotes": "Verified with community leader"
@@ -240,26 +241,13 @@ First approval (must be different admin from nominator):
 ```
 
 **Validations:**
-- Admin cannot be same as `nominatedBy`
-- Application must be in `PENDING` status
-- Updates status to `FIRST_APPROVED`
-
-#### POST /api/admin/ambassadors/hardship/[id]/second-approve
-Second/final approval (must be different from both previous admins):
-```json
-{
-  "reviewNotes": "Approved by second reviewer"
-}
-```
-
-**Validations:**
-- Admin cannot be same as `nominatedBy` or `firstApprovedBy`
-- Application must be in `FIRST_APPROVED` status
-- On approval:
-  - Generates unique gift code (FULL discount, locked to applicant email)
+- Admin cannot be same as `nominatedBy` (different admin required)
+- Application must be in `NOMINATED` status
+- On verification:
+  - Generates unique promo code (e.g., `HARD-2026-032324`, FULL discount, locked to applicant email)
   - Sets `magicLinkExpiresAt` to 30 days from now
   - Updates status to `APPROVED`
-  - Sends magic link email to applicant
+  - Sends magic link + promo code email to applicant
 
 #### POST /api/admin/ambassadors/hardship/[id]/decline
 Decline application (any admin at any stage):
@@ -269,13 +257,13 @@ Decline application (any admin at any stage):
 }
 ```
 
-### Gift Code Validation
+### Promo Code Validation
 
-#### POST /api/gift-codes/validate
-Validate a gift code at checkout:
+#### POST /api/promo-codes/validate
+Validate a promo code at checkout (user enters code manually on payment screen):
 ```json
 {
-  "code": "HARD-XKCD7",
+  "code": "HARD-2026-032324",
   "packageId": "uuid",
   "memberEmail": "john@example.com",
   "memberFirstName": "John",
@@ -299,18 +287,18 @@ Validate a gift code at checkout:
 ### Updated Registration API
 
 #### POST /api/ambassador/register
-Updated to handle gift codes:
+Updated to handle promo codes:
 ```json
 {
   "packageId": "uuid",
   "members": [...],
-  "giftCode": "HARD-XKCD7",
+  "promoCode": "HARD-2026-032324",
   "hardshipId": "uuid"  // If coming from magic link
 }
 ```
 
 **New behavior:**
-- If gift code provided: validate, calculate discount, apply
+- If promo code provided: validate, calculate discount, apply
 - If final amount is $0: set `paymentStatus: COMPLETED`, trigger portal sync immediately
 - If final amount > $0: proceed to Stripe as normal
 - Always sync to portal regardless of payment amount
@@ -374,10 +362,38 @@ if (hs.magicLinkUsed) return error("Link already used");
 | Phone | No | Yes (optional) |
 | Package | Auto-selected | Hidden |
 
-### Gift Code Auto-Applied
-- Code applied automatically, user never sees it
-- Total shown as $0.00 or "FREE"
-- Button text: "Complete Registration" (not "Pay")
+### Promo Code on Payment Screen
+- Payment screen has a "Promo Code" input field
+- User manually types in their code (e.g., `HARD-2026-032324`)
+- Code validated on blur or when "Apply" button clicked
+- If valid: discount shown, total updates to $0.00
+- If $0 balance: "Pay Now" button completes without Stripe
+- If partial discount: remaining balance charged via Stripe as normal
+
+### Payment Screen Promo Code UI
+```
+┌─────────────────────────────────────────────────────────────────────┐
+│  COMPLETE YOUR REGISTRATION                                         │
+│                                                                      │
+│  ORDER SUMMARY                                                       │
+│  1x Individual Adult ........................ $99.00                 │
+│  --------------------------------------------------------            │
+│  TOTAL ....................................... $99.00                 │
+│                                                                      │
+│  PROMO CODE                                                          │
+│  ┌──────────────────────────┐  ┌──────────┐                         │
+│  │ HARD-2026-032324         │  │  Apply    │                         │
+│  └──────────────────────────┘  └──────────┘                         │
+│                                                                      │
+│  ✓ Hardship grant applied - Full coverage                           │
+│                                                                      │
+│  DISCOUNT ................................... -$99.00                │
+│  --------------------------------------------------------            │
+│  NEW TOTAL .................................. $0.00                   │
+│                                                                      │
+│  [Pay Now]                                                           │
+└─────────────────────────────────────────────────────────────────────┘
+```
 
 ---
 
@@ -412,8 +428,14 @@ This function is called from:
 
 #### 1. hardship-approved
 - Subject: `Your Peace Ambassador Application is Approved!`
-- Variables: `{{firstName}}`, `{{lastName}}`, `{{magicLink}}`, `{{expiryDate}}`
+- Variables: `{{firstName}}`, `{{lastName}}`, `{{magicLink}}`, `{{promoCode}}`, `{{expiryDate}}`
 - Sent: When second admin approves
+- Content includes:
+  - Congratulations message
+  - Magic link to complete registration
+  - Promo code clearly displayed (e.g., `HARD-2026-032324`)
+  - Instructions: "Click the link to complete your details, then enter your promo code at checkout"
+  - Expiry date (30 days)
 
 #### 2. hardship-declined
 - Subject: `Update on Your Peace Ambassador Application`
@@ -459,21 +481,18 @@ Each application shows:
 - Current status badge
 - Approval timeline:
   ```
-  Nominated by Admin A (Mar 20)
-  → First approved by Admin B (Mar 21)
-  → Second approved by Admin C (Mar 22)
-  → Magic link sent (Mar 22)
-  → Registration completed (Mar 23)
+  Nominated by Admin A (Mar 20) — first approval
+  → Verified by Admin B (Mar 21) — second approval
+  → Magic link + promo code sent (Mar 21)
+  → Registration completed (Mar 22)
   ```
 
 #### Approval Actions
-- "First Approve" button (disabled if same admin as nominator)
-- "Second Approve" button (disabled if same as previous admins)
-- "Decline" button (available at any stage)
+- "Verify" button (disabled if same admin as nominator)
+- "Decline" button (available at any stage before verified)
 - Color-coded status badges:
-  - PENDING: yellow
-  - FIRST_APPROVED: blue
-  - APPROVED: green
+  - NOMINATED: yellow (awaiting verification)
+  - APPROVED: green (magic link sent)
   - COMPLETED: teal
   - DECLINED: red
 
@@ -491,9 +510,11 @@ New "Email Templates" tab in `/admin/settings`:
 ## Security Considerations
 
 ### Dual Approval
-- Three different admin IDs required (nominator + 2 approvers)
+- Two different admin IDs required (nominator + verifier)
+- Nomination IS the first approval - admin vouches for the person
+- Verification is the second approval - different admin confirms
 - Prevents single admin from creating fake hardship grants
-- Audit trail of who nominated, who approved
+- Audit trail of who nominated and who verified
 
 ### Magic Link Security
 - 128-bit UUID (unguessable)
@@ -503,12 +524,15 @@ New "Email Templates" tab in `/admin/settings`:
 - No package info in URL (looked up server-side)
 - Pre-filled fields are read-only (cannot change name/email/dob)
 
-### Gift Code Security
-- Internal code, user never sees or enters it
-- Auto-applied via magic link
-- Locked to specific email address
-- One-time use
+### Promo Code Security
+- User receives promo code in approval email (e.g., `HARD-2026-032324`)
+- User manually enters code on payment screen
+- Code validated against applicant's email (locked to specific person)
+- If email doesn't match: code rejected with "This code is not valid for your account"
+- One-time use (marked as used after successful registration)
+- Expires after 30 days
 - Tracks which hardship application it came from
+- Even if code is shared, it only works for the approved applicant's email
 
 ### Rate Limiting
 - Nomination: 10 per admin per hour
@@ -521,10 +545,10 @@ New "Email Templates" tab in `/admin/settings`:
 
 ### Phase 1: Database Schema
 - [ ] 1.1 Update `hardship_applications` model with dual-approval fields
-- [ ] 1.2 Create `gift_codes` model
-- [ ] 1.3 Create `gift_redemptions` model
+- [ ] 1.2 Create `promo_codes` model
+- [ ] 1.3 Create `promo_redemptions` model
 - [ ] 1.4 Create `email_templates` model
-- [ ] 1.5 Add gift code relation to `ambassador_registrations`
+- [ ] 1.5 Add promo code relation to `ambassador_registrations`
 - [ ] 1.6 Add phone field to `ambassadors` model
 - [ ] 1.7 Run migration
 - [ ] 1.8 Seed default email templates
@@ -536,26 +560,26 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 2.4 Test portal sync for both paid and $0 registrations
 
 ### Phase 3: Dual Approval Backend
-- [ ] 3.1 Create nomination API endpoint
-- [ ] 3.2 Create first-approve API endpoint
-- [ ] 3.3 Create second-approve API endpoint (generates gift code + magic link)
-- [ ] 3.4 Create decline API endpoint
-- [ ] 3.5 Update admin notification emails for each stage
+- [ ] 3.1 Create nomination API endpoint (nomination = first approval)
+- [ ] 3.2 Create verify API endpoint (verification = second approval, generates promo code + magic link)
+- [ ] 3.3 Create decline API endpoint
+- [ ] 3.4 Update admin notification emails for each stage
 
-### Phase 4: Gift Code System
-- [ ] 4.1 Create gift code validation API
-- [ ] 4.2 Update register API to accept and apply gift codes
-- [ ] 4.3 Create gift code redemption tracking
-- [ ] 4.4 Add gift code creation on hardship approval
+### Phase 4: Promo Code System
+- [ ] 4.1 Create promo code validation API
+- [ ] 4.2 Update register API to accept and apply promo codes
+- [ ] 4.3 Create promo code redemption tracking
+- [ ] 4.4 Add promo code creation on hardship approval
 
 ### Phase 5: Magic Link & Checkout
 - [ ] 5.1 Update payment page to accept `hs_id` parameter
 - [ ] 5.2 Server-side validation of magic link
-- [ ] 5.3 Pre-fill form with locked fields
-- [ ] 5.4 Add photo upload + phone field
-- [ ] 5.5 Auto-apply gift code on form submit
-- [ ] 5.6 Show $0 / FREE for hardship registrations
-- [ ] 5.7 Mark magic link as used on completion
+- [ ] 5.3 Pre-fill form with locked fields (name, email, dob, country)
+- [ ] 5.4 Add photo upload + phone (optional) field to details form
+- [ ] 5.5 Add "Promo Code" input to payment screen
+- [ ] 5.6 Validate promo code on Apply, update total dynamically
+- [ ] 5.7 Handle $0 balance - skip Stripe, complete registration
+- [ ] 5.8 Mark magic link as used on completion
 
 ### Phase 6: Email Templates
 - [ ] 6.1 Create email template CRUD API
@@ -566,36 +590,36 @@ New "Email Templates" tab in `/admin/settings`:
 
 ### Phase 7: Admin UI
 - [ ] 7.1 Update hardship management page with nomination modal
-- [ ] 7.2 Add dual-approval buttons with admin validation
+- [ ] 7.2 Add verify button with admin validation (different admin from nominator)
 - [ ] 7.3 Show approval timeline on application cards
 - [ ] 7.4 Add email templates tab to settings page
 - [ ] 7.5 Update hardship detail page with full audit trail
 
 ### Phase 8: Testing
-- [ ] 8.1 Test nomination → dual approval → magic link flow
+- [ ] 8.1 Test nomination → verify → magic link flow
 - [ ] 8.2 Test magic link validation (expired, used, invalid)
 - [ ] 8.3 Test portal sync for $0 hardship registration
-- [ ] 8.4 Test gift code locking (wrong email rejected)
-- [ ] 8.5 Test email template editing and preview
-- [ ] 8.6 Test same-admin approval prevention
-- [ ] 8.7 Test magic link sharing protection
-- [ ] 8.8 Chrome DevTools verification of all UI changes
+- [ ] 8.4 Test promo code locking (wrong email rejected)
+- [ ] 8.5 Test promo code manually entered on payment screen
+- [ ] 8.6 Test email template editing and preview
+- [ ] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
+- [ ] 8.8 Test magic link sharing protection (locked to email)
+- [ ] 8.9 Chrome DevTools verification of all UI changes
 
 ---
 
 ## Status Flow
 
 ```
-PENDING ──────────→ FIRST_APPROVED ──────────→ APPROVED ──────────→ COMPLETED
-  │                      │                        │
-  │                      │                        ├─ Gift code generated
-  │                      │                        ├─ Magic link created
-  │                      │                        ├─ Email sent to applicant
-  │                      │                        └─ Expires after 30 days
-  │                      │
-  └───→ DECLINED ←──────┘
-
-At any stage: DECLINED (with reason)
+NOMINATED ──────────→ APPROVED ──────────→ COMPLETED
+  │ (Admin 1 vouches)     │ (Admin 2 verifies)     │ (User completes checkout)
+  │                       │                        │
+  │                       ├─ Promo code generated  ├─ Portal sync triggered
+  │                       ├─ Magic link created    ├─ Ambassador created
+  │                       ├─ Email sent            ├─ Confirmation email sent
+  │                       └─ Expires after 30 days └─ Magic link marked used
+  │
+  └───→ DECLINED (any admin, any stage before APPROVED)
 ```
 
 ---
@@ -607,13 +631,12 @@ src/
 ├── app/
 │   ├── api/
 │   │   ├── admin/ambassadors/hardship/
-│   │   │   ├── nominate/route.ts          # Admin nomination
+│   │   │   ├── nominate/route.ts          # Admin nomination (first approval)
 │   │   │   ├── [id]/
-│   │   │   │   ├── first-approve/route.ts # First approval
-│   │   │   │   ├── second-approve/route.ts # Second approval + magic link
+│   │   │   │   ├── verify/route.ts       # Admin verify (second approval) + promo code
 │   │   │   │   └── decline/route.ts       # Decline
-│   │   ├── gift-codes/
-│   │   │   └── validate/route.ts          # Gift code validation
+│   │   ├── promo-codes/
+│   │   │   └── validate/route.ts          # Promo code validation
 │   │   ├── admin/email-templates/
 │   │   │   ├── route.ts                   # List + update templates
 │   │   │   └── [slug]/preview/route.ts    # Preview template
@@ -624,7 +647,7 @@ src/
 │           └── EmailTemplatesTab.tsx       # New tab
 ├── lib/
 │   ├── services/
-│   │   ├── gift-code-service.ts           # Gift code CRUD
+│   │   ├── promo-code-service.ts          # Promo code CRUD
 │   │   ├── registration-completion.ts     # Shared portal sync function
 │   │   └── email-template-service.ts      # Template rendering
 │   └── email/
@@ -634,7 +657,7 @@ src/
         ├── hardship/
         │   ├── NominateModal.tsx
         │   ├── ApprovalTimeline.tsx
-        │   └── DualApprovalActions.tsx
+        │   └── VerifyActions.tsx
         └── settings/
             └── EmailTemplateEditor.tsx
 ```
