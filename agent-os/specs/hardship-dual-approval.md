@@ -781,7 +781,7 @@ const result = await prisma.$transaction(async (tx) => {
 ### Phase 7.5: Terms & Conditions Pages
 - [x] 7.9 Create `/terms` public page (Terms & Conditions)
 - [x] 7.10 Create `/privacy` public page (Privacy Policy)
-- [ ] 7.11 Make T&Cs content editable via admin settings
+- [x] 7.11 Make T&Cs content editable via admin settings
 - [x] 7.12 Add T&Cs checkbox to join/payment details form
 - [x] 7.13 Server-side validation of T&Cs acceptance in register API
 

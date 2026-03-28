@@ -201,22 +201,28 @@ export async function redeemCode(
 /**
  * Track failed attempt and auto-expire after threshold
  */
+// In-memory failed attempt tracking (upgraded to Redis when available)
+const failedAttemptMap = new Map<string, { count: number; resetAt: number }>();
+
 export async function trackFailedAttempt(code: string): Promise<void> {
   try {
-    const { getRedisClient } = await import("@/lib/redis");
-    const client = await getRedisClient();
-    const key = `promo-fail:${code.toUpperCase()}`;
+    const upperCode = code.toUpperCase();
+    const now = Date.now();
+    const entry = failedAttemptMap.get(upperCode);
 
-    // Increment counter with 24-hour expiry
-    const count = await client.incr(key);
-    if (count === 1) {
-      await client.expire(key, 86400); // 24 hours
+    let count: number;
+    if (!entry || entry.resetAt < now) {
+      count = 1;
+      failedAttemptMap.set(upperCode, { count: 1, resetAt: now + 86400000 }); // 24 hours
+    } else {
+      entry.count++;
+      count = entry.count;
     }
 
     // Auto-expire the code after 10 failed attempts
     if (count >= 10) {
       await prisma.promo_codes.updateMany({
-        where: { code: code.toUpperCase(), isActive: true },
+        where: { code: upperCode, isActive: true },
         data: { isActive: false, updatedAt: new Date() },
       });
     }

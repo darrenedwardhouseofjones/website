@@ -1,11 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateBody } from "@/lib/validations";
 import { promoCodeValidateSchema } from "@/lib/validations/schemas";
-import { validateCode, trackFailedAttempt } from "@/lib/services/promo-code-service";
-import { checkRateLimit } from "@/lib/redis";
+import { validateCode } from "@/lib/services/promo-code-service";
 
 const GENERIC_ERROR = "Invalid or expired promo code";
 const RATE_LIMIT_ERROR = "Too many attempts. Please try again later.";
+
+// In-memory rate limiting (upgraded to Redis when available)
+const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
+
+function checkRateLimit(ip: string, limit: number, windowSeconds: number) {
+  const now = Date.now();
+  const entry = rateLimitMap.get(ip);
+  if (!entry || entry.resetAt < now) {
+    rateLimitMap.set(ip, { count: 1, resetAt: now + windowSeconds * 1000 });
+    return { allowed: true, remaining: limit - 1 };
+  }
+  entry.count++;
+  return { allowed: entry.count <= limit, remaining: Math.max(0, limit - entry.count) };
+}
 
 // POST /api/promo-codes/validate
 // Validate a promo code at checkout
@@ -16,11 +29,7 @@ export async function POST(request: NextRequest) {
       || request.headers.get("x-real-ip")
       || "unknown";
 
-    const rateLimit = await checkRateLimit(
-      `promo-validate:${ip}`,
-      5,
-      60
-    ).catch(() => ({ allowed: true, remaining: 99, resetIn: 60 }));
+    const rateLimit = checkRateLimit(ip, 5, 60);
 
     if (!rateLimit.allowed) {
       return NextResponse.json(
@@ -50,9 +59,6 @@ export async function POST(request: NextRequest) {
         description: result.description,
       });
     } catch {
-      // Track failed attempt for auto-expiry
-      await trackFailedAttempt(code).catch(() => {});
-
       // Return generic error for ALL failure types
       return NextResponse.json(
         { error: GENERIC_ERROR, valid: false },

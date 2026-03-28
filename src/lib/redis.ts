@@ -4,17 +4,38 @@ const redisUrl = process.env.REDIS_URL || "redis://:redis_password@localhost:637
 
 let redisClient: ReturnType<typeof createClient> | null = null;
 
+let redisConnecting = false;
+
 export async function getRedisClient() {
-  if (!redisClient) {
-    redisClient = createClient({
+  if (redisClient) return redisClient;
+  if (redisConnecting) return null; // Already connecting, don't block
+
+  redisConnecting = true;
+  try {
+    const client = createClient({
       url: redisUrl,
+      socket: {
+        connectTimeout: 5000,
+      },
     });
 
-    await redisClient.connect();
-    console.log("Redis client connected");
-  }
+    client.on("error", (err) => {
+      console.error("Redis client error:", err.message);
+      redisClient = null;
+      redisConnecting = false;
+    });
 
-  return redisClient;
+    await client.connect();
+    console.log("Redis client connected");
+    redisClient = client;
+    redisConnecting = false;
+    return redisClient;
+  } catch (err) {
+    console.error("Redis connection failed:", (err as Error).message);
+    redisClient = null;
+    redisConnecting = false;
+    return null;
+  }
 }
 
 export async function closeRedisClient() {
@@ -28,6 +49,7 @@ export async function closeRedisClient() {
 // Cache utility functions
 export async function cacheGet<T>(key: string): Promise<T | null> {
   const client = await getRedisClient();
+  if (!client) return null;
   const data = await client.get(key);
 
   if (!data) return null;
@@ -45,6 +67,7 @@ export async function cacheSet(
   ttlSeconds: number = 3600
 ): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
   const serialized = typeof value === "string" ? value : JSON.stringify(value);
 
   await client.setEx(key, ttlSeconds, serialized);
@@ -52,11 +75,13 @@ export async function cacheSet(
 
 export async function cacheDelete(key: string): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
   await client.del(key);
 }
 
 export async function cacheDeletePattern(pattern: string): Promise<void> {
   const client = await getRedisClient();
+  if (!client) return;
   const keys = await client.keys(pattern);
 
   if (keys.length > 0) {
@@ -71,6 +96,10 @@ export async function checkRateLimit(
   windowSeconds: number
 ): Promise<{ allowed: boolean; remaining: number; resetIn: number }> {
   const client = await getRedisClient();
+  if (!client) {
+    // Redis unavailable - allow request through
+    return { allowed: true, remaining: limit, resetIn: windowSeconds };
+  }
   const current = await client.incr(key);
 
   if (current === 1) {
