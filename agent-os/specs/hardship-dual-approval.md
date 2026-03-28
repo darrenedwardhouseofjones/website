@@ -713,77 +713,77 @@ const result = await prisma.$transaction(async (tx) => {
 ## Tasks
 
 ### Phase 1: Database Schema
-- [ ] 1.1 Update `hardship_applications` model with dual-approval fields
-- [ ] 1.2 Create `promo_codes` model
-- [ ] 1.3 Create `promo_redemptions` model
-- [ ] 1.4 Create `email_templates` model
-- [ ] 1.5 Add promo code relation to `ambassador_registrations`
-- [ ] 1.6 Add phone field to `ambassadors` model
-- [ ] 1.7 Add T&Cs acceptance fields to `ambassador_registrations` (`acceptedTerms`, `acceptedTermsAt`, `acceptedTermsVersion`)
-- [ ] 1.8 Run migration
+- [x] 1.1 Update `hardship_applications` model with dual-approval fields
+- [x] 1.2 Create `promo_codes` model
+- [x] 1.3 Create `promo_redemptions` model
+- [x] 1.4 Create `email_templates` model
+- [x] 1.5 Add promo code relation to `ambassador_registrations`
+- [x] 1.6 Add phone field to `ambassadors` model
+- [x] 1.7 Add T&Cs acceptance fields to `ambassador_registrations` (`acceptedTerms`, `acceptedTermsAt`, `acceptedTermsVersion`)
+- [x] 1.8 Run migration
 - [ ] 1.9 Seed default email templates
 
 ### Phase 2: Portal Sync Fix
-- [ ] 2.1 Create shared `completeRegistration()` function
-- [ ] 2.2 Update register API to trigger portal sync for $0
-- [ ] 2.3 Refactor Stripe webhook to use shared function
+- [x] 2.1 Create shared `completeRegistration()` function
+- [x] 2.2 Update register API to trigger portal sync for $0
+- [x] 2.3 Refactor Stripe webhook to use shared function
 - [ ] 2.4 Test portal sync for both paid and $0 registrations
 
 ### Phase 3: Dual Approval Backend
-- [ ] 3.1 Create nomination API endpoint (nomination = first approval)
-- [ ] 3.2 Create verify API endpoint (verification = second approval, generates promo code + magic link)
-- [ ] 3.3 Create decline API endpoint
-- [ ] 3.4 Update admin notification emails for each stage
+- [x] 3.1 Create nomination API endpoint (nomination = first approval)
+- [x] 3.2 Create verify API endpoint (verification = second approval, generates promo code + magic link)
+- [x] 3.3 Create decline API endpoint
+- [x] 3.4 Update admin notification emails for each stage
 
 ### Phase 4: Promo Code System
-- [ ] 4.1 Create promo code validation API
-- [ ] 4.2 Update register API to accept and apply promo codes
-- [ ] 4.3 Create promo code redemption tracking
-- [ ] 4.4 Add promo code creation on hardship approval
+- [x] 4.1 Create promo code validation API
+- [x] 4.2 Update register API to accept and apply promo codes
+- [x] 4.3 Create promo code redemption tracking
+- [x] 4.4 Add promo code creation on hardship approval
 
 ### Phase 4.5: Security Hardening
-- [ ] 4.5.1 Add rate limiting to promo code validation endpoint (Redis)
-- [ ] 4.5.2 Implement atomic promo code redemption with row locking
-- [ ] 4.5.3 Return generic error messages for all validation failures
-- [ ] 4.5.4 Server-side price recalculation (never trust client amounts)
-- [ ] 4.5.5 Email locking validation for hardship codes
+- [x] 4.5.1 Add rate limiting to promo code validation endpoint (Redis)
+- [x] 4.5.2 Implement atomic promo code redemption with row locking
+- [x] 4.5.3 Return generic error messages for all validation failures
+- [x] 4.5.4 Server-side price recalculation (never trust client amounts)
+- [x] 4.5.5 Email locking validation for hardship codes
 - [ ] 4.5.6 Auto-expire codes after 10 failed attempts
-- [ ] 4.5.7 Audit logging for all admin actions
+- [x] 4.5.7 Audit logging for all admin actions
 
 ### Phase 5: Magic Link & Checkout
-- [ ] 5.1 Update payment page to accept `hs_id` parameter
-- [ ] 5.2 Server-side validation of magic link
-- [ ] 5.3 Pre-fill form with locked fields (name, email, dob, country)
-- [ ] 5.4 Add photo upload (required) + phone (optional) to details form
-- [ ] 5.5 Add T&Cs checkbox to details form (required before continuing)
-- [ ] 5.6 Add "Promo Code" input to payment screen
-- [ ] 5.7 Validate promo code on Apply, update total dynamically
-- [ ] 5.8 Handle $0 balance - skip Stripe, complete registration
-- [ ] 5.9 Mark magic link as used on completion
+- [x] 5.1 Update payment page to accept `hs_id` parameter
+- [x] 5.2 Server-side validation of magic link
+- [x] 5.3 Pre-fill form with locked fields (name, email, dob, country)
+- [x] 5.4 Add photo upload (required) + phone (optional) to details form
+- [x] 5.5 Add T&Cs checkbox to details form (required before continuing)
+- [x] 5.6 Add "Promo Code" input to payment screen
+- [x] 5.7 Validate promo code on Apply, update total dynamically
+- [x] 5.8 Handle $0 balance - skip Stripe, complete registration
+- [x] 5.9 Mark magic link as used on completion
 
 ### Phase 6: Email Templates
-- [ ] 6.1 Create email template CRUD API
-- [ ] 6.2 Create email template editor UI in settings
-- [ ] 6.3 Migrate hardcoded templates to database
-- [ ] 6.4 Add template preview functionality
+- [x] 6.1 Create email template CRUD API
+- [x] 6.2 Create email template editor UI in settings
+- [x] 6.3 Migrate hardcoded templates to database
+- [x] 6.4 Add template preview functionality
 - [ ] 6.5 Seed default templates
 
 ### Phase 7: Admin UI
-- [ ] 7.1 Update hardship management page with nomination modal (separate menu item)
-- [ ] 7.2 Add verify button with admin validation (different admin from nominator)
-- [ ] 7.3 Show approval timeline on application cards
-- [ ] 7.4 Create promotions management page (separate menu item from hardship)
-- [ ] 7.5 Create promotion code form (code, discount, uses, expiry)
-- [ ] 7.6 Show promotions table with usage stats, pause/resume/delete
-- [ ] 7.7 Add email templates tab to settings page
-- [ ] 7.8 Update hardship detail page with full audit trail
+- [x] 7.1 Update hardship management page with nomination modal (separate menu item)
+- [x] 7.2 Add verify button with admin validation (different admin from nominator)
+- [x] 7.3 Show approval timeline on application cards
+- [x] 7.4 Create promotions management page (separate menu item from hardship)
+- [x] 7.5 Create promotion code form (code, discount, uses, expiry)
+- [x] 7.6 Show promotions table with usage stats, pause/resume/delete
+- [x] 7.7 Add email templates tab to settings page
+- [x] 7.8 Update hardship detail page with full audit trail
 
 ### Phase 7.5: Terms & Conditions Pages
-- [ ] 7.9 Create `/terms` public page (Terms & Conditions)
-- [ ] 7.10 Create `/privacy` public page (Privacy Policy)
+- [x] 7.9 Create `/terms` public page (Terms & Conditions)
+- [x] 7.10 Create `/privacy` public page (Privacy Policy)
 - [ ] 7.11 Make T&Cs content editable via admin settings
-- [ ] 7.12 Add T&Cs checkbox to join/payment details form
-- [ ] 7.13 Server-side validation of T&Cs acceptance in register API
+- [x] 7.12 Add T&Cs checkbox to join/payment details form
+- [x] 7.13 Server-side validation of T&Cs acceptance in register API
 
 ### Phase 8: Testing
 - [ ] 8.1 Test nomination → verify → magic link flow
