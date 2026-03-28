@@ -20,6 +20,16 @@
 
 ## Development Standards
 
+### Security - Zero Trust
+**IMPORTANT:** Assume every user at every level could be a threat - visitors, members, admins alike. Anyone can become disgruntled, compromised, or curious. Treat all input as hostile.
+- NEVER trust client-side data - revalidate and recalculate everything server-side
+- NEVER trust role-based access alone - add business logic constraints (e.g., admin cannot verify own nomination)
+- NEVER expose internal IDs, states, or error details to the client
+- ALWAYS rate limit public endpoints - brute force, scraping, and abuse come from anyone
+- ALWAYS use atomic database operations for financial/state changes (promo codes, payments, approvals)
+- ALWAYS log admin actions with who, what, when, and from where
+- ALWAYS return generic error messages - never leak whether something exists or not
+
 ### Code Organization
 - Keep all files under 500 lines of code
 - Create directories with meaningful structure for complex features
