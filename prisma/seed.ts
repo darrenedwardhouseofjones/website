@@ -2992,6 +2992,136 @@ Translating abstract patterns of global governance into grounded, actionable mod
   console.log(`- Roles: ${roles.length} records`);
   console.log(`- Permissions: ${permissions.length} records`);
   console.log(`- Super Admin: admin@nwa.org (password: Admin123!)`);
+
+  // ── Email Templates ──
+  const emailTemplates = [
+    {
+      slug: "hardship-approved",
+      name: "Hardship Approved",
+      subject: "Your Peace Ambassador Application is Approved!",
+      bodyHtml: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
+  <div style="background:#14B8A7;color:white;padding:20px;border-radius:8px 8px 0 0;text-align:center;">
+    <h1 style="margin:0;">Congratulations, {{firstName}}!</h1>
+  </div>
+  <div style="padding:20px;border:1px solid #e5e7eb;border-top:none;">
+    <p>Dear {{firstName}} {{lastName}},</p>
+    <p>Great news! Your application for a Peace Ambassador hardship grant has been <strong>approved</strong>.</p>
+    <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:16px;margin:16px 0;">
+      <p style="margin:0 0 8px;font-weight:bold;">Your Promo Code:</p>
+      <p style="font-size:24px;font-family:monospace;font-weight:bold;color:#14B8A7;margin:0;">{{promoCode}}</p>
+    </div>
+    <h3 style="color:#14B8A7;">Next Steps:</h3>
+    <ol>
+      <li>Click the link below to complete your registration</li>
+      <li>Upload your photo and add your phone number</li>
+      <li>On the payment screen, enter your promo code: <strong>{{promoCode}}</strong></li>
+      <li>Your membership will be fully covered — no payment required</li>
+    </ol>
+    <div style="text-align:center;margin:24px 0;">
+      <a href="{{magicLink}}" style="background:#14B8A7;color:white;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold;display:inline-block;">Complete Your Registration</a>
+    </div>
+    <p style="color:#6b7280;font-size:14px;">This link expires on <strong>{{expiryDate}}</strong>. Please complete your registration before then.</p>
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
+    <p style="color:#6b7280;font-size:12px;">New World Alliances — Building Peace Together</p>
+  </div>
+</div>`,
+      variables: JSON.stringify(["firstName", "lastName", "magicLink", "promoCode", "expiryDate"]),
+      isActive: true,
+    },
+    {
+      slug: "hardship-declined",
+      name: "Hardship Declined",
+      subject: "Update on Your Peace Ambassador Application",
+      bodyHtml: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
+  <div style="background:#6b7280;color:white;padding:20px;border-radius:8px 8px 0 0;text-align:center;">
+    <h1 style="margin:0;">Application Update</h1>
+  </div>
+  <div style="padding:20px;border:1px solid #e5e7eb;border-top:none;">
+    <p>Dear {{firstName}} {{lastName}},</p>
+    <p>Thank you for your interest in becoming a Peace Ambassador. After careful review, we are unable to approve your hardship grant application at this time.</p>
+    <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:8px;padding:16px;margin:16px 0;">
+      <p style="margin:0;font-weight:bold;">Reason:</p>
+      <p style="margin:4px 0 0;color:#6b7280;">{{declinedReason}}</p>
+    </div>
+    <p>You are still welcome to register as a Peace Ambassador through our standard membership packages at <a href="https://newworldalliances.org/join">newworldalliances.org/join</a>.</p>
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
+    <p style="color:#6b7280;font-size:12px;">New World Alliances — Building Peace Together</p>
+  </div>
+</div>`,
+      variables: JSON.stringify(["firstName", "lastName", "declinedReason"]),
+      isActive: true,
+    },
+    {
+      slug: "welcome-ambassador",
+      name: "Welcome Ambassador",
+      subject: "Welcome to New World Alliances - Peace Ambassador",
+      bodyHtml: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
+  <div style="background:#14B8A7;color:white;padding:20px;border-radius:8px 8px 0 0;text-align:center;">
+    <h1 style="margin:0;">Welcome, {{firstName}}!</h1>
+  </div>
+  <div style="padding:20px;border:1px solid #e5e7eb;border-top:none;">
+    <p>Dear {{firstName}} {{lastName}},</p>
+    <p>Welcome to New World Alliances as a <strong>Peace Ambassador</strong>!</p>
+    <div style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px;padding:16px;margin:16px 0;text-align:center;">
+      <p style="margin:0;color:#6b7280;font-size:14px;">Your Ambassador ID</p>
+      <p style="margin:4px 0 0;font-size:20px;font-weight:bold;color:#14B8A7;font-family:monospace;">{{ambassadorId}}</p>
+    </div>
+    <p>You are now part of a global community of {{packageName}} members working together for peace and unity.</p>
+    <p>Your Peace Ambassador profile will be available shortly. You will receive your official ambassador number <strong>{{peaceAmbassadorNumber}}</strong> once your profile is activated.</p>
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
+    <p style="color:#6b7280;font-size:12px;">New World Alliances — Building Peace Together</p>
+  </div>
+</div>`,
+      variables: JSON.stringify(["firstName", "lastName", "ambassadorId", "peaceAmbassadorNumber", "packageName"]),
+      isActive: true,
+    },
+    {
+      slug: "payment-confirmation",
+      name: "Payment Confirmation",
+      subject: "Payment Confirmed - Order {{orderNumber}}",
+      bodyHtml: `<div style="font-family:Arial,sans-serif;max-width:600px;margin:0 auto;padding:20px;">
+  <div style="background:#14B8A7;color:white;padding:20px;border-radius:8px 8px 0 0;text-align:center;">
+    <h1 style="margin:0;">Payment Confirmed</h1>
+  </div>
+  <div style="padding:20px;border:1px solid #e5e7eb;border-top:none;">
+    <p>Dear {{firstName}} {{lastName}},</p>
+    <p>Your payment has been confirmed. Thank you for joining New World Alliances!</p>
+    <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin:16px 0;">
+      <table style="width:100%;border-collapse:collapse;">
+        <tr><td style="padding:8px 0;color:#6b7280;">Order Number</td><td style="padding:8px 0;font-weight:bold;text-align:right;">{{orderNumber}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Package</td><td style="padding:8px 0;text-align:right;">{{packageName}}</td></tr>
+        <tr><td style="padding:8px 0;color:#6b7280;">Amount</td><td style="padding:8px 0;font-weight:bold;text-align:right;">{{amount}}</td></tr>
+      </table>
+    </div>
+    <p>You will receive a welcome email with your Ambassador ID shortly.</p>
+    <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;">
+    <p style="color:#6b7280;font-size:12px;">New World Alliances — Building Peace Together</p>
+  </div>
+</div>`,
+      variables: JSON.stringify(["firstName", "lastName", "orderNumber", "amount", "packageName"]),
+      isActive: true,
+    },
+  ];
+
+  let templatesSeeded = 0;
+  for (const tpl of emailTemplates) {
+    const existing = await prisma.email_templates.upsert({
+      where: { slug: tpl.slug },
+      update: { subject: tpl.subject, bodyHtml: tpl.bodyHtml, variables: tpl.variables, name: tpl.name, isActive: tpl.isActive },
+      create: {
+        id: crypto.randomUUID(),
+        slug: tpl.slug,
+        name: tpl.name,
+        subject: tpl.subject,
+        bodyHtml: tpl.bodyHtml,
+        variables: tpl.variables,
+        isActive: tpl.isActive,
+        updatedAt: new Date(),
+      },
+    });
+    templatesSeeded++;
+  }
+  console.log(`- Email Templates: ${templatesSeeded} records`);
 }
 
 main()
