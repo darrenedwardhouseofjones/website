@@ -152,7 +152,7 @@ model promo_codes {
   isActive        Boolean  @default(true)
 
   // Source
-  sourceType      String   // "HARDSHIP" | "PROMOTION" | "GIFT"
+  sourceType      String   // "HARDSHIP" | "PROMOTION"
   sourceId        String?  // Link to hardship application if applicable
 
   // Optional package restriction
@@ -464,9 +464,26 @@ New tab in Settings page (`/admin/settings`):
 
 ---
 
-## Admin UI Changes
+## Admin UI - Separate Menu Items
 
-### Hardship Management Page (/admin/ambassadors/hardship)
+Two separate items in the admin sidebar/menu:
+
+```
+Admin Menu:
+├── Dashboard
+├── Ambassadors
+├── Hardship Grants          ← Separate menu item
+├── Promotions               ← Separate menu item
+├── Settings
+│   ├── General
+│   ├── Contact
+│   ├── Social
+│   ├── Appearance
+│   └── Email Templates
+└── ...
+```
+
+### Hardship Grants Page (/admin/ambassadors/hardship)
 
 #### Nominate Button
 - Opens modal to enter applicant details
@@ -496,6 +513,38 @@ Each application shows:
   - COMPLETED: teal
   - DECLINED: red
 
+### Promotions Page (/admin/ambassadors/promotions)
+
+Separate admin page for creating and managing public promo codes. No approval flow - single admin creates and shares.
+
+#### Create Promo Code
+- "Create Promotion" button opens form:
+  - Code name (e.g., `WELCOME50`, `LAUNCH2026`)
+  - Discount type: Percentage / Fixed amount / Full (free)
+  - Discount value (e.g., 50%, $25, 100%)
+  - Max uses (number or unlimited)
+  - Expiry date (optional)
+  - Package restriction (optional - only works for specific package)
+
+#### Promotions Table
+| Column | Description |
+|--------|-------------|
+| Code | The promo code |
+| Discount | 50% off, $25 off, FREE |
+| Uses | 45 / 100 (current / max) |
+| Status | Active / Expired / Paused |
+| Expiry | Mar 30, 2026 |
+| Created | Admin name + date |
+| Actions | Pause, Resume, Delete |
+
+#### Actions
+- Create new promo code
+- Pause/resume active codes
+- View usage history (who used it, when)
+- Delete/deactivate codes
+- Copy code to clipboard
+- No approval flow needed - admin creates directly
+
 ### Settings - Email Templates Tab
 New "Email Templates" tab in `/admin/settings`:
 - List of all editable email templates
@@ -504,6 +553,28 @@ New "Email Templates" tab in `/admin/settings`:
 - Variable reference panel
 - Preview button
 - Save button
+
+---
+
+## Promo Code Types Summary
+
+### Hardship Codes
+- Created through nomination → verify flow
+- Locked to specific email address
+- One-time use
+- Emailed privately to applicant
+- Always FULL discount
+- Dual admin approval required
+- Managed in `/admin/ambassadors/hardship`
+
+### Promotional Codes
+- Created directly by admin in `/admin/ambassadors/promotions`
+- No email locking - anyone can use
+- Configurable uses (1 to unlimited)
+- Shared publicly (social media, events, partners)
+- Configurable discount (%, fixed, or free)
+- No approval flow needed
+- Single admin creates
 
 ---
 
@@ -589,11 +660,14 @@ New "Email Templates" tab in `/admin/settings`:
 - [ ] 6.5 Seed default templates
 
 ### Phase 7: Admin UI
-- [ ] 7.1 Update hardship management page with nomination modal
+- [ ] 7.1 Update hardship management page with nomination modal (separate menu item)
 - [ ] 7.2 Add verify button with admin validation (different admin from nominator)
 - [ ] 7.3 Show approval timeline on application cards
-- [ ] 7.4 Add email templates tab to settings page
-- [ ] 7.5 Update hardship detail page with full audit trail
+- [ ] 7.4 Create promotions management page (separate menu item from hardship)
+- [ ] 7.5 Create promotion code form (code, discount, uses, expiry)
+- [ ] 7.6 Show promotions table with usage stats, pause/resume/delete
+- [ ] 7.7 Add email templates tab to settings page
+- [ ] 7.8 Update hardship detail page with full audit trail
 
 ### Phase 8: Testing
 - [ ] 8.1 Test nomination → verify → magic link flow
@@ -640,9 +714,10 @@ src/
 │   │   ├── admin/email-templates/
 │   │   │   ├── route.ts                   # List + update templates
 │   │   │   └── [slug]/preview/route.ts    # Preview template
-│   │   └── ambassador/register/route.ts   # Updated for gift codes
+│   │   └── ambassador/register/route.ts   # Updated for promo codes
 │   └── admin/
-│       ├── ambassadors/hardship/          # Updated hardship management
+│       ├── ambassadors/hardship/          # Hardship (separate menu item)
+│       ├── ambassadors/promotions/        # Promotions (separate menu item)
 │       └── settings/
 │           └── EmailTemplatesTab.tsx       # New tab
 ├── lib/
