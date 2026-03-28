@@ -22,7 +22,7 @@ export async function GET() {
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin"
     );
 
     if (!isAdmin) {
@@ -57,7 +57,7 @@ export async function PUT(request: NextRequest) {
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin"
     );
 
     if (!isAdmin) {

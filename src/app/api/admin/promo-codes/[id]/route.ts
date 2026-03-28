@@ -16,7 +16,7 @@ export async function PATCH(
       where: { userId: session.user.id },
       include: { roles: true },
     });
-    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin");
     if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const { id } = await params;
@@ -52,7 +52,7 @@ export async function DELETE(
       where: { userId: session.user.id },
       include: { roles: true },
     });
-    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin");
     if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const { id } = await params;

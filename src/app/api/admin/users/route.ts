@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
     });
 
     const isAdmin = userRoles.some(
-      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin"
+      (ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin"
     );
 
     if (!isAdmin) {
@@ -90,7 +90,7 @@ export async function GET(request: NextRequest) {
           where: {
             user_roles: {
               some: {
-                roles: { slug: { in: ["admin", "super_admin"] } },
+                roles: { slug: { in: ["admin", "super-admin"] } },
               },
             },
           },

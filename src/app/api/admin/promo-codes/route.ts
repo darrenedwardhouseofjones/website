@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
       where: { userId: session.user.id },
       include: { roles: true },
     });
-    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin");
     if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const codes = await prisma.promo_codes.findMany({
@@ -63,7 +63,7 @@ export async function POST(request: NextRequest) {
       where: { userId: session.user.id },
       include: { roles: true },
     });
-    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super_admin");
+    const isAdmin = userRoles.some((ur) => ur.roles.slug === "admin" || ur.roles.slug === "super-admin");
     if (!isAdmin) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
     const validation = await validateBody(request, promoCodeCreateSchema);
