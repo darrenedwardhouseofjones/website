@@ -65,7 +65,8 @@ const menuItems: MenuItem[] = [
       { name: "Registrations", href: "/admin/ambassadors/registrations" },
       { name: "Packages", href: "/admin/ambassadors/packages" },
       { name: "Pay It Forward Pool", href: "/admin/ambassadors/pool" },
-      { name: "Hardship Applications", href: "/admin/ambassadors/hardship" },
+      { name: "Hardship Grants", href: "/admin/ambassadors/hardship" },
+      { name: "Promotions", href: "/admin/ambassadors/promotions" },
     ],
   },
   {
