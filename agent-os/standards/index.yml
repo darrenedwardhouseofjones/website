@@ -77,10 +77,33 @@
 - keyboard: "All interactive elements keyboard accessible"
 
 ## Verification Requirements
-- chrome_devtools: "Always use Chrome DevTools MCP to verify work"
-- web_search: "Use Web Search Prime for up-to-date patterns"
-- console_errors: "Check for JavaScript errors before committing"
-- screenshots: "Visually verify layouts after changes"
+
+### UI Verification (Chrome DevTools MCP)
+- chrome_devtools: "Always use Chrome DevTools MCP to verify UI work"
+- snapshot: "take_snapshot for page structure and accessibility"
+- screenshot: "take_screenshot to visually verify layouts"
+- console_errors: "list_console_messages to check for JavaScript errors before committing"
+- network: "list_network_requests to verify API calls"
+- responsive: "resize_page for responsive testing at 375px, 768px, 1024px, 1440px"
+
+### API Verification (curl)
+- curl: "Use curl via Bash tool to verify API endpoints after implementation"
+- crud: "Test all CRUD operations (GET, POST, PUT, PATCH, DELETE)"
+- validation: "Verify request validation with invalid inputs"
+- auth: "Test authentication and authorization checks"
+- errors: "Check error responses match expected format"
+
+### Unit/Integration Testing (Vitest)
+- framework: "Vitest (not Jest) for TypeScript/React testing"
+- reason: "Native ESM/TypeScript support, works with Vite/Turbopack without Babel"
+- component_testing: "@testing-library/react for component tests"
+- dom_assertions: "@testing-library/jest-dom for DOM assertions"
+- file_pattern: "*.test.ts or *.test.tsx co-located with source files"
+- run: "npx vitest (watch) or npx vitest run (single)"
+- mocking: "vi.mock() built into Vitest for external dependency mocking"
+
+### Web Search
+- web_search: "Use Web Search Prime for up-to-date patterns and package versions"
 
 ## Tech Stack
 - framework: "Next.js 16.2.1 with App Router and Turbopack"

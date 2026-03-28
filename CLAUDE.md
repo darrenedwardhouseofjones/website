@@ -2,14 +2,32 @@
 
 ## Verification Requirements
 
-### Chrome DevTools MCP
-**IMPORTANT:** Always use Chrome DevTools MCP to verify your work in the browser:
+### UI Verification (Chrome DevTools MCP)
+**IMPORTANT:** Always use Chrome DevTools MCP to verify UI work in the browser:
 - Use `mcp__chrome-devtools__take_snapshot` to check page structure and accessibility
 - Use `mcp__chrome-devtools__take_screenshot` to visually verify layouts
 - Use `mcp__chrome-devtools__list_console_messages` to check for JavaScript errors
 - Use `mcp__chrome-devtools__list_network_requests` to verify API calls
 - Use `mcp__chrome-devtools__navigate_page` to test navigation
 - Verify responsive design with `mcp__chrome-devtools__resize_page`
+
+### API Verification (curl)
+**IMPORTANT:** Use `curl` via the Bash tool to verify API endpoints after implementation:
+- Test all CRUD operations (GET, POST, PUT, PATCH, DELETE)
+- Verify request validation with invalid inputs
+- Test authentication and authorization checks
+- Check error responses match expected format
+- Example: `curl -s http://localhost:3000/api/admin/promo-codes | jq .`
+
+### Unit/Integration Testing (Vitest)
+**IMPORTANT:** This project uses **Vitest** (not Jest) for TypeScript/React testing:
+- Vitest is the modern standard for Vite/Turbopack-based Next.js projects
+- Native ESM and TypeScript support without Babel config
+- Use `@testing-library/react` for component testing
+- Use `@testing-library/jest-dom` for DOM assertions
+- Test files: `*.test.ts` or `*.test.tsx` co-located with source files
+- Run: `npx vitest` for watch mode, `npx vitest run` for single run
+- Mock external deps with `vi.mock()` (built into Vitest)
 
 ### Web Search Prime
 **IMPORTANT:** Always use Web Search Prime (`mcp__web-search-prime__web_search_prime`) to ensure you are using the most up-to-date code and patterns for 2026:
