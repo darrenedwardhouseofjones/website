@@ -102,6 +102,7 @@ const menuItems: MenuItem[] = [
     children: [
       { name: "Site Settings", href: "/admin/settings" },
       { name: "Appearance", href: "/admin/settings/appearance" },
+      { name: "Email Templates", href: "/admin/settings/email-templates" },
     ],
   },
 ];
