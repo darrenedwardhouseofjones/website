@@ -82,6 +82,10 @@ export const memberSchema = z.object({
   dateOfBirth: dateSchema,
   country: countryCodeSchema,
   photoPath: z.string().max(500).optional(),
+  phone: z.string()
+    .max(20, 'Phone number must be less than 20 characters')
+    .regex(/^[\d\s\-+()]*$/, 'Invalid phone number format')
+    .optional(),
 });
 
 export const payItForwardSelectionSchema = z.object({
@@ -105,6 +109,14 @@ export const ambassadorRegisterSchema = z.object({
       'Each member must have a unique email address'
     ),
   payItForwardSelections: z.array(payItForwardSelectionSchema).optional(),
+  promoCode: z.string()
+    .regex(/^[A-Z0-9\-]+$/i, 'Invalid promo code format')
+    .max(30, 'Promo code must be less than 30 characters')
+    .optional(),
+  hardshipId: z.string()
+    .regex(/^[a-f0-9\-]{36}$/i, 'Invalid hardship ID format')
+    .optional(),
+  acceptedTerms: z.literal(true, 'You must accept the Terms & Conditions'),
 });
 
 export type AmbassadorRegisterInput = z.infer<typeof ambassadorRegisterSchema>;
@@ -555,7 +567,7 @@ export const registrationsQuerySchema = z.object({
 export const adminHardshipQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
-  status: z.enum(['all', 'PENDING', 'UNDER_REVIEW', 'APPROVED', 'DECLINED', 'COMPLETED']).optional(),
+  status: z.enum(['all', 'PENDING', 'NOMINATED', 'UNDER_REVIEW', 'APPROVED', 'DECLINED', 'COMPLETED']).optional(),
   search: z.string().max(200).optional(),
 });
 
@@ -574,3 +586,92 @@ export const analyticsQuerySchema = z.object({
 });
 
 export type AnalyticsQueryInput = z.infer<typeof analyticsQuerySchema>;
+
+// ============================================
+// Hardship Nomination Schema (Admin)
+// ============================================
+
+export const hardshipNominateSchema = z.object({
+  firstName: z.string()
+    .min(1, 'First name is required')
+    .max(100)
+    .transform(sanitizeString),
+  lastName: z.string()
+    .min(1, 'Last name is required')
+    .max(100)
+    .transform(sanitizeString),
+  email: emailSchema,
+  dateOfBirth: dateSchema,
+  country: countryCodeSchema,
+  requestedPackageId: cuidSchema,
+  reason: z.string()
+    .min(10, 'Please provide a reason for the nomination')
+    .max(2000, 'Reason must be less than 2000 characters')
+    .transform(sanitizeString)
+    .optional(),
+});
+
+export type HardshipNominateInput = z.infer<typeof hardshipNominateSchema>;
+
+// ============================================
+// Hardship Verify Schema (Admin)
+// ============================================
+
+export const hardshipVerifySchema = z.object({
+  reviewNotes: z.string()
+    .max(2000, 'Notes must be less than 2000 characters')
+    .transform(sanitizeString)
+    .optional(),
+});
+
+export type HardshipVerifyInput = z.infer<typeof hardshipVerifySchema>;
+
+// ============================================
+// Hardship Decline Schema (Admin)
+// ============================================
+
+export const hardshipDeclineSchema = z.object({
+  declinedReason: z.string()
+    .min(1, 'Reason for declining is required')
+    .max(2000, 'Reason must be less than 2000 characters')
+    .transform(sanitizeString),
+});
+
+export type HardshipDeclineInput = z.infer<typeof hardshipDeclineSchema>;
+
+// ============================================
+// Promo Code Validation Schema (Public)
+// ============================================
+
+export const promoCodeValidateSchema = z.object({
+  code: z.string()
+    .regex(/^[A-Z0-9\-]+$/i, 'Invalid promo code format')
+    .max(30, 'Promo code must be less than 30 characters'),
+  packageId: cuidSchema,
+  memberEmail: emailSchema,
+  memberFirstName: z.string().max(100).optional(),
+  memberLastName: z.string().max(100).optional(),
+});
+
+export type PromoCodeValidateInput = z.infer<typeof promoCodeValidateSchema>;
+
+// ============================================
+// Promo Code Create Schema (Admin)
+// ============================================
+
+export const promoCodeCreateSchema = z.object({
+  code: z.string()
+    .regex(/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/, 'Code must be uppercase letters, numbers, and hyphens')
+    .min(4, 'Code must be at least 4 characters')
+    .max(30, 'Code must be less than 30 characters'),
+  name: z.string().max(100).transform(sanitizeString).optional(),
+  description: z.string().max(500).transform(sanitizeString).optional(),
+  discountType: z.enum(['FULL', 'PERCENTAGE', 'FIXED']),
+  discountValue: z.number().int().min(0),
+  maxUses: z.number().int().min(1).optional(),
+  singleUse: z.boolean().default(true),
+  expiresAt: z.string().datetime().optional(),
+  packageId: cuidSchema.optional(),
+});
+
+export type PromoCodeCreateInput = z.infer<typeof promoCodeCreateSchema>;
