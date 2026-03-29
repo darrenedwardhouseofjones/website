@@ -132,7 +132,7 @@ export default async function ResourcesLayout({
             {activeSection ? (
               <>{activeSection.heroPrefix}<span style={{ color: activeSection.color }}>{activeSection.heroAccent}</span></>
             ) : (
-              "Resources"
+              <>Explore Our <span className="text-[#14B8A7]">Resources</span></>
             )}
           </h1>
           <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto text-center">
