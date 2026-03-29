@@ -108,7 +108,7 @@ export default async function ResourcesLayout({
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Hero - client component reads URL directly for correct section on navigation */}
-      <SectionHero />
+      <SectionHero initialSection={currentSection} />
 
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row gap-8">

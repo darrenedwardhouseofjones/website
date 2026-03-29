@@ -55,10 +55,10 @@ const ALL_TABS = [
   { slug: "world-events", label: "World Events", color: "#14B8A7" },
 ];
 
-export default function SectionHero() {
+export default function SectionHero({ initialSection }: { initialSection?: string | null }) {
   const pathname = usePathname();
   const segments = pathname.replace(/^\/resources\/?/, "").split("/").filter(Boolean);
-  const sectionSlug = segments[0] || null;
+  const sectionSlug = segments[0] || initialSection || null;
 
   const section = sectionSlug && sectionSlug in SECTION_CONFIG
     ? SECTION_CONFIG[sectionSlug as SectionKey]
