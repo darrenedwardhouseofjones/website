@@ -35,7 +35,7 @@ const SECTION_CONFIG = {
     color: "#84CC16",
     description: "Guides, toolkits, and FAQs.",
   },
-  world: {
+  "world-events": {
     label: "World Events",
     bg: "from-[#134E4A] to-[#0A0A1F]",
     prefix: "World ",
@@ -52,6 +52,7 @@ const ALL_TABS = [
   { slug: "media", label: "Media", color: "#DC2626" },
   { slug: "newsletters", label: "Newsletters", color: "#F59E0B" },
   { slug: "help-support", label: "Help & Support", color: "#84CC16" },
+  { slug: "world-events", label: "World Events", color: "#14B8A7" },
 ];
 
 export default function SectionHero() {
