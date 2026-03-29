@@ -788,7 +788,7 @@ const result = await prisma.$transaction(async (tx) => {
 ### Phase 8: Testing
 - [x] 8.1 Test nomination → verify → magic link flow
 - [ ] 8.2 Test magic link validation (expired, used, invalid)
-- [x] 8.3 Test portal sync for $0 hardship registration
+- [x] 8.3 Test portal sync for $0 hardship registration ✓ (PA# PAMB-2026-109387, portal returned 201)
 - [x] 8.4 Test promo code locking (wrong email rejected)
 - [x] 8.5 Test promo code manually entered on payment screen
 - [x] 8.6 Test email template editing and preview
