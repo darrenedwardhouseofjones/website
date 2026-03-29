@@ -17,6 +17,9 @@ export const SECTION_CONFIG = {
     icon: "FileText",
     description: "PDFs, legal documents, ordinances, and official files",
     color: "#3B82F6",
+    heroBg: "from-[#1E293B] to-[#0F172A]",
+    heroPrefix: "Docu",
+    heroAccent: "ments",
   },
   MEDIA: {
     label: "Media",
@@ -24,6 +27,9 @@ export const SECTION_CONFIG = {
     icon: "Play",
     description: "Videos, audio, podcasts, and images",
     color: "#DC2626",
+    heroBg: "from-[#292524] to-[#1C1917]",
+    heroPrefix: "Me",
+    heroAccent: "dia",
   },
   NEWSLETTERS: {
     label: "Newsletters",
@@ -31,6 +37,9 @@ export const SECTION_CONFIG = {
     icon: "Mail",
     description: "Periodic updates and insights",
     color: "#F59E0B",
+    heroBg: "from-[#292524] to-[#1C1917]",
+    heroPrefix: "News",
+    heroAccent: "letters",
   },
   HELP_SUPPORT: {
     label: "Help & Support",
@@ -38,6 +47,9 @@ export const SECTION_CONFIG = {
     icon: "HelpCircle",
     description: "Guides, toolkits, and FAQs",
     color: "#84CC16",
+    heroBg: "from-[#14532D] to-[#052E16]",
+    heroPrefix: "Help & ",
+    heroAccent: "Support",
   },
 } as const;
 
@@ -101,15 +113,26 @@ export default async function ResourcesLayout({
     !isResourceDetail &&
     sidebarCategories.length > 0;
 
+  // Get hero style for current section
+  const activeSection = currentSection && currentSection in slugToEnum
+    ? SECTION_CONFIG[slugToEnum[currentSection] as keyof typeof SECTION_CONFIG]
+    : null;
+  const heroBg = activeSection?.heroBg || "from-[#134E4A] to-[#0A0A1F]";
+
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Hero */}
-      <section className="bg-gradient-to-br from-[#134E4A] to-[#0A0A1F] text-white py-24 lg:py-32">
+      <section className={`bg-gradient-to-br ${heroBg} text-white py-24 lg:py-32`}>
         <div className="container mx-auto px-4">
-          <h1 className="text-2xl md:text-3xl font-bold mb-4 text-center">Resources</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mb-4 text-center">
+            {activeSection ? (
+              <>{activeSection.heroPrefix}<span style={{ color: activeSection.color }}>{activeSection.heroAccent}</span></>
+            ) : (
+              "Resources"
+            )}
+          </h1>
           <p className="text-lg text-gray-300 max-w-2xl mx-auto text-center">
-            Access foundational documents, educational media, newsletters, and resources for sovereignty,
-            diplomacy, and global cooperation.
+            {activeSection?.description || "Access foundational documents, educational media, newsletters, and resources for sovereignty, diplomacy, and global cooperation."}
           </p>
         </div>
       </section>
