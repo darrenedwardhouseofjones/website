@@ -131,7 +131,7 @@ export default async function ResourcesLayout({
               "Resources"
             )}
           </h1>
-          <p className="text-lg text-gray-300 max-w-2xl mx-auto text-center">
+          <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto text-center">
             {activeSection?.description || "Access foundational documents, educational media, newsletters, and resources for sovereignty, diplomacy, and global cooperation."}
           </p>
         </div>
