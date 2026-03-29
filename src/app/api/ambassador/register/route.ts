@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
 
       // Redeem promo code atomically if used
       if (promoCodeId && discountAmount > 0) {
-        await redeemCode(promoCodeId, reg.id, discountAmount);
+        await redeemCode(promoCodeId, reg.id, discountAmount, tx);
       }
 
       return reg;

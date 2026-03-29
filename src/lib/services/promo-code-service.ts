@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 
 // Generic error for ALL validation failures - prevents information leakage
 const GENERIC_ERROR = "Invalid or expired promo code";
@@ -170,16 +171,17 @@ export async function validateCode(
 export async function redeemCode(
   promoCodeId: string,
   registrationId: string,
-  discountApplied: number
+  discountApplied: number,
+  existingTx?: Prisma.TransactionClient
 ): Promise<void> {
-  await prisma.$transaction(async (tx) => {
+  const execute = async (tx: Prisma.TransactionClient) => {
     // Use raw SQL for atomic check-and-increment to prevent race conditions
     const result = await tx.$executeRaw`
       UPDATE promo_codes
-      SET current_uses = current_uses + 1, updated_at = NOW()
+      SET "currentUses" = "currentUses" + 1, "updatedAt" = NOW()
       WHERE id = ${promoCodeId}
-        AND is_active = true
-        AND (max_uses IS NULL OR current_uses < max_uses)
+        AND "isActive" = true
+        AND ("maxUses" IS NULL OR "currentUses" < "maxUses")
     `;
 
     if (result === 0) {
@@ -195,7 +197,13 @@ export async function redeemCode(
         discountApplied,
       },
     });
-  });
+  };
+
+  if (existingTx) {
+    await execute(existingTx);
+  } else {
+    await prisma.$transaction(execute);
+  }
 }
 
 /**

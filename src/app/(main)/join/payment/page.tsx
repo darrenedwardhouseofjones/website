@@ -87,6 +87,7 @@ export default async function PaymentPage({
       dateOfBirth: application.dateOfBirth.toISOString().split("T")[0],
       country: application.country,
       packageName: application.ambassador_packages?.name || "",
+      promoCode: application.promoCode || undefined,
     };
 
     // Load package from hardship record instead of URL

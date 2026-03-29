@@ -27,6 +27,7 @@ interface Pool {
 export interface HardshipData {
   id: string; firstName: string; lastName: string; email: string;
   dateOfBirth: string; country: string; packageName: string;
+  promoCode?: string;
 }
 
 interface PaymentPageClientProps {
@@ -171,6 +172,34 @@ export default function PaymentPageClient({ pkg, allPackages, pool, stripePublic
       setMembers(initial);
     }
   }, [pkg, hardship]);
+
+  // Auto-apply hardship promo code
+  useEffect(() => {
+    if (hardship?.promoCode && members[0]?.email) {
+      fetch("/api/promo-codes/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: hardship.promoCode,
+          packageId: pkg.id,
+          memberEmail: members[0].email,
+          memberFirstName: members[0].firstName,
+          memberLastName: members[0].lastName,
+        }),
+      })
+        .then((res) => res.json())
+        .then((data) => {
+          if (data.valid) {
+            setPromoDiscount({
+              amount: data.discountAmount,
+              description: data.description,
+              code: hardship.promoCode!,
+            });
+          }
+        })
+        .catch(() => {});
+    }
+  }, [hardship?.promoCode, pkg.id, members]);
 
   const canAddChildren = !hardship && pkg.maxChildren !== null && members.length < pkg.adults + (pkg.maxChildren || 0);
 
