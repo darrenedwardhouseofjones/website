@@ -2,7 +2,21 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { PaymentSettingsService } from "@/lib/services/payment-settings-service";
+import { COUNTRIES } from "@/lib/constants/countries";
 import PaymentPageClient from "./PaymentPageClient";
+
+// Normalize country to ISO code - handles both codes and names
+function normalizeCountryCode(country: string): string {
+  const upper = country.toUpperCase();
+  // Already a 2-letter code?
+  const byCode = COUNTRIES.find((c) => c.code === upper);
+  if (byCode) return byCode.code;
+  // Try matching by name (case-insensitive)
+  const byName = COUNTRIES.find((c) => c.name.toLowerCase() === country.toLowerCase());
+  if (byName) return byName.code;
+  // Return as-is if no match
+  return country;
+}
 
 export const metadata: Metadata = {
   title: "Complete Your Registration | New World Alliances",
@@ -85,7 +99,7 @@ export default async function PaymentPage({
       lastName: application.lastName,
       email: application.email,
       dateOfBirth: application.dateOfBirth.toISOString().split("T")[0],
-      country: application.country,
+      country: normalizeCountryCode(application.country),
       packageName: application.ambassador_packages?.name || "",
       promoCode: application.promoCode || undefined,
     };
