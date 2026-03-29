@@ -353,7 +353,6 @@ export default function WorldEventsPage() {
             ← Back to Resources
           </Link>
         </div>
-      </div>
     </div>
   );
 }
