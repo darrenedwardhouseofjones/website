@@ -11,18 +11,18 @@ export default function DonatePage() {
   return (
     <main className="min-h-screen bg-gradient-to-b from-[#14B8A7]/10 to-white">
       {/* Hero */}
-      <section className="relative bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-20">
+      <section className="relative bg-gradient-to-br from-[#292524] to-[#1C1917] text-white py-24 lg:py-32">
         <div className="container mx-auto px-4 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <HeartIcon className="w-16 h-16 mx-auto mb-6 text-white/80" />
+            <HeartIcon className="w-16 h-16 mx-auto mb-6 text-[#F97316]/80" />
             <h1 className="text-2xl md:text-3xl font-bold mb-4">
-              Support Our Mission
+              Support Our <span className="text-[#F97316]">Mission</span>
             </h1>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
               Your koha (gift) helps us continue building a world where humanity&apos;s
               agency is protected and sovereignty is respected.
             </p>

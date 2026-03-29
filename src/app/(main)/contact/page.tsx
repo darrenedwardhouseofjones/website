@@ -98,22 +98,21 @@ export default function ContactPage() {
   return (
     <main className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative py-20 lg:py-28 bg-gradient-to-r from-[#14B8A7] to-[#0D9485] overflow-hidden">
-        <div className="absolute inset-0 bg-black/20" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+      <section className="relative bg-gradient-to-br from-[#1E293B] to-[#0F172A] text-white py-24 lg:py-32 overflow-hidden">
+        <div className="container mx-auto px-4 text-center">
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
-            className="text-2xl md:text-3xl font-bold text-white mb-6"
+            className="text-2xl md:text-3xl font-bold mb-6"
           >
-            Get In Touch
+            Get In <span className="text-[#D4A574]">Touch</span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.2 }}
-            className="text-xl md:text-2xl text-white/90 max-w-3xl mx-auto"
+            className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto"
           >
             We&apos;d love to hear from you. Reach out to us with any questions,
             ideas, or partnership opportunities.

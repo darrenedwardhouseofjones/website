@@ -82,18 +82,18 @@ export default function JoinPageClient({ packages, pool }: JoinPageClientProps) 
   return (
     <main className="min-h-screen bg-gray-50">
       {/* Hero */}
-      <section className="bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-16">
+      <section className="bg-gradient-to-br from-[#2E1065] to-[#1E1B4B] text-white py-24 lg:py-32">
         <div className="container mx-auto px-4 text-center">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <Sparkles className="w-12 h-12 mx-auto mb-4 text-yellow-300" />
+            <Sparkles className="w-12 h-12 mx-auto mb-4 text-[#A78BFA]" />
             <h1 className="text-2xl md:text-3xl font-bold mb-4">
-              Become a Peace Ambassador
+              Become a <span className="text-[#A78BFA]">Peace Ambassador</span>
             </h1>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
               Join our global community of Peace Ambassadors working towards
               sovereignty, diplomacy, and world cooperation.
             </p>

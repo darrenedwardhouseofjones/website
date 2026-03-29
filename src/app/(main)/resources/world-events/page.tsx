@@ -119,23 +119,22 @@ export default function WorldEventsPage() {
   return (
     <main className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-12">
-        <div className="absolute inset-0 bg-black/10" />
-        <div className="container mx-auto px-4 relative z-10">
+      <section className="relative bg-gradient-to-br from-[#134E4A] to-[#0A0A1F] text-white py-24 lg:py-32">
+        <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
             className="text-center"
           >
-            <div className="inline-flex items-center gap-2 bg-white/20 px-4 py-2 rounded-full mb-4">
-              <Globe className="w-5 h-5" />
-              <span className="text-sm font-medium">Real-time Humanitarian Updates</span>
+            <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full mb-4">
+              <Globe className="w-5 h-5 text-[#14B8A7]" />
+              <span className="text-sm font-medium text-gray-300">Real-time Humanitarian Updates</span>
             </div>
             <h1 className="text-2xl md:text-3xl font-bold mb-4">
-              World Events
+              World <span className="text-[#14B8A7]">Events</span>
             </h1>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
               Explore humanitarian crises and relief efforts around the globe
             </p>
           </motion.div>

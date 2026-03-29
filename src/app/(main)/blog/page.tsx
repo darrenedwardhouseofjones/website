@@ -166,7 +166,7 @@ export default function BlogPage() {
   return (
     <main className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-20">
+      <section className="relative bg-gradient-to-br from-[#1E3A5F] to-[#0F172A] text-white py-24 lg:py-32">
         <div className="container mx-auto px-4">
           <motion.div
             initial={{ opacity: 0, y: 20 }}
@@ -175,9 +175,9 @@ export default function BlogPage() {
             className="text-center"
           >
             <h1 className="text-2xl md:text-3xl font-bold mb-4">
-              News & Updates
+              News & <span className="text-[#60A5FA]">Updates</span>
             </h1>
-            <p className="text-xl text-white/90 max-w-2xl mx-auto">
+            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
               Stay informed with the latest news, updates, and insights from New World Alliances.
             </p>
           </motion.div>
