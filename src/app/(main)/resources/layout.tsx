@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { prisma } from "@/lib/prisma";
 import { ResourceSection } from "@/generated/prisma/enums";
 import ResourcesTabs from "@/components/resources/ResourcesTabs";
@@ -93,9 +94,12 @@ export default async function ResourcesLayout({
   const { section } = await params;
   const pathSegments = section || [];
 
-  // Determine current section and category
-  const currentSection = pathSegments[0] || null;
-  const currentCategory = pathSegments[1] || null;
+  // Determine current section from URL path
+  const headersList = await headers();
+  const pathname = headersList.get("x-pathname") || "";
+  const urlSegments = pathname.replace(/^\/resources\/?/, "").split("/").filter(Boolean);
+  const currentSection = urlSegments[0] || pathSegments[0] || null;
+  const currentCategory = urlSegments[1] || pathSegments[1] || null;
 
   // Check if this is a resource detail page (section === "resource")
   const isResourceDetail = currentSection === "resource";
@@ -121,7 +125,7 @@ export default async function ResourcesLayout({
 
   return (
     <main className="min-h-screen bg-gray-50">
-      {/* Hero */}
+      {/* Hero with integrated tabs */}
       <section className={`bg-gradient-to-br ${heroBg} text-white py-24 lg:py-32`}>
         <div className="container mx-auto px-4">
           <h1 className="text-2xl md:text-3xl font-bold mb-4 text-center">
@@ -134,15 +138,40 @@ export default async function ResourcesLayout({
           <p className="text-xl md:text-2xl text-gray-300 max-w-3xl mx-auto text-center">
             {activeSection?.description || "Access foundational documents, educational media, newsletters, and resources for sovereignty, diplomacy, and global cooperation."}
           </p>
+          {/* Tabs integrated into hero */}
+          <div className="mt-8 flex justify-center">
+            <div className="inline-flex gap-1 bg-white/10 backdrop-blur-sm rounded-lg p-1">
+              <a
+                href="/resources"
+                className={`px-4 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
+                  !currentSection
+                    ? "bg-white/20 text-white"
+                    : "text-white/70 hover:text-white hover:bg-white/10"
+                }`}
+              >
+                All Resources
+              </a>
+              {Object.values(SECTION_CONFIG).map((tab) => {
+                const isActive = currentSection === tab.slug;
+                return (
+                  <a
+                    key={tab.slug}
+                    href={`/resources/${tab.slug}`}
+                    className={`px-4 py-2 rounded-md text-sm font-medium transition-colors whitespace-nowrap ${
+                      isActive
+                        ? "text-white"
+                        : "text-white/70 hover:text-white hover:bg-white/10"
+                    }`}
+                    style={isActive ? { backgroundColor: tab.color } : undefined}
+                  >
+                    {tab.label}
+                  </a>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
-
-      {/* Tabs Navigation */}
-      <div className="bg-white border-b sticky top-16 z-20">
-        <div className="container mx-auto px-4">
-          <ResourcesTabs currentSection={currentSection} />
-        </div>
-      </div>
 
       <div className="container mx-auto px-4 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
