@@ -786,13 +786,13 @@ const result = await prisma.$transaction(async (tx) => {
 - [x] 7.13 Server-side validation of T&Cs acceptance in register API
 
 ### Phase 8: Testing
-- [ ] 8.1 Test nomination → verify → magic link flow
+- [x] 8.1 Test nomination → verify → magic link flow
 - [ ] 8.2 Test magic link validation (expired, used, invalid)
 - [ ] 8.3 Test portal sync for $0 hardship registration
 - [ ] 8.4 Test promo code locking (wrong email rejected)
 - [ ] 8.5 Test promo code manually entered on payment screen
 - [x] 8.6 Test email template editing and preview
-- [ ] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
+- [x] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
 - [ ] 8.8 Test magic link sharing protection (locked to email)
 - [x] 8.9 Chrome DevTools verification of all UI changes
 
