@@ -34,7 +34,7 @@ export default function PromotionsPage() {
   const [packages, setPackages] = useState<PackageInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [filter, setFilter] = useState<"all" | "active" | "inactive" | "hardship">("all");
+  const [filter, setFilter] = useState<"all" | "active" | "inactive">("all");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [creating, setCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -130,13 +130,15 @@ export default function PromotionsPage() {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
-  const filtered = codes.filter((c) => {
+  // Only show promotional codes here - hardship codes are managed in Hardship Grants page
+  const promoCodes = codes.filter((c) => c.sourceType !== "HARDSHIP");
+
+  const filtered = promoCodes.filter((c) => {
     if (filter === "active" && !c.isActive) return false;
     if (filter === "inactive" && c.isActive) return false;
-    if (filter === "hardship" && c.sourceType !== "HARDSHIP") return false;
     if (search) {
       const q = search.toLowerCase();
-      return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q) || (c.lockedEmail || "").toLowerCase().includes(q);
+      return c.code.toLowerCase().includes(q) || c.name.toLowerCase().includes(q);
     }
     return true;
   });
@@ -169,10 +171,10 @@ export default function PromotionsPage() {
       {/* Stats */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
-          { label: "Total Codes", value: codes.length, color: "bg-gray-500" },
-          { label: "Active", value: codes.filter((c) => c.isActive).length, color: "bg-green-500" },
-          { label: "Hardship", value: codes.filter((c) => c.sourceType === "HARDSHIP").length, color: "bg-teal-500" },
-          { label: "Total Redemptions", value: codes.reduce((s, c) => s + c.currentUses, 0), color: "bg-blue-500" },
+          { label: "Total Codes", value: promoCodes.length, color: "bg-gray-500" },
+          { label: "Active", value: promoCodes.filter((c) => c.isActive).length, color: "bg-green-500" },
+          { label: "Redeemed", value: promoCodes.filter((c) => c.maxUses && c.currentUses >= c.maxUses).length, color: "bg-orange-500" },
+          { label: "Total Redemptions", value: promoCodes.reduce((s, c) => s + c.currentUses, 0), color: "bg-blue-500" },
         ].map((stat) => (
           <div key={stat.label} className="p-4 rounded-xl border border-gray-100 bg-white shadow-sm">
             <div className="flex items-center gap-3">
@@ -200,7 +202,6 @@ export default function PromotionsPage() {
             <option value="all">All Codes</option>
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
-            <option value="hardship">Hardship Only</option>
           </select>
         </div>
       </div>

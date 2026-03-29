@@ -188,6 +188,15 @@ export async function redeemCode(
       throw new Error(GENERIC_ERROR);
     }
 
+    // Auto-deactivate when max uses reached (single-use hardship codes, limited promotions)
+    await tx.$executeRaw`
+      UPDATE promo_codes
+      SET "isActive" = false, "updatedAt" = NOW()
+      WHERE id = ${promoCodeId}
+        AND "maxUses" IS NOT NULL
+        AND "currentUses" >= "maxUses"
+    `;
+
     // Create redemption record
     await tx.promo_redemptions.create({
       data: {
