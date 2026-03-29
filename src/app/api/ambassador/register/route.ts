@@ -306,8 +306,9 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Error creating ambassador registration:", error);
+    const message = error instanceof Error ? error.message : "Failed to create registration";
     return NextResponse.json(
-      { error: "Failed to create registration" },
+      { error: message },
       { status: 500 }
     );
   }
