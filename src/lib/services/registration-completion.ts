@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getPortalSyncService } from "@/lib/services/portal-sync-service";
 import { isPortalConfigured } from "@/lib/services/portal-client-service";
+import { getPresignedUrl } from "@/lib/storage/minio";
 
 interface CompleteRegistrationOptions {
   /** If true, also create Pay It Forward credits from selections */
@@ -93,7 +94,7 @@ export async function completeRegistration(
  * Sync ambassador members to the portal
  */
 async function syncMembersToPortal(
-  members: Array<{ id: string; photoUrl: string | null }>
+  members: Array<{ id: string; photoUrl: string | null; photoPath: string | null }>
 ) {
   if (!isPortalConfigured()) {
     console.log("Portal not configured - skipping sync");
@@ -105,9 +106,14 @@ async function syncMembersToPortal(
   for (const member of members) {
     try {
       let photoBase64: string | undefined;
-      if (member.photoUrl) {
+
+      // Try photoUrl first, then generate presigned URL from photoPath (MinIO)
+      const photoSource = member.photoUrl
+        || (member.photoPath ? await getPresignedUrl(member.photoPath, 300).catch(() => null) : null);
+
+      if (photoSource) {
         try {
-          const photoResponse = await fetch(member.photoUrl);
+          const photoResponse = await fetch(photoSource);
           const photoBuffer = await photoResponse.arrayBuffer();
           const base64 = Buffer.from(photoBuffer).toString("base64");
           photoBase64 = `data:image/jpeg;base64,${base64}`;

@@ -120,6 +120,7 @@ export class PortalClientService {
         const result = await response.json() as PortalRegistrationResponse;
 
         if (!response.ok) {
+          console.error(`Portal API error ${response.status}:`, JSON.stringify(result));
           // Don't retry on validation errors or auth errors
           if (response.status === 400 || response.status === 401 || response.status === 403) {
             return result;

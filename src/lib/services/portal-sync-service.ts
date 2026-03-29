@@ -9,6 +9,44 @@ import { prisma } from '@/lib/prisma';
 import { getPortalClient, isPortalConfigured } from './portal-client-service';
 import type { PortalRegistrationResponse } from './portal-client-service';
 import { encryptEmail } from './email-encryption-service';
+
+// Cached country code → portal ID mapping (fetched from portal API)
+let countryCache: Record<string, string> | null = null;
+let countryCacheExpiry = 0;
+const COUNTRY_CACHE_TTL = 3600000; // 1 hour
+
+/**
+ * Look up the portal's numeric country ID from an ISO country code.
+ * Fetches and caches the portal's country list dynamically.
+ */
+async function getPortalCountryId(countryCode: string): Promise<string> {
+  const code = countryCode.toUpperCase();
+
+  // Return cached if fresh
+  if (countryCache && Date.now() < countryCacheExpiry) {
+    return countryCache[code] || '2'; // Default to US
+  }
+
+  try {
+    const portalUrl = process.env.PORTAL_API_URL || 'http://localhost:3001';
+    const res = await fetch(`${portalUrl}/api/locations/countries`);
+    if (res.ok) {
+      const data = await res.json() as { countries: Array<{ id: number; code: string }> };
+      countryCache = {};
+      for (const c of data.countries) {
+        countryCache[c.code.toUpperCase()] = String(c.id);
+      }
+      countryCacheExpiry = Date.now() + COUNTRY_CACHE_TTL;
+    }
+  } catch {
+    // Fallback: use cache if available, even if stale
+    if (!countryCache) {
+      countryCache = { US: '2' }; // Minimal fallback
+    }
+  }
+
+  return countryCache?.[code] || '2'; // Default to US if not found
+}
 import { sendEmail, generateWelcomeEmail } from '@/lib/email';
 
 export type PortalSyncStatus = 'PENDING' | 'SYNCING' | 'SYNCED' | 'FAILED';
@@ -89,24 +127,28 @@ export class PortalSyncService {
       });
 
       // 4. Prepare portal registration data
+      // Portal uses numeric country IDs - look up from portal's country API
+      const portalCountryId = await getPortalCountryId(profile.country);
+
       const portalData = {
         firstName: profile.firstName,
         lastName: profile.lastName,
         dateOfBirth: profile.dateOfBirth.toISOString().split('T')[0], // YYYY-MM-DD
         country: {
-          id: profile.country.toLowerCase(), // Portal expects lowercase country code
+          id: portalCountryId,
         },
         photoBase64: photoBase64 || '',
         email: profile.email,
       };
 
       // 5. Call portal API
-      console.log(`Syncing profile ${profileId} to portal...`);
+      console.log(`Syncing profile ${profileId} to portal...`, JSON.stringify({ firstName: portalData.firstName, lastName: portalData.lastName, country: portalData.country, hasPhoto: !!portalData.photoBase64, photoLength: portalData.photoBase64?.length }));
       const portalClient = getPortalClient();
       const response = await portalClient.registerUser(portalData);
 
       // 6. Handle response
       if (!response.success) {
+        console.error(`Portal sync failed for ${profileId}:`, JSON.stringify(response));
         return await this.handleSyncFailure(profileId, response.error || 'Portal registration failed');
       }
 
