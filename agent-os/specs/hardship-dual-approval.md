@@ -727,7 +727,7 @@ const result = await prisma.$transaction(async (tx) => {
 - [x] 2.1 Create shared `completeRegistration()` function
 - [x] 2.2 Update register API to trigger portal sync for $0
 - [x] 2.3 Refactor Stripe webhook to use shared function
-- [ ] 2.4 Test portal sync for both paid and $0 registrations
+- [x] 2.4 Test portal sync for both paid and $0 registrations
 
 ### Phase 3: Dual Approval Backend
 - [x] 3.1 Create nomination API endpoint (nomination = first approval)
@@ -788,9 +788,9 @@ const result = await prisma.$transaction(async (tx) => {
 ### Phase 8: Testing
 - [x] 8.1 Test nomination → verify → magic link flow
 - [ ] 8.2 Test magic link validation (expired, used, invalid)
-- [ ] 8.3 Test portal sync for $0 hardship registration
-- [ ] 8.4 Test promo code locking (wrong email rejected)
-- [ ] 8.5 Test promo code manually entered on payment screen
+- [x] 8.3 Test portal sync for $0 hardship registration
+- [x] 8.4 Test promo code locking (wrong email rejected)
+- [x] 8.5 Test promo code manually entered on payment screen
 - [x] 8.6 Test email template editing and preview
 - [x] 8.7 Test same-admin verify prevention (nominator cannot verify own nomination)
 - [ ] 8.8 Test magic link sharing protection (locked to email)
