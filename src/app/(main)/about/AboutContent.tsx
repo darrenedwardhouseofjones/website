@@ -119,7 +119,7 @@ export default function AboutContent() {
             transition={{ duration: 0.6 }}
             className="text-center"
           >
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6">
+            <h1 className="text-2xl md:text-3xl font-bold mb-6">
               About <span className="text-[#14B8A7]">New World Alliances</span>
             </h1>
             <p className="text-xl md:text-2xl text-gray-300 leading-relaxed">

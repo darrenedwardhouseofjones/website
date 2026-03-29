@@ -106,7 +106,7 @@ export default async function ResourcesLayout({
       {/* Hero */}
       <section className="bg-gradient-to-r from-[#14B8A7] to-[#0D9485] text-white py-12">
         <div className="container mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-bold mb-4">Resources</h1>
+          <h1 className="text-2xl md:text-3xl font-bold mb-4 text-center">Resources</h1>
           <p className="text-lg text-white/90 max-w-2xl">
             Access foundational documents, educational media, newsletters, and resources for sovereignty,
             diplomacy, and global cooperation.

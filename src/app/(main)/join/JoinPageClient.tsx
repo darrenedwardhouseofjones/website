@@ -90,7 +90,7 @@ export default function JoinPageClient({ packages, pool }: JoinPageClientProps) 
             transition={{ duration: 0.6 }}
           >
             <Sparkles className="w-12 h-12 mx-auto mb-4 text-yellow-300" />
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-2xl md:text-3xl font-bold mb-4">
               Become a Peace Ambassador
             </h1>
             <p className="text-xl text-white/90 max-w-2xl mx-auto">

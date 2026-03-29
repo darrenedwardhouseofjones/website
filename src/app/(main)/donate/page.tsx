@@ -19,7 +19,7 @@ export default function DonatePage() {
             transition={{ duration: 0.5 }}
           >
             <HeartIcon className="w-16 h-16 mx-auto mb-6 text-white/80" />
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-2xl md:text-3xl font-bold mb-4">
               Support Our Mission
             </h1>
             <p className="text-xl text-white/90 max-w-2xl mx-auto">

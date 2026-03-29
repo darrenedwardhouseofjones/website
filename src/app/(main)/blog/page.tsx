@@ -174,7 +174,7 @@ export default function BlogPage() {
             transition={{ duration: 0.5 }}
             className="text-center"
           >
-            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+            <h1 className="text-2xl md:text-3xl font-bold mb-4">
               News & Updates
             </h1>
             <p className="text-xl text-white/90 max-w-2xl mx-auto">
