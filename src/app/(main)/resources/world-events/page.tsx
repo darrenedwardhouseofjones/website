@@ -117,31 +117,7 @@ export default function WorldEventsPage() {
   };
 
   return (
-    <main className="min-h-screen">
-      {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-[#134E4A] to-[#0A0A1F] text-white py-24 lg:py-32">
-        <div className="container mx-auto px-4">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-center"
-          >
-            <div className="inline-flex items-center gap-2 bg-white/10 px-4 py-2 rounded-full mb-4">
-              <Globe className="w-5 h-5 text-[#14B8A7]" />
-              <span className="text-sm font-medium text-gray-300">Real-time Humanitarian Updates</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold mb-4">
-              World <span className="text-[#14B8A7]">Events</span>
-            </h1>
-            <p className="text-xl text-gray-300 max-w-2xl mx-auto">
-              Explore humanitarian crises and relief efforts around the globe
-            </p>
-          </motion.div>
-        </div>
-      </section>
-
-      <div className="container mx-auto px-4 py-8">
+    <div>
         {/* Controls Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-4">
@@ -378,6 +354,6 @@ export default function WorldEventsPage() {
           </Link>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
